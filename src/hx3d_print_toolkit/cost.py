@@ -187,7 +187,10 @@ def calculate_print_cost(
 
     Use either markup_percent (a percentage added to cost) or
     profit_margin_percent (gross profit as a share of the final selling price),
-    not both. Results are not rounded to currency minor units.
+    not both. additional_material_cost accepts a pre-calculated material
+    total from the multi-material helper. tax_percent is supplied by the
+    caller and is applied after the pre-tax selling price is calculated.
+    Results are not rounded to currency minor units.
     """
     values = {
         "filament_grams": filament_grams,
