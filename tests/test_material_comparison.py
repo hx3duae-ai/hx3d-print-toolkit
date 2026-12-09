@@ -1,6 +1,6 @@
 import unittest
 
-from hx3d_print_toolkit import FilamentMaterial, compare_material_costs
+from hx3d_print_toolkit import MaterialPriceProfile, compare_material_costs
 
 
 class TestMaterialComparison(unittest.TestCase):
@@ -8,9 +8,9 @@ class TestMaterialComparison(unittest.TestCase):
         result = compare_material_costs(
             100,
             [
-                FilamentMaterial("Premium", 120, 100),
-                FilamentMaterial("Budget", 60, 0),
-                FilamentMaterial("Wasteful", 60, 20),
+                MaterialPriceProfile("Premium", 120, 100),
+                MaterialPriceProfile("Budget", 60, 0),
+                MaterialPriceProfile("Wasteful", 60, 20),
             ],
         )
         self.assertEqual(
@@ -24,13 +24,13 @@ class TestMaterialComparison(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "unique"):
             compare_material_costs(
                 10,
-                [FilamentMaterial("PLA", 80, 0),
-                 FilamentMaterial("pla", 90, 0)],
+                [MaterialPriceProfile("PLA", 80, 0),
+                 MaterialPriceProfile("pla", 90, 0)],
             )
 
     def test_requires_multiple_options(self):
         with self.assertRaisesRegex(ValueError, "between 2 and 100"):
-            compare_material_costs(10, [FilamentMaterial("PLA", 80, 0)])
+            compare_material_costs(10, [MaterialPriceProfile("PLA", 80, 0)])
 
     def test_rejects_invalid_grams(self):
         for value in (-1, True, float("nan"), "10"):
@@ -38,20 +38,20 @@ class TestMaterialComparison(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     compare_material_costs(
                         value,
-                        [FilamentMaterial("A", 1, 0),
-                         FilamentMaterial("B", 2, 0)],
+                        [MaterialPriceProfile("A", 1, 0),
+                         MaterialPriceProfile("B", 2, 0)],
                     )
 
     def test_rejects_unrepresentable_mass(self):
         with self.assertRaises(ValueError):
             compare_material_costs(
                 10**400,
-                [FilamentMaterial("A", 1, 0), FilamentMaterial("B", 2, 0)],
+                [MaterialPriceProfile("A", 1, 0), MaterialPriceProfile("B", 2, 0)],
             )
 
     def test_json_friendly_result(self):
         result = compare_material_costs(
-            10, [FilamentMaterial("A", 1, 0), FilamentMaterial("B", 2, 0)]
+            10, [MaterialPriceProfile("A", 1, 0), MaterialPriceProfile("B", 2, 0)]
         ).to_dict()
         self.assertEqual(len(result["options"]), 2)
 
