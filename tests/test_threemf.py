@@ -90,7 +90,7 @@ class TestThreeMFAnalysis(unittest.TestCase):
         self.assertEqual(result.model_part_name, part)
 
     def test_uses_default_millimeter_unit(self):
-        model = make_3mf().decode("utf-8").replace(
+        model = default_model_xml().decode("utf-8").replace(
             ' unit="millimeter"', ""
         ).encode("utf-8")
         result = analyze_3mf(make_3mf(model_xml=model))
@@ -127,7 +127,7 @@ class TestThreeMFAnalysis(unittest.TestCase):
             analyze_3mf(b"not a zip file")
 
     def test_rejects_invalid_triangle_index(self):
-        model = make_3mf().decode("utf-8").replace(
+        model = default_model_xml().decode("utf-8").replace(
             'v1="0" v2="1" v3="2"',
             'v1="0" v2="1" v3="99"',
             1,
@@ -136,21 +136,21 @@ class TestThreeMFAnalysis(unittest.TestCase):
             analyze_3mf(make_3mf(model_xml=model))
 
     def test_rejects_unknown_build_item_object(self):
-        model = make_3mf().decode("utf-8").replace(
+        model = default_model_xml().decode("utf-8").replace(
             '<item objectid="1"/>', '<item objectid="99"/>'
         ).encode("utf-8")
         with self.assertRaisesRegex(ValueError, "unknown object ID"):
             analyze_3mf(make_3mf(model_xml=model))
 
     def test_rejects_invalid_model_unit(self):
-        model = make_3mf().decode("utf-8").replace(
+        model = default_model_xml().decode("utf-8").replace(
             'unit="millimeter"', 'unit="parsec"'
         ).encode("utf-8")
         with self.assertRaisesRegex(ValueError, "Unsupported 3MF model unit"):
             analyze_3mf(make_3mf(model_xml=model))
 
     def test_rejects_non_finite_vertex(self):
-        model = make_3mf().decode("utf-8").replace(
+        model = default_model_xml().decode("utf-8").replace(
             'x="1" y="0" z="0"', 'x="nan" y="0" z="0"'
         ).encode("utf-8")
         with self.assertRaisesRegex(ValueError, "Non-finite coordinate"):
