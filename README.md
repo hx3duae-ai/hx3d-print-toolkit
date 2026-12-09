@@ -11,6 +11,7 @@ HX 3D Print Toolkit is a Python library designed to help makers, developers, and
 - **Filament Spool Tracking:** Estimate used filament, remaining grams, and proportional remaining material value.
 - **Multi-Material Costing:** Calculate each material/color line independently, including optional waste allowances.
 - **STL Mesh Analysis:** Inspect binary and ASCII STL files for triangle count, surface area, volume estimate, and bounding-box dimensions.
+- **3MF Package Inspection:** Read core 3MF model metadata, units, objects, mesh counts, build items, material groups, and component references.
 - **Per-Item Cost:** Split a print job total across the number of identical items produced.
 - **Markup Pricing:** Add a percentage-based markup to the calculated cost.
 - **Profit-Margin Pricing:** Calculate a selling price from a target gross profit margin instead of a cost markup.
@@ -216,6 +217,24 @@ print(mesh.to_dict())
 
 The analyzer supports binary and ASCII STL. It reports geometry in the units used by the file; STL does not encode a unit, although millimeters are common in 3D printing. The volume estimate is meaningful for closed meshes with consistently oriented faces. The analyzer does not repair meshes, verify manifold topology, or guarantee that an open mesh has a physically meaningful volume.
 
+## 3MF Package Inspection
+
+Inspect a 3MF package without extracting its contents:
+
+~~~python
+from hx3d_print_toolkit import analyze_3mf_file
+
+project = analyze_3mf_file("sample.3mf")
+print(f"Model unit: {project.unit}")
+print(f"Objects: {project.object_count}")
+print(f"Mesh triangles: {project.triangle_count}")
+print(f"Build items: {project.build_item_count}")
+print(f"Material entries: {project.base_material_count}")
+print(project.to_dict())
+~~~
+
+The inspector reads the package relationship to locate its model part and reports core-model structure, metadata, resource counts, and references. It does not render the project, apply component or build transforms, resolve extension-defined geometry, calculate world-space assembly dimensions, or validate printer-specific settings. Required extension identifiers are included in the report so applications can decide whether they support the file's full meaning.
+
 ## Project Roadmap
 
 Planned improvements include:
@@ -223,6 +242,7 @@ Planned improvements include:
 - Filament usage analysis.
 - More detailed 3D printing cost reports.
 - Additional material and printer utilities.
+- Extended 3MF transform, assembly, and extension-aware geometry analysis.
 - More automated tests and documentation.
 
 Features listed in the roadmap are planned and may not be available yet.
