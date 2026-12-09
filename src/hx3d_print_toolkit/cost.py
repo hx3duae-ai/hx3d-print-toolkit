@@ -74,6 +74,38 @@ def _safe_sum(name: str, *values: float) -> float:
     return _checked_result(name, result)
 
 
+def calculate_machine_hourly_cost(
+    *,
+    printer_purchase_cost: float,
+    expected_lifetime_hours: float,
+    residual_value: float = 0,
+    maintenance_cost_per_hour: float = 0,
+) -> float:
+    """Calculate machine depreciation and maintenance cost per print hour.
+
+    All monetary inputs must use the same currency. Electricity is excluded
+    because it is calculated separately by calculate_print_cost.
+    """
+    purchase = _validate_number("printer_purchase_cost", printer_purchase_cost)
+    lifetime = _validate_number(
+        "expected_lifetime_hours", expected_lifetime_hours
+    )
+    residual = _validate_number("residual_value", residual_value)
+    maintenance = _validate_number(
+        "maintenance_cost_per_hour", maintenance_cost_per_hour
+    )
+
+    if lifetime <= 0:
+        raise ValueError("expected_lifetime_hours must be greater than zero.")
+    if residual > purchase:
+        raise ValueError("residual_value cannot exceed printer_purchase_cost.")
+
+    depreciation = _checked_result(
+        "depreciation_cost_per_hour", (purchase - residual) / lifetime
+    )
+    return _safe_sum("machine_cost_per_hour", depreciation, maintenance)
+
+
 def calculate_print_cost(
     *,
     filament_grams: float,
