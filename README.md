@@ -218,6 +218,29 @@ print(mesh.to_dict())
 
 The analyzer supports binary and ASCII STL. It reports geometry in the units used by the file; STL does not encode a unit, although millimeters are common in 3D printing. The volume estimate is meaningful for closed meshes with consistently oriented faces. The analyzer does not repair meshes, verify manifold topology, or guarantee that an open mesh has a physically meaningful volume.
 
+## G-code to Print-Cost Integration
+
+Use calculate_print_cost_from_gcode to pass the G-code-derived filament mass and slicer time into the main pricing engine:
+
+~~~python
+from hx3d_print_toolkit import calculate_print_cost_from_gcode
+
+report = calculate_print_cost_from_gcode(
+    open("sample.gcode", encoding="utf-8").read(),
+    filament_price_per_kg=80,
+    printer_power_watts=100,
+    electricity_price_per_kwh=0.30,
+    filament_density_g_cm3=1.24,  # supply the density for your actual filament
+    markup_percent=15,
+    tax_percent=5,
+)
+
+print(report.cost.to_dict())
+print(report.analysis.to_dict())
+~~~
+
+The helper uses slicer-reported time when available. If the file has no recognized time comment, pass print_hours explicitly. Filament density is required because PLA, PETG, ABS, and filled filaments do not share one universal density. The result remains an estimate; validate it against the slicer material totals and the actual filament specification.
+
 ## G-code Analysis
 
 Inspect a sliced G-code file and estimate filament volume from the configured filament diameter:
