@@ -373,6 +373,80 @@ print(project.to_dict())
 
 The inspector reads the package relationship to locate its model part and reports core-model structure, metadata, resource counts, and references. It does not render the project, apply component or build transforms, resolve extension-defined geometry, calculate world-space assembly dimensions, or validate printer-specific settings. Required extension identifiers are included in the report so applications can decide whether they support the file's full meaning.
 
+## G-code Diagnostics
+
+Run conservative checks over a G-code file and inspect findings:
+
+```python
+from hx3d_print_toolkit import analyze_gcode_quality
+
+report = analyze_gcode_quality(
+    open("sample.gcode", encoding="utf-8").read(),
+    max_retraction_to_extrusion_ratio=0.5,
+)
+print(report.status, report.warning_count)
+for finding in report.findings:
+    print(finding.code, finding.severity, finding.message)
+```
+
+Diagnostics are rule-based hints, not print-failure predictions. A warning should prompt review; an `ok` status does not certify G-code safety or printer compatibility.
+
+## Compare Filament Material Costs
+
+Compare the material-only cost of the same required mass:
+
+```python
+from hx3d_print_toolkit import FilamentMaterial, compare_material_costs
+
+result = compare_material_costs(
+    125,
+    [
+        FilamentMaterial("PLA Basic", 65, 0),
+        FilamentMaterial("PLA Premium", 110, 0),
+        FilamentMaterial("PETG", 80, 5),
+    ],
+)
+for option in result.options:
+    print(option.rank, option.name, option.estimated_cost)
+```
+
+This compares price assumptions only. It does not determine whether materials are interchangeable or suitable for a particular printer, product, strength requirement, or application.
+
+## Production Batch Planning
+
+Estimate the number of plates and parallel print cycles for an order:
+
+```python
+from hx3d_print_toolkit import plan_production_batch
+
+plan = plan_production_batch(
+    requested_items=50,
+    items_per_plate=4,
+    print_hours_per_plate=3.5,
+    printers_available=3,
+    setup_hours_per_cycle=0.25,
+    failure_reserve_percent=5,
+    working_hours_per_day=16,
+)
+print(plan.to_dict())
+```
+
+The planner assumes identical plate durations and parallel availability of the listed printers. It is a capacity estimate, not a shift-aware scheduler, and does not account for maintenance, staggered starts, operator availability, or printer-specific speeds.
+
+## Export JSON and CSV Reports
+
+```python
+from hx3d_print_toolkit import export_report_json, export_rows_csv
+
+json_text = export_report_json(plan)
+csv_text = export_rows_csv([
+    {"material": "PLA", "grams": 125, "cost": 8.13},
+    {"material": "PETG", "grams": 80, "cost": 6.40},
+])
+```
+
+JSON export accepts toolkit reports with `to_dict()` or JSON-compatible values. CSV export accepts iterable mapping rows; nested cells are encoded as JSON text.
+
 ## Project Roadmap
 
 Planned improvements include:
