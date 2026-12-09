@@ -7,6 +7,7 @@ All notable project changes are documented here.
 ### Added
 
 - Dependency-free G-code inspection for common FDM linear moves, per-tool extrusion/retraction, layer and height metadata, filament volume/mass estimates, and slicer-reported time.
+- G-code-to-cost integration that passes estimated filament mass and slicer time into the full pricing engine.
 
 - Machine usage cost per print hour and a helper based on printer purchase price, residual value, expected lifetime print hours, and maintenance.
 - Optional filament waste allowance applied to slicer-reported filament grams.
