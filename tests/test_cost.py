@@ -24,6 +24,7 @@ class TestPrintCost(unittest.TestCase):
             "machine_cost_per_hour": 0,
             "filament_waste_percent": 0,
             "tax_percent": 0,
+            "additional_material_cost": 0,
         }
 
     def test_calculates_machine_hourly_cost(self):
@@ -313,6 +314,7 @@ class TestPrintCost(unittest.TestCase):
         self.assertAlmostEqual(result.energy_kwh, 0.2)
         report = result.to_dict()
         self.assertAlmostEqual(report["energy_kwh"], 0.2)
+        self.assertAlmostEqual(report["total_material_cost"], result.material_cost)
         self.assertAlmostEqual(report["cost_per_item"], result.total)
         self.assertEqual(report["quantity"], 1)
         self.assertAlmostEqual(
