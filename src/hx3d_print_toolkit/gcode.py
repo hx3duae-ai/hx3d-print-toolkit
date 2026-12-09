@@ -4,6 +4,7 @@ from dataclasses import dataclass
 import math
 from pathlib import Path
 import re
+from collections.abc import Mapping
 
 
 MAX_GCODE_BYTES = 128 * 1024 * 1024
@@ -30,6 +31,17 @@ class GCodeToolUsage:
             "net_extrusion_length_mm": self.net_extrusion_length_mm,
             "extrusion_move_count": self.extrusion_move_count,
         }
+
+
+@dataclass(frozen=True)
+class GCodeToolMaterial:
+    """Material profile assigned to one G-code tool number."""
+
+    name: str
+    price_per_kg: float
+    density_g_cm3: float
+    filament_diameter_mm: float = 1.75
+    waste_percent: float = 0.0
 
 
 @dataclass(frozen=True)
@@ -86,6 +98,21 @@ class GCodeCostReport:
         """Return geometry and cost data in one JSON-friendly report."""
         return {
             "gcode": self.analysis.to_dict(),
+            "cost": self.cost.to_dict(),
+        }
+
+
+@dataclass(frozen=True)
+class GCodeMultiMaterialCostReport:
+    analysis: GCodeAnalysis
+    materials: object
+    cost: object
+
+    def to_dict(self) -> dict[str, object]:
+        """Return G-code, per-tool material, and full price reports."""
+        return {
+            "gcode": self.analysis.to_dict(),
+            "materials": self.materials.to_dict(),
             "cost": self.cost.to_dict(),
         }
 
@@ -442,3 +469,100 @@ def calculate_print_cost_from_gcode(
         additional_material_cost=additional_material_cost,
     )
     return GCodeCostReport(analysis=analysis, cost=cost)
+
+
+def calculate_multi_material_print_cost_from_gcode(
+    data: str | bytes | bytearray | memoryview,
+    *,
+    tool_materials: Mapping[int, GCodeToolMaterial],
+    printer_power_watts: float,
+    electricity_price_per_kwh: float,
+    print_hours: float | None = None,
+    labor_minutes: float = 0,
+    labor_rate_per_hour: float = 0,
+    other_costs: float = 0,
+    markup_percent: float = 0,
+    machine_cost_per_hour: float = 0,
+    quantity: int = 1,
+    profit_margin_percent: float | None = None,
+    tax_percent: float = 0,
+) -> GCodeMultiMaterialCostReport:
+    """Calculate per-tool filament costs from a multi-material G-code job.
+
+    Every tool that extrudes material must have a GCodeToolMaterial profile.
+    Each tool's filament diameter and density are used independently.
+    """
+    if not isinstance(tool_materials, Mapping) or not tool_materials:
+        raise ValueError("tool_materials must be a non-empty mapping.")
+
+    analysis = analyze_gcode(data)
+    profiles: dict[int, GCodeToolMaterial] = {}
+    for tool_number, profile in tool_materials.items():
+        if isinstance(tool_number, bool) or not isinstance(tool_number, int) or tool_number < 0:
+            raise ValueError("tool_materials keys must be non-negative integer tool numbers.")
+        if not isinstance(profile, GCodeToolMaterial):
+            raise ValueError(f"tool_materials[{tool_number}] must be a GCodeToolMaterial.")
+        if not isinstance(profile.name, str) or not profile.name.strip():
+            raise ValueError(f"tool_materials[{tool_number}].name must not be empty.")
+        profiles[tool_number] = profile
+
+    from .materials import FilamentMaterial, calculate_multi_material_cost
+    material_lines = []
+    for usage in analysis.tools:
+        if usage.extrusion_length_mm <= 0:
+            continue
+        if usage.tool not in profiles:
+            raise ValueError(f"Missing material profile for G-code tool {usage.tool}.")
+        profile = profiles[usage.tool]
+        diameter = _finite(float(profile.filament_diameter_mm), "filament diameter")
+        density = _finite(float(profile.density_g_cm3), "filament density")
+        price = _finite(float(profile.price_per_kg), "filament price")
+        waste = _finite(float(profile.waste_percent), "filament waste percentage")
+        if diameter <= 0 or density <= 0 or price < 0 or waste < 0:
+            raise ValueError(f"Invalid material properties for G-code tool {usage.tool}.")
+        area = _finite(math.pi * (diameter / 2) ** 2, "filament area")
+        volume = _finite(usage.extrusion_length_mm * area, "tool filament volume")
+        grams = _finite(volume * density / 1000, "tool filament mass")
+        material_lines.append(
+            FilamentMaterial(
+                name=profile.name,
+                filament_grams=grams,
+                price_per_kg=price,
+                waste_percent=waste,
+            )
+        )
+
+    if not material_lines:
+        raise ValueError("G-code contains no positive filament extrusion to price.")
+
+    material_report = calculate_multi_material_cost(material_lines)
+    duration_hours = print_hours
+    if duration_hours is None:
+        if analysis.estimated_time_seconds is None:
+            raise ValueError(
+                "print_hours is required when G-code has no recognized slicer time."
+            )
+        duration_hours = analysis.estimated_time_seconds / 3600
+
+    from .cost import calculate_print_cost
+    cost = calculate_print_cost(
+        filament_grams=0,
+        filament_price_per_kg=0,
+        print_hours=duration_hours,
+        printer_power_watts=printer_power_watts,
+        electricity_price_per_kwh=electricity_price_per_kwh,
+        labor_minutes=labor_minutes,
+        labor_rate_per_hour=labor_rate_per_hour,
+        other_costs=other_costs,
+        markup_percent=markup_percent,
+        machine_cost_per_hour=machine_cost_per_hour,
+        quantity=quantity,
+        profit_margin_percent=profit_margin_percent,
+        tax_percent=tax_percent,
+        additional_material_cost=material_report.total_material_cost,
+    )
+    return GCodeMultiMaterialCostReport(
+        analysis=analysis,
+        materials=material_report,
+        cost=cost,
+    )
