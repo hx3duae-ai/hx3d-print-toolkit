@@ -5,7 +5,12 @@ Open-source utilities for 3D printing developers.
 
 from .batch import BatchPlan, plan_production_batch
 from .quality import GCodeFinding, GCodeQualityReport, analyze_gcode_quality
-from .material_comparison import MaterialComparison, MaterialOption, compare_material_costs
+from .material_comparison import (
+    MaterialComparison,
+    MaterialOption,
+    MaterialPriceProfile,
+    compare_material_costs,
+)
 from .reporting import export_report_json, export_rows_csv
 from .cost import (
     CostBreakdown,
@@ -56,6 +61,7 @@ __all__ = [
     "GCodeQualityReport",
     "analyze_gcode_quality",
     "MaterialComparison",
+    "MaterialPriceProfile",
     "MaterialOption",
     "compare_material_costs",
     "export_report_json",
