@@ -361,7 +361,16 @@ def analyze_3mf(data: bytes | bytearray | memoryview) -> ThreeMFAnalysis:
 def analyze_3mf_file(path: str | Path) -> ThreeMFAnalysis:
     """Read and inspect a 3MF package from disk."""
     try:
-        data = Path(path).read_bytes()
+        file_path = Path(path)
+        file_size = file_path.stat().st_size
+    except (OSError, TypeError, ValueError):
+        raise ValueError("Unable to read the requested 3MF file.") from None
+
+    if file_size > MAX_PACKAGE_BYTES:
+        raise ValueError("3MF package is too large to inspect safely.")
+
+    try:
+        data = file_path.read_bytes()
     except (OSError, TypeError, ValueError):
         raise ValueError("Unable to read the requested 3MF file.") from None
     return analyze_3mf(data)
