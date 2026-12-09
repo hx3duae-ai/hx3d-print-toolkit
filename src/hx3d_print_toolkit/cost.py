@@ -16,6 +16,15 @@ class CostBreakdown:
     machine_cost: float = 0.0
     quantity: int = 1
     profit_margin_amount: float = 0.0
+    filament_base_grams: float = 0.0
+    filament_waste_grams: float = 0.0
+    total_filament_grams: float = 0.0
+
+    def __post_init__(self) -> None:
+        if isinstance(self.quantity, bool) or not isinstance(self.quantity, int):
+            raise ValueError("quantity must be a positive integer.")
+        if self.quantity < 1:
+            raise ValueError("quantity must be a positive integer.")
 
     @property
     def cost_per_item(self) -> float:
@@ -120,8 +129,15 @@ def calculate_print_cost(
     machine_cost_per_hour: float = 0,
     quantity: int = 1,
     profit_margin_percent: float | None = None,
+    filament_waste_percent: float = 0,
 ) -> CostBreakdown:
     """Calculate the cost and selling price of a 3D printing job.
+
+    filament_grams is the slicer-reported baseline material estimate.
+    filament_waste_percent adds an optional allowance on top of that
+    estimate for material not already included (for example, failed prints
+    or extra purge). Do not add supports or purge twice if the slicer grams
+    already include them.
 
     All monetary inputs must use the same currency. The machine hourly rate
     covers user-estimated machine depreciation, maintenance, and wear; it
@@ -143,6 +159,7 @@ def calculate_print_cost(
         "other_costs": other_costs,
         "markup_percent": markup_percent,
         "machine_cost_per_hour": machine_cost_per_hour,
+        "filament_waste_percent": filament_waste_percent,
     }
 
     v = {
@@ -163,9 +180,17 @@ def calculate_print_cost(
             "Choose either markup_percent or profit_margin_percent, not both."
         )
 
+    waste_grams = _safe_multiply(
+        "filament_waste_grams",
+        v["filament_grams"],
+        v["filament_waste_percent"] / 100,
+    )
+    total_filament_grams = _safe_sum(
+        "total_filament_grams", v["filament_grams"], waste_grams
+    )
     material = _safe_multiply(
         "material_cost",
-        v["filament_grams"] / 1000,
+        total_filament_grams / 1000,
         v["filament_price_per_kg"],
     )
 
@@ -223,4 +248,7 @@ def calculate_print_cost(
         machine_cost=machine,
         quantity=validated_quantity,
         profit_margin_amount=profit_margin_amount,
+        filament_base_grams=v["filament_grams"],
+        filament_waste_grams=waste_grams,
+        total_filament_grams=total_filament_grams,
     )
