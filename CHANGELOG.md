@@ -6,22 +6,22 @@ All notable project changes are documented here.
 
 ### Added
 
-- Machine usage cost per print hour, intended for user-estimated depreciation, maintenance, and wear.
-- A machine hourly cost helper based on printer purchase price, residual value, expected lifetime print hours, and maintenance.
+- Machine usage cost per print hour and a helper based on printer purchase price, residual value, expected lifetime print hours, and maintenance.
 - Optional filament waste allowance applied to slicer-reported filament grams.
 - Filament spool usage calculator with used grams, remaining grams, usage percentages, and proportional remaining material value.
-- Multi-material and multi-color filament cost breakdowns, including per-material waste allowances.
+- Multi-material and multi-color filament cost breakdowns, including per-material waste allowances and integration with full print pricing.
 - Binary and ASCII STL analysis with triangle counts, degenerate triangle counts, surface area, volume estimate, and bounding-box dimensions.
+- 3MF package inspection for core model metadata, units, object/mesh counts, build items, material groups, and component references.
 - Electricity consumption in kWh in the cost breakdown.
 - Optional caller-supplied tax calculation with separate tax amount and customer total.
-- JSON-friendly dictionary representations for cost, material, and STL reports.
+- JSON-friendly dictionary representations for cost, material, STL, and 3MF reports.
 - Cost-per-item calculation for identical items produced in one print job.
 - Target gross profit-margin pricing as an alternative to cost-plus markup.
-- Validation for quantities, machine-life assumptions, filament spool weights, pricing inputs, and malformed STL geometry.
-- Tests for machine-cost overflow, waste calculations, spool edge cases, multi-material calculations, margin calculations, tax handling, report serialization, and STL parsing.
+- Validation for quantities, machine-life assumptions, spool weights, pricing inputs, and malformed mesh/package data.
+- Tests for calculation edge cases, spool and multi-material reports, STL parsing, and 3MF package inspection.
 
 ### Improved
 
-- Cost model documentation explains each formula and distinguishes markup from gross profit margin.
-- Usage examples cover machine depreciation, filament waste, spool tracking, multi-material jobs, energy reporting, tax, per-item pricing, and STL analysis.
+- Cost documentation distinguishes markup from gross profit margin and explains tax handling.
+- Usage examples cover machine depreciation, waste, spool tracking, multiple materials, energy use, tax, per-item pricing, STL analysis, and 3MF inspection.
 - Existing callers can continue constructing CostBreakdown with its original seven positional values.
