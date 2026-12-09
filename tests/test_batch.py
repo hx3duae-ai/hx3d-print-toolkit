@@ -60,6 +60,14 @@ class TestBatchPlanning(unittest.TestCase):
                 print_hours_per_plate=float("inf"),
             )
 
+    def test_rejects_unrepresentable_item_count(self):
+        with self.assertRaisesRegex(ValueError, "planned item count"):
+            plan_production_batch(
+                requested_items=10**400,
+                items_per_plate=1,
+                print_hours_per_plate=1,
+            )
+
     def test_json_friendly_report(self):
         result = plan_production_batch(
             requested_items=1,
