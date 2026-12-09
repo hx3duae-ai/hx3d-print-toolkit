@@ -6,6 +6,8 @@ All notable project changes are documented here.
 
 ### Added
 
+- Break-even quantity calculator and batch profit/loss projection with validated inputs and JSON-friendly reports.
+
 - Like-for-like G-code cost comparison across printer profiles, including printer power, electricity, material properties, machine usage, labor, waste, markup, tax, and ranked savings.
 
 - Dependency-free G-code inspection for common FDM linear moves, per-tool extrusion/retraction, layer and height metadata, filament volume/mass estimates, and slicer-reported time.
