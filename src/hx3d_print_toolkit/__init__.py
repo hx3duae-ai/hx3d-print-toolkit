@@ -22,10 +22,13 @@ from .stl import STLAnalysis, analyze_stl, analyze_stl_file
 from .gcode import (
     GCodeAnalysis,
     GCodeCostReport,
+    GCodeMultiMaterialCostReport,
+    GCodeToolMaterial,
     GCodeToolUsage,
     analyze_gcode,
     analyze_gcode_file,
     calculate_print_cost_from_gcode,
+    calculate_multi_material_print_cost_from_gcode,
 )
 from .threemf import (
     ThreeMFAnalysis,
@@ -45,6 +48,9 @@ __all__ = [
     "analyze_stl_file",
     "GCodeAnalysis",
     "GCodeCostReport",
+    "GCodeMultiMaterialCostReport",
+    "GCodeToolMaterial",
+    "calculate_multi_material_print_cost_from_gcode",
     "calculate_print_cost_from_gcode",
     "GCodeToolUsage",
     "analyze_gcode",
