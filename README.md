@@ -7,7 +7,7 @@ HX 3D Print Toolkit is a Python library designed to help makers, developers, and
 ## Features
 
 - **Print Cost Calculator:** Calculate material, electricity, labor, machine usage, and additional costs.
-- **Machine Usage Cost:** Include an hourly allowance for machine depreciation, maintenance, and wear.
+- **Machine Hourly Cost Helper:** Estimate printer depreciation and maintenance cost per print hour from the printer purchase price and expected useful print hours.
 - **Per-Item Cost:** Split a print job total across the number of identical items produced.
 - **Markup Pricing:** Add a percentage-based markup to the calculated cost.
 - **Profit-Margin Pricing:** Calculate a selling price from a target gross profit margin instead of a cost markup.
@@ -39,7 +39,17 @@ python -m pip install -e .
 ## Usage
 
 ```python
-from hx3d_print_toolkit import calculate_print_cost
+from hx3d_print_toolkit import (
+    calculate_machine_hourly_cost,
+    calculate_print_cost,
+)
+
+machine_rate = calculate_machine_hourly_cost(
+    printer_purchase_cost=2000,
+    expected_lifetime_hours=4000,
+    residual_value=0,
+    maintenance_cost_per_hour=0.25,
+)
 
 result = calculate_print_cost(
     filament_grams=100,
@@ -49,7 +59,7 @@ result = calculate_print_cost(
     electricity_price_per_kwh=0.30,
     labor_minutes=30,
     labor_rate_per_hour=20,
-    machine_cost_per_hour=3.0,
+    machine_cost_per_hour=machine_rate,
     other_costs=2,
     markup_percent=10,
     quantity=2,
@@ -74,13 +84,17 @@ The calculator uses these formulas:
 - Material cost = filament grams / 1000 × filament price per kg.
 - Electricity cost = printer watts / 1000 × print hours × electricity price per kWh.
 - Labor cost = labor minutes / 60 × labor hourly rate.
-- Machine usage cost = print hours × machine cost per hour.
+- Machine depreciation per hour = (printer purchase cost - residual value) / expected lifetime print hours.
+- Machine hourly rate = machine depreciation per hour + maintenance cost per hour.
+- Machine usage cost = print hours × machine hourly rate.
 - Subtotal = material + electricity + labor + machine usage + other costs.
 - Markup amount = subtotal × markup percentage / 100.
 - Markup selling price = subtotal + markup amount.
 - Target-margin selling price = subtotal / (1 - target profit margin / 100).
 - Profit margin amount = target-margin selling price - subtotal.
 - Cost per item = print job total / quantity.
+
+The `calculate_machine_hourly_cost` helper estimates depreciation and maintenance per actual print hour. `expected_lifetime_hours` should represent estimated usable printing hours, not calendar hours. The residual value cannot exceed the purchase cost, and expected lifetime hours must be greater than zero.
 
 The `machine_cost_per_hour` input is intended for user-estimated machine depreciation, maintenance, and wear. Do not include electricity in this rate because electricity is calculated separately.
 
