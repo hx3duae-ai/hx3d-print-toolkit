@@ -8,6 +8,9 @@ HX 3D Print Toolkit is a Python library designed to help makers, developers, and
 
 - **Print Cost Calculator:** Calculate material, electricity, labor, machine usage, and additional costs.
 - **Machine Hourly Cost Helper:** Estimate printer depreciation and maintenance cost per print hour from the printer purchase price and expected useful print hours.
+- **Filament Spool Tracking:** Estimate used filament, remaining grams, and proportional remaining material value.
+- **Multi-Material Costing:** Calculate each material/color line independently, including optional waste allowances.
+- **STL Mesh Analysis:** Inspect binary and ASCII STL files for triangle count, surface area, volume estimate, and bounding-box dimensions.
 - **Per-Item Cost:** Split a print job total across the number of identical items produced.
 - **Markup Pricing:** Add a percentage-based markup to the calculated cost.
 - **Profit-Margin Pricing:** Calculate a selling price from a target gross profit margin instead of a cost markup.
@@ -194,12 +197,29 @@ python -m unittest discover -s tests -v
 
 GitHub Actions also runs automated tests when changes are pushed to the main branch or a feature/** branch, and when pull requests target the main branch.
 
+## STL Mesh Analysis
+
+Analyze an STL file directly from disk:
+
+~~~python
+from hx3d_print_toolkit import analyze_stl_file
+
+mesh = analyze_stl_file("sample.stl")
+print(f"Format: {mesh.format}")
+print(f"Triangles: {mesh.triangle_count}")
+print(f"Surface area: {mesh.surface_area:.2f}")
+print(f"Volume: {mesh.volume:.2f}")
+print(f"Bounding box: {mesh.bounding_box_size}")
+print(mesh.to_dict())
+~~~
+
+The analyzer supports binary and ASCII STL. It reports geometry in the units used by the file; STL does not encode a unit, although millimeters are common in 3D printing. The volume estimate is meaningful for closed meshes with consistently oriented faces. The analyzer does not repair meshes, verify manifold topology, or guarantee that an open mesh has a physically meaningful volume.
+
 ## Project Roadmap
 
 Planned improvements include:
 
 - Filament usage analysis.
-- STL file analysis utilities.
 - More detailed 3D printing cost reports.
 - Additional material and printer utilities.
 - More automated tests and documentation.
