@@ -20,6 +20,12 @@ class CostBreakdown:
     filament_waste_grams: float = 0.0
     total_filament_grams: float = 0.0
     energy_kwh: float = 0.0
+    tax_amount: float = 0.0
+
+    @property
+    def customer_total(self) -> float:
+        """Return the selling price plus the calculated tax amount."""
+        return _safe_sum("customer_total", self.total, self.tax_amount)
 
     def to_dict(self) -> dict[str, float | int]:
         """Return the cost report as a JSON-friendly dictionary."""
@@ -34,6 +40,8 @@ class CostBreakdown:
             "markup_amount": self.markup_amount,
             "profit_margin_amount": self.profit_margin_amount,
             "total": self.total,
+            "tax_amount": self.tax_amount,
+            "customer_total": self.customer_total,
             "quantity": self.quantity,
             "cost_per_item": self.cost_per_item,
             "filament_base_grams": self.filament_base_grams,
@@ -151,6 +159,7 @@ def calculate_print_cost(
     quantity: int = 1,
     profit_margin_percent: float | None = None,
     filament_waste_percent: float = 0,
+    tax_percent: float = 0,
 ) -> CostBreakdown:
     """Calculate the cost and selling price of a 3D printing job.
 
@@ -181,6 +190,7 @@ def calculate_print_cost(
         "markup_percent": markup_percent,
         "machine_cost_per_hour": machine_cost_per_hour,
         "filament_waste_percent": filament_waste_percent,
+        "tax_percent": tax_percent,
     }
 
     v = {
@@ -258,6 +268,11 @@ def calculate_print_cost(
             "profit_margin_amount", total, -subtotal
         )
 
+    tax_amount = _safe_multiply(
+        "tax_amount", total, v["tax_percent"] / 100
+    )
+    _safe_sum("customer_total", total, tax_amount)
+
     return CostBreakdown(
         material_cost=material,
         electricity_cost=electricity,
@@ -273,4 +288,5 @@ def calculate_print_cost(
         filament_waste_grams=waste_grams,
         total_filament_grams=total_filament_grams,
         energy_kwh=energy_kwh,
+        tax_amount=tax_amount,
     )
