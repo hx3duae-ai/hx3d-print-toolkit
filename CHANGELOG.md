@@ -6,6 +6,8 @@ All notable project changes are documented here.
 
 ### Added
 
+- Like-for-like G-code cost comparison across printer profiles, including printer power, electricity, material properties, machine usage, labor, waste, markup, tax, and ranked savings.
+
 - Dependency-free G-code inspection for common FDM linear moves, per-tool extrusion/retraction, layer and height metadata, filament volume/mass estimates, and slicer-reported time.
 - G-code-to-cost integration that passes estimated filament mass and slicer time into the full pricing engine.
 - Per-tool multi-material G-code pricing using independent material names, filament diameters, densities, prices, and waste allowances.
