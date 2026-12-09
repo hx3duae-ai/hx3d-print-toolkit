@@ -60,10 +60,26 @@ class CostBreakdown:
         }
 
     def __post_init__(self) -> None:
-        if isinstance(self.quantity, bool) or not isinstance(self.quantity, int):
-            raise ValueError("quantity must be a positive integer.")
-        if self.quantity < 1:
-            raise ValueError("quantity must be a positive integer.")
+        _validate_quantity(self.quantity)
+        numeric_fields = (
+            "material_cost",
+            "electricity_cost",
+            "labor_cost",
+            "other_costs",
+            "subtotal",
+            "markup_amount",
+            "total",
+            "machine_cost",
+            "profit_margin_amount",
+            "filament_base_grams",
+            "filament_waste_grams",
+            "total_filament_grams",
+            "energy_kwh",
+            "tax_amount",
+            "additional_material_cost",
+        )
+        for field_name in numeric_fields:
+            _validate_number(field_name, getattr(self, field_name))
 
     @property
     def cost_per_item(self) -> float:
