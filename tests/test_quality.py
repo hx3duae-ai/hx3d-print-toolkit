@@ -40,6 +40,10 @@ class TestGCodeQuality(unittest.TestCase):
                         max_travel_move_ratio=value,
                     )
 
+    def test_rejects_unrepresentable_threshold(self):
+        with self.assertRaises(ValueError):
+            analyze_gcode_quality("", max_travel_move_ratio=10**400)
+
     def test_json_friendly_report(self):
         result = analyze_gcode_quality("M83\nG1 Z0.2\nG1 E2\n").to_dict()
         self.assertIn("findings", result)
