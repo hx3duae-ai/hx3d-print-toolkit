@@ -266,13 +266,13 @@ def analyze_gcode(
             movement_count += 1
             xy_distances.append(xy_distance)
             xyz_distances.append(xyz_distance)
-            if delta_e > 0:
-                extrusion_move_count += 1
-                extrusion_moves_by_tool[current_tool] += 1
-            elif delta_e == 0:
+            if delta_e == 0:
                 travel_move_count += 1
 
         if delta_e > 0:
+            extrusion_move_count += 1
+            extrusion_moves_by_tool[current_tool] += 1
+
             extrusion_by_tool[current_tool] += delta_e
             _finite(extrusion_by_tool[current_tool], "total extrusion")
         elif delta_e < 0:
