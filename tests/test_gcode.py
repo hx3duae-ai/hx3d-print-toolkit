@@ -110,6 +110,17 @@ G1 E7
         with self.assertRaises(ValueError):
             analyze_gcode("G1 E1", filament_density_g_cm3=0)
 
+
+    def test_rejects_non_numeric_filament_properties(self):
+        with self.assertRaisesRegex(ValueError, "filament_diameter_mm"):
+            analyze_gcode("G1 E1", filament_diameter_mm=None)
+        with self.assertRaisesRegex(ValueError, "filament_density_g_cm3"):
+            analyze_gcode("G1 E1", filament_density_g_cm3="unknown")
+
+    def test_rejects_filament_area_overflow(self):
+        with self.assertRaisesRegex(ValueError, "cross-sectional area"):
+            analyze_gcode("M83\\nG1 E1\\n", filament_diameter_mm=1e308)
+
     def test_rejects_non_utf8_data(self):
         with self.assertRaisesRegex(ValueError, "UTF-8"):
             analyze_gcode(b"\xff\xfe")
