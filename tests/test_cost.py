@@ -33,6 +33,7 @@ class TestPrintCost(unittest.TestCase):
         self.assertAlmostEqual(result.total, 22.066)
         self.assertEqual(result.quantity, 1)
         self.assertAlmostEqual(result.cost_per_item, 22.066)
+        self.assertEqual(result.profit_margin_amount, 0.0)
 
     def test_zero_values(self):
         zero_inputs = {key: 0 for key in self.inputs}
@@ -166,11 +167,54 @@ class TestPrintCost(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "machine_cost"):
             calculate_print_cost(**inputs)
 
+    def test_calculates_target_profit_margin(self):
+        inputs = self.inputs.copy()
+        inputs["markup_percent"] = 0
+        result = calculate_print_cost(**inputs, profit_margin_percent=20)
+
+        self.assertAlmostEqual(result.subtotal, 20.06)
+        self.assertEqual(result.markup_amount, 0.0)
+        self.assertAlmostEqual(result.total, 25.075)
+        self.assertAlmostEqual(result.profit_margin_amount, 5.015)
+
+    def test_rejects_non_finite_or_negative_profit_margin(self):
+        for value in (-1, math.nan, math.inf, -math.inf):
+            with self.subTest(profit_margin_percent=value):
+                with self.assertRaises(ValueError):
+                    calculate_print_cost(
+                        **self.inputs, profit_margin_percent=value
+                    )
+
+    def test_rejects_profit_margin_of_100_percent_or_more(self):
+        inputs = self.inputs.copy()
+        inputs["markup_percent"] = 0
+        for value in (100, 100.1):
+            with self.subTest(profit_margin_percent=value):
+                with self.assertRaisesRegex(ValueError, "less than 100"):
+                    calculate_print_cost(
+                        **inputs, profit_margin_percent=value
+                    )
+
+    def test_rejects_using_markup_and_profit_margin_together(self):
+        inputs = self.inputs.copy()
+        inputs["markup_percent"] = 10
+        with self.assertRaisesRegex(ValueError, "Choose either"):
+            calculate_print_cost(**inputs, profit_margin_percent=20)
+
+    def test_rejects_profit_margin_total_overflow(self):
+        inputs = self.inputs.copy()
+        inputs["other_costs"] = 1e308
+        inputs["markup_percent"] = 0
+
+        with self.assertRaisesRegex(ValueError, "total"):
+            calculate_print_cost(**inputs, profit_margin_percent=99.9)
+
     def test_preserves_legacy_cost_breakdown_initialization(self):
         result = CostBreakdown(1, 2, 3, 4, 10, 1, 11)
 
         self.assertEqual(result.machine_cost, 0.0)
         self.assertEqual(result.quantity, 1)
+        self.assertEqual(result.profit_margin_amount, 0.0)
         self.assertEqual(result.cost_per_item, 11)
 
     def test_calculates_unit_cost_for_multiple_items(self):
