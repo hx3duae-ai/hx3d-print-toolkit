@@ -31,7 +31,7 @@ G1 X40
         self.assertEqual(result.layer_count, 1)
 
     def test_counts_extruder_only_moves(self):
-        result = analyze_gcode("M83\\nG1 E2\\nG1 E-0.5\\n")
+        result = analyze_gcode("M83\nG1 E2\nG1 E-0.5\n")
         self.assertEqual(result.movement_count, 0)
         self.assertEqual(result.extrusion_move_count, 1)
         self.assertAlmostEqual(result.total_extrusion_length_mm, 2)
@@ -115,7 +115,7 @@ G1 E7
             analyze_gcode(b"\xff\xfe")
 
     def test_supports_line_numbers_and_checksums(self):
-        result = analyze_gcode("N1 M83*0\\nN2 G1 X5 E2*0\\n")
+        result = analyze_gcode("N1 M83*0\nN2 G1 X5 E2*0\n")
         self.assertAlmostEqual(result.total_xy_distance_mm, 5)
         self.assertAlmostEqual(result.total_extrusion_length_mm, 2)
 
