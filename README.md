@@ -77,11 +77,42 @@ print(f"Cost per item: {result.cost_per_item:.2f}")
 
 To use a target gross profit margin instead of a markup, leave `markup_percent` at its default of zero and pass `profit_margin_percent=20` (for example). Do not combine a positive markup with a profit-margin target.
 
+## Filament Waste Allowance
+
+The print cost function accepts filament_waste_percent as an optional extra allowance on top of the slicer-reported filament_grams. For example, a 5% allowance on 100 g adds 5 g to the material-cost calculation.
+
+Use this only for additional waste that is not already included in the slicer estimate. Do not count supports, purge towers, skirts, or brims twice when the slicer has already included them.
+
+## Filament Spool Tracking
+
+Use calculate_filament_spool_usage to estimate how much of a purchased spool has been used and the proportional value of the remaining filament:
+
+~~~python
+from hx3d_print_toolkit import calculate_filament_spool_usage
+
+spool = calculate_filament_spool_usage(
+    spool_cost=80,
+    spool_net_weight_grams=1000,
+    filament_used_grams=125,
+)
+
+print(f"Used: {spool.filament_used_grams:.0f} g")
+print(f"Remaining: {spool.filament_remaining_grams:.0f} g")
+print(f"Used value: {spool.used_material_cost:.2f}")
+print(f"Remaining value: {spool.remaining_material_value:.2f}")
+print(f"Used: {spool.used_percent:.1f}%")
+~~~
+
+The spool net weight must be the filament weight only; exclude the empty spool and packaging. The helper rejects a used amount above the spool's declared net weight.
+
 ## Cost Model
 
 The calculator uses these formulas:
 
-- Material cost = filament grams / 1000 × filament price per kg.
+- Adjusted filament grams = slicer-reported grams + optional waste allowance.
+- Material cost = adjusted filament grams / 1000 × filament price per kg.
+- Spool cost per gram = spool purchase price / spool net filament grams.
+- Remaining spool value = spool cost per gram × remaining filament grams.
 - Electricity cost = printer watts / 1000 × print hours × electricity price per kWh.
 - Labor cost = labor minutes / 60 × labor hourly rate.
 - Machine depreciation per hour = (printer purchase cost - residual value) / expected lifetime print hours.
@@ -105,6 +136,8 @@ All monetary inputs must use the same currency.
 `markup_percent` is a cost-plus markup: a 20% markup on a cost of 100 produces a price of 120. `profit_margin_percent` targets gross profit as a percentage of the selling price: a 20% margin on a cost of 100 produces a price of 125 and a profit amount of 25. The two methods are alternatives, not interchangeable values.
 
 `profit_margin_amount` is zero when using markup. `markup_amount` is zero when using a target profit margin. The target margin is a gross margin on the costs entered into this calculator; it does not include taxes, shipping, payment fees, marketplace fees, or any other costs that were not entered.
+
+The filament spool helper assumes the consumed filament is valued proportionally at the spool purchase price. It does not estimate the empty spool weight or infer remaining material from a photo or sensor.
 
 The calculator uses Python floating-point arithmetic and does not automatically round results to a currency minor unit. Round values when formatting them for display or when applying your own pricing rules.
 
