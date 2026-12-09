@@ -133,12 +133,12 @@ from hx3d_print_toolkit import (
 )
 
 materials = calculate_multi_material_cost([
-    FilamentMaterial(
+    MaterialPriceProfile(
         name="PLA Black",
         filament_grams=100,
         price_per_kg=80,
     ),
-    FilamentMaterial(
+    MaterialPriceProfile(
         name="PLA White",
         filament_grams=50,
         price_per_kg=100,
@@ -402,14 +402,14 @@ Diagnostics are rule-based hints, not print-failure predictions. A warning shoul
 Compare the material-only cost of the same required mass:
 
 ```python
-from hx3d_print_toolkit import FilamentMaterial, compare_material_costs
+from hx3d_print_toolkit import MaterialPriceProfile, compare_material_costs
 
 result = compare_material_costs(
     125,
     [
-        FilamentMaterial("PLA Basic", 65, 0),
-        FilamentMaterial("PLA Premium", 110, 0),
-        FilamentMaterial("PETG", 80, 5),
+        MaterialPriceProfile("PLA Basic", 65, 0),
+        MaterialPriceProfile("PLA Premium", 110, 0),
+        MaterialPriceProfile("PETG", 80, 5),
     ],
 )
 for option in result.options:
