@@ -41,17 +41,26 @@ def _finite_vector(values: tuple[float, float, float]) -> Vector3:
 
 
 def _cross(left: Vector3, right: Vector3) -> Vector3:
-    return (
+    result = (
         left[1] * right[2] - left[2] * right[1],
         left[2] * right[0] - left[0] * right[2],
         left[0] * right[1] - left[1] * right[0],
     )
+    if not all(math.isfinite(value) for value in result):
+        raise ValueError("STL geometry is too large to analyze safely.")
+    return result
 
 
 def _dot(left: Vector3, right: Vector3) -> float:
-    return math.fsum(
-        (left[0] * right[0], left[1] * right[1], left[2] * right[2])
-    )
+    try:
+        result = math.fsum(
+            (left[0] * right[0], left[1] * right[1], left[2] * right[2])
+        )
+    except (OverflowError, ValueError):
+        raise ValueError("STL geometry is too large to analyze safely.") from None
+    if not math.isfinite(result):
+        raise ValueError("STL geometry is too large to analyze safely.")
+    return result
 
 
 def _analyze_vertices(vertices: list[Vector3], file_format: str) -> STLAnalysis:
@@ -76,6 +85,8 @@ def _analyze_vertices(vertices: list[Vector3], file_format: str) -> STLAnalysis:
         a, b, c = vertices[index:index + 3]
         ab = (b[0] - a[0], b[1] - a[1], b[2] - a[2])
         ac = (c[0] - a[0], c[1] - a[1], c[2] - a[2])
+        if not all(math.isfinite(value) for value in (*ab, *ac)):
+            raise ValueError("STL geometry is too large to analyze safely.")
         cross = _cross(ab, ac)
         cross_length_squared = _dot(cross, cross)
 
