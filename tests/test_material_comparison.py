@@ -42,6 +42,13 @@ class TestMaterialComparison(unittest.TestCase):
                          FilamentMaterial("B", 2, 0)],
                     )
 
+    def test_rejects_unrepresentable_mass(self):
+        with self.assertRaises(ValueError):
+            compare_material_costs(
+                10**400,
+                [FilamentMaterial("A", 1, 0), FilamentMaterial("B", 2, 0)],
+            )
+
     def test_json_friendly_result(self):
         result = compare_material_costs(
             10, [FilamentMaterial("A", 1, 0), FilamentMaterial("B", 2, 0)]
