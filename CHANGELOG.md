@@ -6,6 +6,11 @@ All notable project changes are documented here.
 
 ### Added
 
+- Conservative G-code quality diagnostics with structured findings and configurable warning thresholds.
+- Material-only filament cost comparison for a fixed required mass, including per-option waste.
+- Production batch capacity planning for plate counts, parallel printer cycles, reserve quantities, and estimated working days.
+- Dependency-free JSON report and CSV row exporters.
+
 - Break-even quantity calculator and batch profit/loss projection with validated inputs and JSON-friendly reports.
 
 - Like-for-like G-code cost comparison across printer profiles, including printer power, electricity, material properties, machine usage, labor, waste, markup, tax, and ranked savings.
