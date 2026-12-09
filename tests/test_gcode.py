@@ -3,7 +3,11 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from hx3d_print_toolkit import (\n    analyze_gcode,\n    analyze_gcode_file,\n    calculate_print_cost_from_gcode,\n)
+from hx3d_print_toolkit import (
+    analyze_gcode,
+    analyze_gcode_file,
+    calculate_print_cost_from_gcode,
+)
 
 
 class TestGCodeAnalysis(unittest.TestCase):
@@ -31,7 +35,10 @@ G1 X40
         self.assertEqual(result.layer_count, 1)
 
     def test_counts_extruder_only_moves(self):
-        result = analyze_gcode("M83\nG1 E2\nG1 E-0.5\n")
+        result = analyze_gcode("M83
+G1 E2
+G1 E-0.5
+")
         self.assertEqual(result.movement_count, 0)
         self.assertEqual(result.extrusion_move_count, 1)
         self.assertAlmostEqual(result.total_extrusion_length_mm, 2)
@@ -76,29 +83,48 @@ G1 E7
         self.assertAlmostEqual(result.tools[1].extrusion_length_mm, 3)
 
     def test_converts_inches_to_millimeters(self):
-        result = analyze_gcode("G20\nM83\nG1 X1 E1\n")
+        result = analyze_gcode("G20
+M83
+G1 X1 E1
+")
         self.assertAlmostEqual(result.total_xy_distance_mm, 25.4)
         self.assertAlmostEqual(result.total_extrusion_length_mm, 25.4)
 
     def test_tracks_relative_xyz_positions(self):
-        result = analyze_gcode("G91\nG1 X10\nG1 X5 Y2\nG1 Z0.2\n")
+        result = analyze_gcode("G91
+G1 X10
+G1 X5 Y2
+G1 Z0.2
+")
         self.assertAlmostEqual(result.total_xy_distance_mm, 10 + math.sqrt(29))
         self.assertAlmostEqual(result.max_z_height_mm, 0.2)
 
     def test_prefers_slicer_layer_markers(self):
-        result = analyze_gcode(";LAYER:0\nG1 Z0.2\n;LAYER:1\nG1 Z0.4\n;LAYER:2\n")
+        result = analyze_gcode(";LAYER:0
+G1 Z0.2
+;LAYER:1
+G1 Z0.4
+;LAYER:2
+")
         self.assertEqual(result.layer_count, 3)
 
     def test_detects_layer_changes_from_z_when_markers_absent(self):
-        result = analyze_gcode("G1 Z0.2\nG1 Z0.4\nG1 Z0.6\n")
+        result = analyze_gcode("G1 Z0.2
+G1 Z0.4
+G1 Z0.6
+")
         self.assertEqual(result.layer_count, 3)
 
     def test_parses_slicer_estimated_time_comment(self):
-        result = analyze_gcode("; estimated printing time (normal mode) = 1h 2m 3s\n")
+        result = analyze_gcode("; estimated printing time (normal mode) = 1h 2m 3s
+")
         self.assertEqual(result.estimated_time_seconds, 3723)
 
     def test_ignores_comments_and_unknown_commands(self):
-        result = analyze_gcode("; G1 X999 E999\nM104 S200\nG1 X2 ; move\n")
+        result = analyze_gcode("; G1 X999 E999
+M104 S200
+G1 X2 ; move
+")
         self.assertAlmostEqual(result.total_xy_distance_mm, 2)
         self.assertEqual(result.total_extrusion_length_mm, 0)
 
@@ -119,21 +145,28 @@ G1 E7
 
     def test_rejects_filament_area_overflow(self):
         with self.assertRaisesRegex(ValueError, "cross-sectional area"):
-            analyze_gcode("M83\\nG1 E1\\n", filament_diameter_mm=1e308)
+            analyze_gcode("M83\
+G1 E1\
+", filament_diameter_mm=1e308)
 
     def test_rejects_non_utf8_data(self):
         with self.assertRaisesRegex(ValueError, "UTF-8"):
             analyze_gcode(b"\xff\xfe")
 
     def test_supports_line_numbers_and_checksums(self):
-        result = analyze_gcode("N1 M83*0\nN2 G1 X5 E2*0\n")
+        result = analyze_gcode("N1 M83*0
+N2 G1 X5 E2*0
+")
         self.assertAlmostEqual(result.total_xy_distance_mm, 5)
         self.assertAlmostEqual(result.total_extrusion_length_mm, 2)
 
 
     def test_integrates_gcode_filament_with_full_cost_engine(self):
         report = calculate_print_cost_from_gcode(
-            "M83\\nG1 E10\\n;TIME:3600\\n",
+            "M83\
+G1 E10\
+;TIME:3600\
+",
             filament_price_per_kg=80,
             printer_power_watts=100,
             electricity_price_per_kwh=0.30,
@@ -149,7 +182,10 @@ G1 E7
 
     def test_uses_slicer_time_when_print_hours_not_supplied(self):
         report = calculate_print_cost_from_gcode(
-            "M83\\nG1 E10\\n;TIME:3600\\n",
+            "M83\
+G1 E10\
+;TIME:3600\
+",
             filament_price_per_kg=80,
             printer_power_watts=100,
             electricity_price_per_kwh=0.30,
@@ -160,7 +196,9 @@ G1 E7
     def test_requires_print_time_when_slicer_metadata_is_missing(self):
         with self.assertRaisesRegex(ValueError, "print_hours is required"):
             calculate_print_cost_from_gcode(
-                "M83\\nG1 E10\\n",
+                "M83\
+G1 E10\
+",
                 filament_price_per_kg=80,
                 printer_power_watts=100,
                 electricity_price_per_kwh=0.30,
@@ -169,7 +207,10 @@ G1 E7
 
     def test_combines_gcode_and_cost_reports(self):
         report = calculate_print_cost_from_gcode(
-            "M83\\nG1 E10\\n;TIME:3600\\n",
+            "M83\
+G1 E10\
+;TIME:3600\
+",
             filament_price_per_kg=80,
             printer_power_watts=100,
             electricity_price_per_kwh=0.30,
@@ -183,18 +224,23 @@ G1 E7
     def test_reads_gcode_file_from_disk(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "sample.gcode"
-            path.write_text("M83\nG1 E4\n", encoding="utf-8")
+            path.write_text("M83
+G1 E4
+", encoding="utf-8")
             result = analyze_gcode_file(path)
         self.assertAlmostEqual(result.total_extrusion_length_mm, 4)
 
     def test_returns_json_friendly_report(self):
-        report = analyze_gcode("M83\nG1 E2\n").to_dict()
+        report = analyze_gcode("M83
+G1 E2
+").to_dict()
         self.assertEqual(report["total_extrusion_length_mm"], 2)
         self.assertEqual(report["tools"][0]["tool"], 0)
 
     def test_rejects_negative_tool_number(self):
         with self.assertRaisesRegex(ValueError, "cannot be negative"):
-            analyze_gcode("T-1\n")
+            analyze_gcode("T-1
+")
 
 
 if __name__ == "__main__":
