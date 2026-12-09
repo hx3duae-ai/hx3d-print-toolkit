@@ -81,6 +81,14 @@ class TestBusinessPlanning(unittest.TestCase):
                         variable_cost_per_item=1,
                     )
 
+    def test_rejects_break_even_quantity_overflow(self):
+        with self.assertRaisesRegex(ValueError, "break_even_quantity is too large"):
+            calculate_break_even(
+                fixed_costs=1e308,
+                selling_price_per_item=1e-308,
+                variable_cost_per_item=0,
+            )
+
     def test_rejects_arithmetic_overflow(self):
         with self.assertRaisesRegex(ValueError, "too large"):
             project_profit(
