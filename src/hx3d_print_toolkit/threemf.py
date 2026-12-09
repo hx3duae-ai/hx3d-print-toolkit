@@ -16,7 +16,11 @@ MODEL_RELATIONSHIP = "http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmod
 VALID_UNITS = {"micron", "millimeter", "centimeter", "inch", "foot", "meter"}
 MAX_MODEL_XML_BYTES = 64 * 1024 * 1024
 MAX_RELATIONSHIPS_BYTES = 1024 * 1024
+MAX_CONTENT_TYPES_BYTES = 1024 * 1024
+MAX_PACKAGE_BYTES = 256 * 1024 * 1024
 MAX_PACKAGE_ENTRIES = 4096
+CONTENT_TYPES_NS = "http://schemas.openxmlformats.org/package/2006/content-types"
+MODEL_CONTENT_TYPE = "application/vnd.ms-package.3dmanufacturing-3dmodel+xml"
 
 
 def _tag(name: str) -> str:
@@ -46,6 +50,30 @@ def _read_required_part(
     if len(data) > max_bytes:
         raise ValueError(f"3MF part is too large to inspect: {part_name}")
     return data
+
+
+def _validate_content_types(
+    archive: zipfile.ZipFile,
+    model_part_name: str,
+) -> None:
+    content_types = _read_required_part(
+        archive,
+        "[Content_Types].xml",
+        max_bytes=MAX_CONTENT_TYPES_BYTES,
+    )
+    try:
+        root = ET.fromstring(content_types)
+    except ET.ParseError:
+        raise ValueError("3MF content types XML is invalid.") from None
+
+    expected_part = "/" + model_part_name
+    matching_types = [
+        item.get("ContentType")
+        for item in root.findall(f"{{{CONTENT_TYPES_NS}}}Override")
+        if item.get("PartName") == expected_part
+    ]
+    if MODEL_CONTENT_TYPE not in matching_types:
+        raise ValueError("3MF content types do not declare the model part correctly.")
 
 
 def _find_model_part(archive: zipfile.ZipFile) -> str:
@@ -156,7 +184,6 @@ def _parse_model(model_xml: bytes, model_part_name: str, file_size: int, entry_c
     object_elements = resources.findall(_tag("object"))
     object_ids: set[str] = set()
     summaries: list[ThreeMFObjectSummary] = []
-    object_references: set[str] = set()
     component_refs: list[str] = []
 
     mesh_object_count = 0
@@ -304,12 +331,18 @@ def analyze_3mf(data: bytes | bytearray | memoryview) -> ThreeMFAnalysis:
         raise ValueError("data must be bytes, bytearray, or memoryview.")
 
     raw_data = bytes(data)
+    if len(raw_data) > MAX_PACKAGE_BYTES:
+        raise ValueError("3MF package is too large to inspect safely.")
     try:
         with zipfile.ZipFile(BytesIO(raw_data), "r") as archive:
             entries = archive.infolist()
             if len(entries) > MAX_PACKAGE_ENTRIES:
                 raise ValueError("3MF package contains too many entries.")
+            entry_names = [entry.filename for entry in entries]
+            if len(set(entry_names)) != len(entry_names):
+                raise ValueError("3MF package contains duplicate part names.")
             model_part_name = _find_model_part(archive)
+            _validate_content_types(archive, model_part_name)
             model_xml = _read_required_part(
                 archive,
                 model_part_name,
