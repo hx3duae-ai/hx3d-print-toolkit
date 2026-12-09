@@ -356,5 +356,16 @@ class TestPrintCost(unittest.TestCase):
             calculate_print_cost(**inputs)
 
 
+    def test_cost_breakdown_rejects_non_finite_and_negative_fields(self):
+        with self.assertRaisesRegex(ValueError, "total must be finite"):
+            CostBreakdown(1, 2, 3, 4, 10, 1, math.nan)
+
+        with self.assertRaisesRegex(ValueError, "material_cost must be finite"):
+            CostBreakdown(-1, 2, 3, 4, 10, 1, 11)
+
+        with self.assertRaisesRegex(ValueError, "quantity is too large"):
+            CostBreakdown(1, 2, 3, 4, 10, 1, 11, quantity=10 ** 10000)
+
+
 if __name__ == "__main__":
     unittest.main()
