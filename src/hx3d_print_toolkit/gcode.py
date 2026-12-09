@@ -77,6 +77,19 @@ class GCodeAnalysis:
         }
 
 
+@dataclass(frozen=True)
+class GCodeCostReport:
+    analysis: GCodeAnalysis
+    cost: object
+
+    def to_dict(self) -> dict[str, object]:
+        """Return geometry and cost data in one JSON-friendly report."""
+        return {
+            "gcode": self.analysis.to_dict(),
+            "cost": self.cost.to_dict(),
+        }
+
+
 def _finite(value: float, name: str) -> float:
     if not math.isfinite(value):
         raise ValueError(f"{name} is too large or non-finite to analyze safely.")
@@ -356,3 +369,63 @@ def analyze_gcode_file(
         filament_diameter_mm=filament_diameter_mm,
         filament_density_g_cm3=filament_density_g_cm3,
     )
+
+
+def calculate_print_cost_from_gcode(
+    data: str | bytes | bytearray | memoryview,
+    *,
+    filament_price_per_kg: float,
+    printer_power_watts: float,
+    electricity_price_per_kwh: float,
+    filament_density_g_cm3: float,
+    print_hours: float | None = None,
+    filament_diameter_mm: float = 1.75,
+    labor_minutes: float = 0,
+    labor_rate_per_hour: float = 0,
+    other_costs: float = 0,
+    markup_percent: float = 0,
+    machine_cost_per_hour: float = 0,
+    quantity: int = 1,
+    profit_margin_percent: float | None = None,
+    tax_percent: float = 0,
+    additional_material_cost: float = 0,
+) -> GCodeCostReport:
+    """Analyze G-code and feed estimated filament grams into the cost engine.
+
+    The caller must supply the filament density for the actual material.
+    When print_hours is omitted, a recognized slicer time comment is required.
+    The result is an estimate based on G-code extrusion and caller-supplied
+    material properties, not a firmware-exact prediction.
+    """
+    analysis = analyze_gcode(
+        data,
+        filament_diameter_mm=filament_diameter_mm,
+        filament_density_g_cm3=filament_density_g_cm3,
+    )
+    duration_hours = print_hours
+    if duration_hours is None:
+        if analysis.estimated_time_seconds is None:
+            raise ValueError(
+                "print_hours is required when G-code has no recognized slicer time."
+            )
+        duration_hours = analysis.estimated_time_seconds / 3600
+
+    from .cost import calculate_print_cost
+
+    cost = calculate_print_cost(
+        filament_grams=analysis.filament_mass_grams,
+        filament_price_per_kg=filament_price_per_kg,
+        print_hours=duration_hours,
+        printer_power_watts=printer_power_watts,
+        electricity_price_per_kwh=electricity_price_per_kwh,
+        labor_minutes=labor_minutes,
+        labor_rate_per_hour=labor_rate_per_hour,
+        other_costs=other_costs,
+        markup_percent=markup_percent,
+        machine_cost_per_hour=machine_cost_per_hour,
+        quantity=quantity,
+        profit_margin_percent=profit_margin_percent,
+        tax_percent=tax_percent,
+        additional_material_cost=additional_material_cost,
+    )
+    return GCodeCostReport(analysis=analysis, cost=cost)
