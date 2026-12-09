@@ -1,4 +1,4 @@
-
+import math
 import unittest
 
 from hx3d_print_toolkit import calculate_print_cost
@@ -31,9 +31,7 @@ class TestPrintCost(unittest.TestCase):
         self.assertAlmostEqual(result.total, 22.066)
 
     def test_zero_values(self):
-        zero_inputs = {
-            key: 0 for key in self.inputs
-        }
+        zero_inputs = {key: 0 for key in self.inputs}
         result = calculate_print_cost(**zero_inputs)
 
         self.assertEqual(result.total, 0)
@@ -53,6 +51,94 @@ class TestPrintCost(unittest.TestCase):
 
         with self.assertRaises(ValueError):
             calculate_print_cost(**invalid_inputs)
+
+    def test_rejects_non_finite_values(self):
+        for field in self.inputs:
+            for invalid_value in (math.nan, math.inf, -math.inf):
+                with self.subTest(field=field, value=invalid_value):
+                    invalid_inputs = self.inputs.copy()
+                    invalid_inputs[field] = invalid_value
+
+                    with self.assertRaises(ValueError):
+                        calculate_print_cost(**invalid_inputs)
+
+    def test_rejects_integers_too_large_to_convert(self):
+        invalid_inputs = self.inputs.copy()
+        invalid_inputs["filament_grams"] = 10 ** 10000
+
+        with self.assertRaises(ValueError):
+            calculate_print_cost(**invalid_inputs)
+
+    def test_rejects_material_cost_overflow(self):
+        invalid_inputs = self.inputs.copy()
+        invalid_inputs["filament_grams"] = 1e308
+        invalid_inputs["filament_price_per_kg"] = 1e308
+
+        with self.assertRaisesRegex(ValueError, "material_cost"):
+            calculate_print_cost(**invalid_inputs)
+
+    def test_rejects_electricity_cost_overflow(self):
+        invalid_inputs = self.inputs.copy()
+        invalid_inputs["printer_power_watts"] = 1e308
+        invalid_inputs["print_hours"] = 1e308
+
+        with self.assertRaisesRegex(ValueError, "energy_kwh"):
+            calculate_print_cost(**invalid_inputs)
+
+    def test_rejects_labor_cost_overflow(self):
+        invalid_inputs = self.inputs.copy()
+        invalid_inputs["labor_minutes"] = 1e308
+        invalid_inputs["labor_rate_per_hour"] = 1e308
+
+        with self.assertRaisesRegex(ValueError, "labor_cost"):
+            calculate_print_cost(**invalid_inputs)
+
+    def test_rejects_subtotal_overflow(self):
+        invalid_inputs = self.inputs.copy()
+        invalid_inputs["filament_grams"] = 1000
+        invalid_inputs["filament_price_per_kg"] = 1e308
+        invalid_inputs["other_costs"] = 1e308
+
+        with self.assertRaisesRegex(ValueError, "subtotal"):
+            calculate_print_cost(**invalid_inputs)
+
+    def test_rejects_markup_overflow(self):
+        invalid_inputs = self.inputs.copy()
+        invalid_inputs["other_costs"] = 1e308
+        invalid_inputs["markup_percent"] = 1000
+
+        with self.assertRaisesRegex(ValueError, "markup_amount"):
+            calculate_print_cost(**invalid_inputs)
+
+    def test_rejects_total_overflow(self):
+        invalid_inputs = self.inputs.copy()
+        invalid_inputs["other_costs"] = 1e308
+        invalid_inputs["markup_percent"] = 100
+
+        with self.assertRaisesRegex(ValueError, "total"):
+            calculate_print_cost(**invalid_inputs)
+
+    def test_uses_fsum_for_more_accurate_subtotal(self):
+        precise_inputs = self.inputs.copy()
+        precise_inputs.update({
+            "filament_grams": 1000,
+            "filament_price_per_kg": 1e16,
+            "print_hours": 0.5,
+            "printer_power_watts": 1000,
+            "electricity_price_per_kwh": 1,
+            "labor_minutes": 60,
+            "labor_rate_per_hour": 0.5,
+            "other_costs": 1.0,
+            "markup_percent": 0,
+        })
+
+        result = calculate_print_cost(**precise_inputs)
+
+        self.assertEqual(
+            result.subtotal,
+            math.fsum((1e16, 0.5, 0.5, 1.0)),
+        )
+        self.assertEqual(result.subtotal, 1e16 + 2)
 
 
 if __name__ == "__main__":
