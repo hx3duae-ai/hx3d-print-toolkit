@@ -51,7 +51,10 @@ class GCodeQualityReport:
 def _threshold(name: str, value: float) -> float:
     if isinstance(value, bool) or not isinstance(value, (int, float)):
         raise ValueError(f"{name} must be a finite number.")
-    result = float(value)
+    try:
+        result = float(value)
+    except (OverflowError, ValueError):
+        raise ValueError(f"{name} must be between 0 and 1.") from None
     if not math.isfinite(result) or not 0 <= result <= 1:
         raise ValueError(f"{name} must be between 0 and 1.")
     return result
