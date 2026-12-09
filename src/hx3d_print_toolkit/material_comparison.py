@@ -57,7 +57,10 @@ def compare_material_costs(
     """
     if isinstance(filament_grams, bool) or not isinstance(filament_grams, (int, float)):
         raise ValueError("filament_grams must be a finite non-negative number.")
-    grams = float(filament_grams)
+    try:
+        grams = float(filament_grams)
+    except (OverflowError, ValueError):
+        raise ValueError("filament_grams must be a finite non-negative number.") from None
     if not math.isfinite(grams) or grams < 0:
         raise ValueError("filament_grams must be a finite non-negative number.")
     if isinstance(materials, (str, bytes)):
@@ -69,7 +72,7 @@ def compare_material_costs(
     if not 2 <= len(candidates) <= 100:
         raise ValueError("Provide between 2 and 100 material options.")
 
-    priced: list[tuple[str, float, float, float]] = []
+    priced: list[tuple[str, float, float, float, float]] = []
     seen: set[str] = set()
     for index, candidate in enumerate(candidates):
         if not isinstance(candidate, FilamentMaterial):
