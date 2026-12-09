@@ -377,10 +377,9 @@ The inspector reads the package relationship to locate its model part and report
 
 Planned improvements include:
 
-- Filament usage analysis.
-- More detailed 3D printing cost reports.
-- Additional material and printer utilities.
 - Extended 3MF transform, assembly, and extension-aware geometry analysis.
+- Broader slicer project/settings inspection and printer-profile import.
+- Additional G-code dialect coverage and optional motion-time estimation with clearly documented assumptions.
 - More automated tests and documentation.
 
 Features listed in the roadmap are planned and may not be available yet.
