@@ -4,7 +4,7 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 import math
 
-from .materials import calculate_multi_material_cost
+from .materials import FilamentMaterial, calculate_multi_material_cost
 
 
 @dataclass(frozen=True)
@@ -75,7 +75,7 @@ def compare_material_costs(
     try:
         candidates = tuple(materials)
     except TypeError:
-        raise ValueError("materials must be an iterable of FilamentMaterial values.") from None
+        raise ValueError("materials must be an iterable of MaterialPriceProfile values.") from None
     if not 2 <= len(candidates) <= 100:
         raise ValueError("Provide between 2 and 100 material options.")
 
