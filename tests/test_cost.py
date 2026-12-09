@@ -22,6 +22,7 @@ class TestPrintCost(unittest.TestCase):
             "other_costs": 2,
             "markup_percent": 10,
             "machine_cost_per_hour": 0,
+            "filament_waste_percent": 0,
         }
 
     def test_calculates_machine_hourly_cost(self):
@@ -276,6 +277,33 @@ class TestPrintCost(unittest.TestCase):
             with self.subTest(quantity=value):
                 with self.assertRaises(ValueError):
                     calculate_print_cost(**self.inputs, quantity=value)
+
+
+    def test_adds_filament_waste_to_material_cost(self):
+        inputs = self.inputs.copy()
+        inputs["filament_waste_percent"] = 10
+
+        result = calculate_print_cost(**inputs)
+
+        self.assertAlmostEqual(result.filament_base_grams, 100)
+        self.assertAlmostEqual(result.filament_waste_grams, 10)
+        self.assertAlmostEqual(result.total_filament_grams, 110)
+        self.assertAlmostEqual(result.material_cost, 8.8)
+
+    def test_rejects_filament_waste_calculation_overflow(self):
+        inputs = self.inputs.copy()
+        inputs["filament_grams"] = 1e308
+        inputs["filament_waste_percent"] = 1e308
+
+        with self.assertRaisesRegex(ValueError, "filament_waste_grams"):
+            calculate_print_cost(**inputs)
+
+    def test_cost_breakdown_rejects_invalid_direct_quantity(self):
+        with self.assertRaisesRegex(ValueError, "positive integer"):
+            CostBreakdown(1, 2, 3, 4, 10, 1, 11, quantity=0)
+
+        with self.assertRaisesRegex(ValueError, "positive integer"):
+            CostBreakdown(1, 2, 3, 4, 10, 1, 11, quantity=True)
 
 
 if __name__ == "__main__":
