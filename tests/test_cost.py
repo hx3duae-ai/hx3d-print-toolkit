@@ -23,6 +23,7 @@ class TestPrintCost(unittest.TestCase):
             "markup_percent": 10,
             "machine_cost_per_hour": 0,
             "filament_waste_percent": 0,
+            "tax_percent": 0,
         }
 
     def test_calculates_machine_hourly_cost(self):
@@ -318,6 +319,39 @@ class TestPrintCost(unittest.TestCase):
             report["filament_base_grams"] + report["filament_waste_grams"],
             report["total_filament_grams"],
         )
+
+
+    def test_calculates_tax_separately_from_selling_price(self):
+        inputs = self.inputs.copy()
+        inputs["tax_percent"] = 5
+
+        result = calculate_print_cost(**inputs)
+
+        self.assertAlmostEqual(result.total, 22.066)
+        self.assertAlmostEqual(result.tax_amount, 1.1033)
+        self.assertAlmostEqual(result.customer_total, 23.1693)
+        self.assertAlmostEqual(result.to_dict()["customer_total"], 23.1693)
+
+    def test_applies_tax_after_target_profit_margin(self):
+        inputs = self.inputs.copy()
+        inputs["markup_percent"] = 0
+        inputs["tax_percent"] = 5
+
+        result = calculate_print_cost(**inputs, profit_margin_percent=20)
+
+        self.assertAlmostEqual(result.total, 25.075)
+        self.assertAlmostEqual(result.profit_margin_amount, 5.015)
+        self.assertAlmostEqual(result.tax_amount, 1.25375)
+        self.assertAlmostEqual(result.customer_total, 26.32875)
+
+    def test_rejects_customer_total_overflow_after_tax(self):
+        inputs = self.inputs.copy()
+        inputs["other_costs"] = 1e308
+        inputs["markup_percent"] = 0
+        inputs["tax_percent"] = 100
+
+        with self.assertRaisesRegex(ValueError, "customer_total"):
+            calculate_print_cost(**inputs)
 
 
 if __name__ == "__main__":
