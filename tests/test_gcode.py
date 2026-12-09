@@ -7,6 +7,8 @@ from hx3d_print_toolkit import (
     analyze_gcode,
     analyze_gcode_file,
     calculate_print_cost_from_gcode,
+    GCodeToolMaterial,
+    calculate_multi_material_print_cost_from_gcode,
 )
 
 
@@ -210,6 +212,82 @@ G1 E10
         self.assertIn("cost", report)
         self.assertIn("filament_mass_grams", report["gcode"])
         self.assertIn("customer_total", report["cost"])
+
+
+    def test_prices_each_gcode_tool_with_its_own_material_profile(self):
+        report = calculate_multi_material_print_cost_from_gcode(
+            """M82
+G1 E10
+T1
+G1 E20
+;TIME:3600
+""",
+            tool_materials={
+                0: GCodeToolMaterial("PLA Black", 80, 1.24, 1.75, 5),
+                1: GCodeToolMaterial("PETG White", 100, 1.27, 1.75, 0),
+            },
+            printer_power_watts=100,
+            electricity_price_per_kwh=0.30,
+        )
+        self.assertEqual([line.name for line in report.materials.items], ["PLA Black", "PETG White"])
+        self.assertGreater(report.materials.items[0].waste_grams, 0)
+        self.assertEqual(report.materials.items[1].waste_grams, 0)
+        self.assertAlmostEqual(
+            report.cost.additional_material_cost,
+            report.materials.total_material_cost,
+        )
+        self.assertAlmostEqual(
+            report.cost.total_material_cost,
+            report.materials.total_material_cost,
+        )
+
+    def test_requires_profile_for_every_extruding_tool(self):
+        with self.assertRaisesRegex(ValueError, "Missing material profile for G-code tool 1"):
+            calculate_multi_material_print_cost_from_gcode(
+                """M82
+G1 E10
+T1
+G1 E20
+""",
+                tool_materials={
+                    0: GCodeToolMaterial("PLA Black", 80, 1.24),
+                },
+                printer_power_watts=100,
+                electricity_price_per_kwh=0.30,
+                print_hours=1,
+            )
+
+    def test_rejects_empty_or_invalid_tool_material_mapping(self):
+        with self.assertRaisesRegex(ValueError, "non-empty mapping"):
+            calculate_multi_material_print_cost_from_gcode(
+                "M83",
+                tool_materials={},
+                printer_power_watts=100,
+                electricity_price_per_kwh=0.30,
+                print_hours=1,
+            )
+        with self.assertRaisesRegex(ValueError, "GCodeToolMaterial"):
+            calculate_multi_material_print_cost_from_gcode(
+                "M83",
+                tool_materials={0: "PLA"},
+                printer_power_watts=100,
+                electricity_price_per_kwh=0.30,
+                print_hours=1,
+            )
+
+    def test_returns_combined_multi_material_cost_report(self):
+        report = calculate_multi_material_print_cost_from_gcode(
+            """M83
+G1 E10
+;TIME:3600
+""",
+            tool_materials={0: GCodeToolMaterial("PLA", 80, 1.24)},
+            printer_power_watts=100,
+            electricity_price_per_kwh=0.30,
+        ).to_dict()
+        self.assertIn("gcode", report)
+        self.assertIn("materials", report)
+        self.assertIn("cost", report)
 
     def test_reads_gcode_file_from_disk(self):
         with tempfile.TemporaryDirectory() as directory:
