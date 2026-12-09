@@ -110,6 +110,38 @@ print(f"Used: {spool.used_percent:.1f}%")
 
 The spool net weight must be the filament weight only; exclude the empty spool and packaging. The helper rejects a used amount above the spool's declared net weight.
 
+## Multi-Material and Multi-Color Prints
+
+For prints that use more than one filament type or color, use calculate_multi_material_cost. Each entry has its own material name, grams, price per kilogram, and optional waste allowance.
+
+~~~python
+from hx3d_print_toolkit import (
+    FilamentMaterial,
+    calculate_multi_material_cost,
+)
+
+materials = calculate_multi_material_cost([
+    FilamentMaterial(
+        name="PLA Black",
+        filament_grams=100,
+        price_per_kg=80,
+    ),
+    FilamentMaterial(
+        name="PLA White",
+        filament_grams=50,
+        price_per_kg=100,
+        waste_percent=10,
+    ),
+] )
+
+print(f"Total filament: {materials.total_filament_grams:.1f} g")
+print(f"Total material cost: {materials.total_material_cost:.2f}")
+for item in materials.items:
+    print(f"{item.name}: {item.total_grams:.1f} g / {item.material_cost:.2f}")
+~~~
+
+The multi-material helper returns the material cost separately from electricity, labor, machine usage, and pricing. Its dictionary report can be included in a larger application report.
+
 ## Cost Model
 
 The calculator uses these formulas:
@@ -117,6 +149,7 @@ The calculator uses these formulas:
 - Adjusted filament grams = slicer-reported grams + optional waste allowance.
 - Material cost = adjusted filament grams / 1000 × filament price per kg.
 - Spool cost per gram = spool purchase price / spool net filament grams.
+- Each multi-material line is priced independently, then line costs and filament weights are summed.
 - Remaining spool value = spool cost per gram × remaining filament grams.
 - Energy usage = printer watts / 1000 × print hours (in kWh).
 - Electricity cost = energy usage × electricity price per kWh.
