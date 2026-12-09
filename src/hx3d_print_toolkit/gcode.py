@@ -182,6 +182,7 @@ def analyze_gcode(
         if not line:
             continue
         line = re.sub(r"\*\s*\d+\s*$", "", line).strip()
+        line = re.sub(r"^N\d+\s+", "", line, flags=re.IGNORECASE)
         if not line:
             continue
 
