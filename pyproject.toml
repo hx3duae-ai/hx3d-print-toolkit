@@ -6,7 +6,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "hx3d-print-toolkit"
 version = "0.1.0"
-description = "Open-source 3D printing cost, filament, STL, and 3MF analysis utilities."
+description = "Open-source 3D printing cost, filament, STL, 3MF, and G-code analysis utilities."
 readme = "README.md"
 requires-python = ">=3.10"
 license = {file = "LICENSE"}
