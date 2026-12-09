@@ -92,7 +92,10 @@ def calculate_break_even(
             "selling_price_per_item must exceed variable_cost_per_item."
         )
     ratio = contribution / price if price else 0.0
-    quantity = 0 if fixed == 0 else math.ceil(fixed / contribution)
+    units_needed = 0.0 if fixed == 0 else fixed / contribution
+    if not math.isfinite(units_needed):
+        raise ValueError("break_even_quantity is too large to calculate safely.")
+    quantity = math.ceil(units_needed)
     revenue = quantity * price
     if not math.isfinite(revenue):
         raise ValueError("break_even_revenue is too large to calculate safely.")
