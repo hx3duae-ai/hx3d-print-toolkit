@@ -275,6 +275,19 @@ G1 E20
                 print_hours=1,
             )
 
+
+    def test_rejects_invalid_numeric_tool_material_profile(self):
+        with self.assertRaisesRegex(ValueError, "Invalid numeric material properties"):
+            calculate_multi_material_print_cost_from_gcode(
+                """M83
+G1 E10
+""",
+                tool_materials={0: GCodeToolMaterial("PLA", 80, "unknown")},
+                printer_power_watts=100,
+                electricity_price_per_kwh=0.30,
+                print_hours=1,
+            )
+
     def test_returns_combined_multi_material_cost_report(self):
         report = calculate_multi_material_print_cost_from_gcode(
             """M83
