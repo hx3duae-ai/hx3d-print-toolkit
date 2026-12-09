@@ -19,6 +19,12 @@ from .materials import (
     calculate_multi_material_cost,
 )
 from .stl import STLAnalysis, analyze_stl, analyze_stl_file
+from .threemf import (
+    ThreeMFAnalysis,
+    ThreeMFObjectSummary,
+    analyze_3mf,
+    analyze_3mf_file,
+)
 
 __all__ = [
     "CostBreakdown",
@@ -29,6 +35,10 @@ __all__ = [
     "STLAnalysis",
     "analyze_stl",
     "analyze_stl_file",
+    "ThreeMFAnalysis",
+    "ThreeMFObjectSummary",
+    "analyze_3mf",
+    "analyze_3mf_file",
     "calculate_filament_spool_usage",
     "calculate_multi_material_cost",
     "calculate_machine_hourly_cost",
