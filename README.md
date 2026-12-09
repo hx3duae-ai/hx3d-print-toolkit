@@ -12,7 +12,9 @@ HX 3D Print Toolkit is a Python library designed to help makers, developers, and
 - **Multi-Material Costing:** Calculate each material/color line independently, including optional waste allowances.
 - **STL Mesh Analysis:** Inspect binary and ASCII STL files for triangle count, surface area, volume estimate, and bounding-box dimensions.
 - **3MF Package Inspection:** Read core 3MF model metadata, units, objects, mesh counts, build items, material groups, and component references.
-- **Break-Even Planning:** Estimate the whole number of items required to cover fixed and variable costs.\n- **Profit Projection:** Project revenue, costs, profit/loss, and profit margin for a planned batch.\n- **Printer Cost Comparison:** Rank the estimated cost of the same G-code job across multiple printer profiles.
+- **Break-Even Planning:** Estimate the whole number of items required to cover fixed and variable costs.
+- **Profit Projection:** Project revenue, costs, profit/loss, and profit margin for a planned batch.
+- **Printer Cost Comparison:** Rank the estimated cost of the same G-code job across multiple printer profiles.
 - **G-code Analysis:** Inspect common FDM G-code for movement distances, extrusion, retractions, per-tool usage, layer counts, Z height, and slicer-provided time metadata.
 - **Per-Item Cost:** Split a print job total across the number of identical items produced.
 - **Markup Pricing:** Add a percentage-based markup to the calculated cost.
