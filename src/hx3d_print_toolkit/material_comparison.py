@@ -4,7 +4,14 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 import math
 
-from .materials import FilamentMaterial, calculate_multi_material_cost
+from .materials import calculate_multi_material_cost
+
+
+@dataclass(frozen=True)
+class MaterialPriceProfile:
+    name: str
+    price_per_kg: float
+    waste_percent: float = 0.0
 
 
 @dataclass(frozen=True)
@@ -47,7 +54,7 @@ class MaterialComparison:
 
 def compare_material_costs(
     filament_grams: float,
-    materials: Iterable[FilamentMaterial],
+    materials: Iterable[MaterialPriceProfile],
 ) -> MaterialComparison:
     """Rank candidate materials for the same required filament mass.
 
@@ -64,7 +71,7 @@ def compare_material_costs(
     if not math.isfinite(grams) or grams < 0:
         raise ValueError("filament_grams must be a finite non-negative number.")
     if isinstance(materials, (str, bytes)):
-        raise ValueError("materials must be an iterable of FilamentMaterial values.")
+        raise ValueError("materials must be an iterable of MaterialPriceProfile values.")
     try:
         candidates = tuple(materials)
     except TypeError:
@@ -75,8 +82,8 @@ def compare_material_costs(
     priced: list[tuple[str, float, float, float, float]] = []
     seen: set[str] = set()
     for index, candidate in enumerate(candidates):
-        if not isinstance(candidate, FilamentMaterial):
-            raise ValueError(f"materials[{index}] must be a FilamentMaterial.")
+        if not isinstance(candidate, MaterialPriceProfile):
+            raise ValueError(f"materials[{index}] must be a MaterialPriceProfile.")
         name = candidate.name.strip() if isinstance(candidate.name, str) else ""
         if not name:
             raise ValueError(f"materials[{index}].name must not be empty.")
