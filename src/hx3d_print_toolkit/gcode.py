@@ -429,6 +429,7 @@ def calculate_print_cost_from_gcode(
     profit_margin_percent: float | None = None,
     tax_percent: float = 0,
     additional_material_cost: float = 0,
+    filament_waste_percent: float = 0,
 ) -> GCodeCostReport:
     """Analyze G-code and feed estimated filament grams into the cost engine.
 
@@ -467,6 +468,7 @@ def calculate_print_cost_from_gcode(
         profit_margin_percent=profit_margin_percent,
         tax_percent=tax_percent,
         additional_material_cost=additional_material_cost,
+        filament_waste_percent=filament_waste_percent,
     )
     return GCodeCostReport(analysis=analysis, cost=cost)
 
