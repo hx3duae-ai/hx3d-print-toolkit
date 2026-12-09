@@ -12,7 +12,7 @@ HX 3D Print Toolkit is a Python library designed to help makers, developers, and
 - **Multi-Material Costing:** Calculate each material/color line independently, including optional waste allowances.
 - **STL Mesh Analysis:** Inspect binary and ASCII STL files for triangle count, surface area, volume estimate, and bounding-box dimensions.
 - **3MF Package Inspection:** Read core 3MF model metadata, units, objects, mesh counts, build items, material groups, and component references.
-- **Printer Cost Comparison:** Rank the estimated cost of the same G-code job across multiple printer profiles.
+- **Break-Even Planning:** Estimate the whole number of items required to cover fixed and variable costs.\n- **Profit Projection:** Project revenue, costs, profit/loss, and profit margin for a planned batch.\n- **Printer Cost Comparison:** Rank the estimated cost of the same G-code job across multiple printer profiles.
 - **G-code Analysis:** Inspect common FDM G-code for movement distances, extrusion, retractions, per-tool usage, layer counts, Z height, and slicer-provided time metadata.
 - **Per-Item Cost:** Split a print job total across the number of identical items produced.
 - **Markup Pricing:** Add a percentage-based markup to the calculated cost.
@@ -293,6 +293,31 @@ print(job.to_dict())
 ~~~
 
 The analyzer supports common linear G0/G1 movement, absolute/relative XYZ and E modes, G92 extruder resets, millimeter/inch units, tool selection, and common slicer time/layer comments. Filament mass is an estimate based on the supplied filament diameter and density. G-code is firmware- and slicer-specific: this parser does not execute macros, simulate acceleration or pressure advance, interpret volumetric extrusion, apply tool offsets, or estimate time when the slicer does not provide recognized time metadata. Arc moves (G2/G3) are not included in linear distance totals.
+
+## Break-Even and Batch Profit Planning
+
+Estimate how many items need to sell to cover fixed costs, or project the result of a planned batch:
+
+```python
+from hx3d_print_toolkit import calculate_break_even, project_profit
+
+break_even = calculate_break_even(
+    fixed_costs=500,
+    selling_price_per_item=35,
+    variable_cost_per_item=20,
+)
+print(break_even.to_dict())
+
+forecast = project_profit(
+    quantity=40,
+    selling_price_per_item=35,
+    variable_cost_per_item=20,
+    fixed_costs=500,
+)
+print(forecast.to_dict())
+```
+
+Use one currency consistently. Variable cost should include costs that change with each item; fixed costs should cover the period or batch being planned. These helpers do not determine tax, shipping, payment fees, or marketplace fees unless you include them in the supplied cost assumptions.
 
 ## Compare the Same G-code Across Printers
 
