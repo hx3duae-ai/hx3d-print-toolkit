@@ -306,5 +306,19 @@ class TestPrintCost(unittest.TestCase):
             CostBreakdown(1, 2, 3, 4, 10, 1, 11, quantity=True)
 
 
+    def test_returns_energy_usage_and_serializable_report(self):
+        result = calculate_print_cost(**self.inputs)
+
+        self.assertAlmostEqual(result.energy_kwh, 0.2)
+        report = result.to_dict()
+        self.assertAlmostEqual(report["energy_kwh"], 0.2)
+        self.assertAlmostEqual(report["cost_per_item"], result.total)
+        self.assertEqual(report["quantity"], 1)
+        self.assertAlmostEqual(
+            report["filament_base_grams"] + report["filament_waste_grams"],
+            report["total_filament_grams"],
+        )
+
+
 if __name__ == "__main__":
     unittest.main()
