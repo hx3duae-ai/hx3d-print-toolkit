@@ -1,7 +1,7 @@
 import math
 import unittest
 
-from hx3d_print_toolkit import calculate_print_cost
+from hx3d_print_toolkit import CostBreakdown, calculate_print_cost
 
 
 class TestPrintCost(unittest.TestCase):
@@ -17,6 +17,7 @@ class TestPrintCost(unittest.TestCase):
             "labor_rate_per_hour": 20,
             "other_costs": 2,
             "markup_percent": 10,
+            "machine_cost_per_hour": 0,
         }
 
     def test_calculates_all_costs(self):
@@ -25,10 +26,13 @@ class TestPrintCost(unittest.TestCase):
         self.assertAlmostEqual(result.material_cost, 8.0)
         self.assertAlmostEqual(result.electricity_cost, 0.06)
         self.assertAlmostEqual(result.labor_cost, 10.0)
+        self.assertAlmostEqual(result.machine_cost, 0.0)
         self.assertAlmostEqual(result.other_costs, 2.0)
         self.assertAlmostEqual(result.subtotal, 20.06)
         self.assertAlmostEqual(result.markup_amount, 2.006)
         self.assertAlmostEqual(result.total, 22.066)
+        self.assertEqual(result.quantity, 1)
+        self.assertAlmostEqual(result.cost_per_item, 22.066)
 
     def test_zero_values(self):
         zero_inputs = {key: 0 for key in self.inputs}
@@ -139,6 +143,46 @@ class TestPrintCost(unittest.TestCase):
             math.fsum((1e16, 0.5, 0.5, 1.0)),
         )
         self.assertEqual(result.subtotal, 1e16 + 2)
+
+    def test_adds_machine_cost_and_calculates_unit_cost(self):
+        inputs = self.inputs.copy()
+        inputs["machine_cost_per_hour"] = 3
+        inputs["quantity"] = 2
+
+        result = calculate_print_cost(**inputs)
+
+        self.assertAlmostEqual(result.machine_cost, 6.0)
+        self.assertAlmostEqual(result.subtotal, 26.06)
+        self.assertAlmostEqual(result.markup_amount, 2.606)
+        self.assertAlmostEqual(result.total, 28.666)
+        self.assertEqual(result.quantity, 2)
+        self.assertAlmostEqual(result.cost_per_item, 14.333)
+
+    def test_rejects_machine_cost_overflow(self):
+        inputs = self.inputs.copy()
+        inputs["print_hours"] = 1e308
+        inputs["machine_cost_per_hour"] = 1e308
+
+        with self.assertRaisesRegex(ValueError, "machine_cost"):
+            calculate_print_cost(**inputs)
+
+    def test_preserves_legacy_cost_breakdown_initialization(self):
+        result = CostBreakdown(1, 2, 3, 4, 10, 1, 11)
+
+        self.assertEqual(result.machine_cost, 0.0)
+        self.assertEqual(result.quantity, 1)
+        self.assertEqual(result.cost_per_item, 11)
+
+    def test_calculates_unit_cost_for_multiple_items(self):
+        result = calculate_print_cost(**self.inputs, quantity=4)
+        self.assertAlmostEqual(result.cost_per_item, 22.066 / 4)
+        self.assertAlmostEqual(result.cost_per_item * result.quantity, result.total)
+
+    def test_rejects_invalid_quantities(self):
+        for value in (0, -1, True, False, 1.5, "2", 10 ** 10000):
+            with self.subTest(quantity=value):
+                with self.assertRaises(ValueError):
+                    calculate_print_cost(**self.inputs, quantity=value)
 
 
 if __name__ == "__main__":
