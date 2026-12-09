@@ -132,7 +132,7 @@ materials = calculate_multi_material_cost([
         price_per_kg=100,
         waste_percent=10,
     ),
-] )
+])
 
 print(f"Total filament: {materials.total_filament_grams:.1f} g")
 print(f"Total material cost: {materials.total_material_cost:.2f}")
