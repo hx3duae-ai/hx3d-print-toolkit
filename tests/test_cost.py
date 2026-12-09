@@ -1,7 +1,11 @@
 import math
 import unittest
 
-from hx3d_print_toolkit import CostBreakdown, calculate_print_cost
+from hx3d_print_toolkit import (
+    CostBreakdown,
+    calculate_machine_hourly_cost,
+    calculate_print_cost,
+)
 
 
 class TestPrintCost(unittest.TestCase):
@@ -19,6 +23,51 @@ class TestPrintCost(unittest.TestCase):
             "markup_percent": 10,
             "machine_cost_per_hour": 0,
         }
+
+    def test_calculates_machine_hourly_cost(self):
+        result = calculate_machine_hourly_cost(
+            printer_purchase_cost=2000,
+            expected_lifetime_hours=4000,
+            residual_value=0,
+            maintenance_cost_per_hour=0.25,
+        )
+
+        self.assertAlmostEqual(result, 0.75)
+
+    def test_rejects_zero_machine_lifetime(self):
+        with self.assertRaisesRegex(ValueError, "greater than zero"):
+            calculate_machine_hourly_cost(
+                printer_purchase_cost=2000,
+                expected_lifetime_hours=0,
+            )
+
+    def test_rejects_residual_value_above_purchase_cost(self):
+        with self.assertRaisesRegex(ValueError, "cannot exceed"):
+            calculate_machine_hourly_cost(
+                printer_purchase_cost=2000,
+                expected_lifetime_hours=4000,
+                residual_value=2500,
+            )
+
+    def test_rejects_machine_depreciation_overflow(self):
+        with self.assertRaisesRegex(ValueError, "depreciation_cost_per_hour"):
+            calculate_machine_hourly_cost(
+                printer_purchase_cost=1e308,
+                expected_lifetime_hours=1e-308,
+            )
+
+    def test_rejects_invalid_machine_hourly_cost_inputs(self):
+        with self.assertRaises(ValueError):
+            calculate_machine_hourly_cost(
+                printer_purchase_cost=True,
+                expected_lifetime_hours=4000,
+            )
+        with self.assertRaises(ValueError):
+            calculate_machine_hourly_cost(
+                printer_purchase_cost=2000,
+                expected_lifetime_hours=4000,
+                maintenance_cost_per_hour=math.nan,
+            )
 
     def test_calculates_all_costs(self):
         result = calculate_print_cost(**self.inputs)
