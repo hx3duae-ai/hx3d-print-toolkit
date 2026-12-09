@@ -3,6 +3,10 @@
 Open-source utilities for 3D printing developers.
 """
 
+from .batch import BatchPlan, plan_production_batch
+from .quality import GCodeFinding, GCodeQualityReport, analyze_gcode_quality
+from .material_comparison import MaterialComparison, MaterialOption, compare_material_costs
+from .reporting import export_report_json, export_rows_csv
 from .cost import (
     CostBreakdown,
     calculate_machine_hourly_cost,
@@ -46,6 +50,16 @@ from .threemf import (
 
 __all__ = [
     "CostBreakdown",
+    "BatchPlan",
+    "plan_production_batch",
+    "GCodeFinding",
+    "GCodeQualityReport",
+    "analyze_gcode_quality",
+    "MaterialComparison",
+    "MaterialOption",
+    "compare_material_costs",
+    "export_report_json",
+    "export_rows_csv",
     "BreakEvenReport",
     "ProfitProjection",
     "calculate_break_even",
