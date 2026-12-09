@@ -62,6 +62,7 @@ result = calculate_print_cost(
     machine_cost_per_hour=machine_rate,
     other_costs=2,
     markup_percent=10,
+    tax_percent=5,
     quantity=2,
 )
 
@@ -73,8 +74,10 @@ print(f"Labor: {result.labor_cost:.2f}")
 print(f"Machine usage: {result.machine_cost:.2f}")
 print(f"Subtotal: {result.subtotal:.2f}")
 print(f"Markup: {result.markup_amount:.2f}")
-print(f"Print job total: {result.total:.2f}")
-print(f"Cost per item: {result.cost_per_item:.2f}")
+print(f"Print job total before tax: {result.total:.2f}")
+print(f"Tax: {result.tax_amount:.2f}")
+print(f"Customer total: {result.customer_total:.2f}")
+print(f"Cost per item before tax: {result.cost_per_item:.2f}")
 ```
 
 To use a target gross profit margin instead of a markup, leave `markup_percent` at its default of zero and pass `profit_margin_percent=20` (for example). Do not combine a positive markup with a profit-margin target.
@@ -126,7 +129,9 @@ The calculator uses these formulas:
 - Markup selling price = subtotal + markup amount.
 - Target-margin selling price = subtotal / (1 - target profit margin / 100).
 - Profit margin amount = target-margin selling price - subtotal.
-- Cost per item = print job total / quantity.
+- Tax amount = pre-tax selling price × tax percentage / 100.
+- Customer total = pre-tax selling price + tax amount.
+- Cost per item = pre-tax print job total / quantity.
 
 The `calculate_machine_hourly_cost` helper estimates depreciation and maintenance per actual print hour. `expected_lifetime_hours` should represent estimated usable printing hours, not calendar hours. The residual value cannot exceed the purchase cost, and expected lifetime hours must be greater than zero.
 
@@ -142,7 +147,7 @@ All monetary inputs must use the same currency.
 
 The filament spool helper assumes the consumed filament is valued proportionally at the spool purchase price. It does not estimate the empty spool weight or infer remaining material from a photo or sensor.
 
-The CostBreakdown result exposes energy_kwh and a to_dict() method for applications that need a JSON-friendly cost report.
+The CostBreakdown result exposes energy_kwh, tax_amount, customer_total, and a to_dict() method for applications that need a JSON-friendly cost report. The optional tax percentage is supplied by the caller; this library does not select tax rates or determine tax treatment. The profit-margin calculation is performed before tax, and tax is added after the selling price is calculated.
 
 The calculator uses Python floating-point arithmetic and does not automatically round results to a currency minor unit. Round values when formatting them for display or when applying your own pricing rules.
 
