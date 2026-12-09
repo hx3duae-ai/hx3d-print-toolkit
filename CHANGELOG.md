@@ -16,8 +16,3 @@ All notable project changes are documented here.
 - Cost model documentation now explains each formula and warns against counting electricity twice.
 - Usage example now demonstrates machine usage cost, quantity, and per-item cost.
 - Existing callers can continue constructing CostBreakdown with its original seven positional values.
-
-### Validation
-
-- The complete local unittest suite passes 18 tests.
-- GitHub Actions validation for this update is pending.
