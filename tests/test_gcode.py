@@ -30,6 +30,13 @@ G1 X40
         self.assertEqual(result.estimated_time_seconds, 120)
         self.assertEqual(result.layer_count, 1)
 
+    def test_counts_extruder_only_moves(self):
+        result = analyze_gcode("M83\\nG1 E2\\nG1 E-0.5\\n")
+        self.assertEqual(result.movement_count, 0)
+        self.assertEqual(result.extrusion_move_count, 1)
+        self.assertAlmostEqual(result.total_extrusion_length_mm, 2)
+        self.assertAlmostEqual(result.total_retraction_length_mm, 0.5)
+
     def test_tracks_relative_extrusion_and_retraction(self):
         source = """M83
 G1 E5
