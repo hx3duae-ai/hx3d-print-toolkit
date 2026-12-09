@@ -5,6 +5,7 @@ from hx3d_print_toolkit import (
     FilamentMaterial,
     MultiMaterialCostBreakdown,
     calculate_multi_material_cost,
+    calculate_print_cost,
 )
 
 
@@ -78,6 +79,27 @@ class TestMultiMaterialCost(unittest.TestCase):
             calculate_multi_material_cost([
                 FilamentMaterial("PLA", 1e308, 1e308)
             ])
+
+
+    def test_uses_multi_material_result_in_full_print_cost(self):
+        materials = calculate_multi_material_cost([
+            FilamentMaterial("PLA Black", 100, 80),
+            FilamentMaterial("PLA White", 50, 100),
+        ])
+
+        result = calculate_print_cost(
+            filament_grams=0,
+            filament_price_per_kg=0,
+            print_hours=0,
+            printer_power_watts=0,
+            electricity_price_per_kwh=0,
+            additional_material_cost=materials.total_material_cost,
+        )
+
+        self.assertAlmostEqual(result.material_cost, 0)
+        self.assertAlmostEqual(result.additional_material_cost, 13)
+        self.assertAlmostEqual(result.total_material_cost, 13)
+        self.assertAlmostEqual(result.subtotal, 13)
 
 
 if __name__ == "__main__":
