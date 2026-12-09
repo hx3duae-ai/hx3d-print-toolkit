@@ -3,7 +3,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from hx3d_print_toolkit import analyze_gcode, analyze_gcode_file
+from hx3d_print_toolkit import (\n    analyze_gcode,\n    analyze_gcode_file,\n    calculate_print_cost_from_gcode,\n)
 
 
 class TestGCodeAnalysis(unittest.TestCase):
@@ -118,6 +118,56 @@ G1 E7
         result = analyze_gcode("N1 M83*0\nN2 G1 X5 E2*0\n")
         self.assertAlmostEqual(result.total_xy_distance_mm, 5)
         self.assertAlmostEqual(result.total_extrusion_length_mm, 2)
+
+
+    def test_integrates_gcode_filament_with_full_cost_engine(self):
+        report = calculate_print_cost_from_gcode(
+            "M83\\nG1 E10\\n;TIME:3600\\n",
+            filament_price_per_kg=80,
+            printer_power_watts=100,
+            electricity_price_per_kwh=0.30,
+            filament_density_g_cm3=1.24,
+            print_hours=1,
+            markup_percent=10,
+        )
+        expected_grams = math.pi * (1.75 / 2) ** 2 * 10 * 1.24 / 1000
+        self.assertAlmostEqual(report.analysis.filament_mass_grams, expected_grams)
+        self.assertAlmostEqual(report.cost.material_cost, expected_grams / 1000 * 80)
+        self.assertAlmostEqual(report.cost.energy_kwh, 0.1)
+        self.assertAlmostEqual(report.cost.total, report.cost.subtotal * 1.1)
+
+    def test_uses_slicer_time_when_print_hours_not_supplied(self):
+        report = calculate_print_cost_from_gcode(
+            "M83\\nG1 E10\\n;TIME:3600\\n",
+            filament_price_per_kg=80,
+            printer_power_watts=100,
+            electricity_price_per_kwh=0.30,
+            filament_density_g_cm3=1.24,
+        )
+        self.assertAlmostEqual(report.cost.energy_kwh, 0.1)
+
+    def test_requires_print_time_when_slicer_metadata_is_missing(self):
+        with self.assertRaisesRegex(ValueError, "print_hours is required"):
+            calculate_print_cost_from_gcode(
+                "M83\\nG1 E10\\n",
+                filament_price_per_kg=80,
+                printer_power_watts=100,
+                electricity_price_per_kwh=0.30,
+                filament_density_g_cm3=1.24,
+            )
+
+    def test_combines_gcode_and_cost_reports(self):
+        report = calculate_print_cost_from_gcode(
+            "M83\\nG1 E10\\n;TIME:3600\\n",
+            filament_price_per_kg=80,
+            printer_power_watts=100,
+            electricity_price_per_kwh=0.30,
+            filament_density_g_cm3=1.24,
+        ).to_dict()
+        self.assertIn("gcode", report)
+        self.assertIn("cost", report)
+        self.assertIn("filament_mass_grams", report["gcode"])
+        self.assertIn("customer_total", report["cost"])
 
     def test_reads_gcode_file_from_disk(self):
         with tempfile.TemporaryDirectory() as directory:
