@@ -236,7 +236,7 @@ def analyze_gcode(
             retraction_by_tool.setdefault(current_tool, 0.0)
             extrusion_moves_by_tool.setdefault(current_tool, 0)
             continue
-        if command not in ("G0", "G1", "G2", "G3"):
+        if command not in ("G0", "G1"):
             continue
 
         old_position = position.copy()
