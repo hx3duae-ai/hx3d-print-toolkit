@@ -66,6 +66,11 @@ def make_3mf(model_xml=None, model_part="3D/3dmodel.model"):
     return stream.getvalue()
 
 
+def default_model_xml():
+    with zipfile.ZipFile(BytesIO(make_3mf()), "r") as archive:
+        return archive.read("3D/3dmodel.model")
+
+
 class TestThreeMFAnalysis(unittest.TestCase):
 
     def test_inspects_core_model_and_material_resources(self):
