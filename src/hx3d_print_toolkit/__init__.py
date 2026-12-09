@@ -19,7 +19,7 @@ from .materials import (
     calculate_multi_material_cost,
 )
 from .stl import STLAnalysis, analyze_stl, analyze_stl_file
-from .gcode import GCodeAnalysis, GCodeToolUsage, analyze_gcode, analyze_gcode_file
+from .gcode import (\n    GCodeAnalysis,\n    GCodeCostReport,\n    GCodeToolUsage,\n    analyze_gcode,\n    analyze_gcode_file,\n    calculate_print_cost_from_gcode,\n)
 from .threemf import (
     ThreeMFAnalysis,
     ThreeMFObjectSummary,
@@ -36,7 +36,7 @@ __all__ = [
     "STLAnalysis",
     "analyze_stl",
     "analyze_stl_file",
-    "GCodeAnalysis",
+    "GCodeAnalysis",\n    "GCodeCostReport",\n    "calculate_print_cost_from_gcode",
     "GCodeToolUsage",
     "analyze_gcode",
     "analyze_gcode_file",
