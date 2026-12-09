@@ -8,7 +8,7 @@ class TestMaterialComparison(unittest.TestCase):
         result = compare_material_costs(
             100,
             [
-                MaterialPriceProfile("Premium", 120, 100),
+                MaterialPriceProfile("Premium", 120, 0),
                 MaterialPriceProfile("Budget", 60, 0),
                 MaterialPriceProfile("Wasteful", 60, 20),
             ],
