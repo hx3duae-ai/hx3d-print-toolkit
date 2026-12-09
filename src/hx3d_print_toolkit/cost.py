@@ -13,6 +13,13 @@ class CostBreakdown:
     subtotal: float
     markup_amount: float
     total: float
+    machine_cost: float = 0.0
+    quantity: int = 1
+
+    @property
+    def cost_per_item(self) -> float:
+        """Return the final cost allocated to each identical printed item."""
+        return self.total / self.quantity
 
 
 def _validate_number(name: str, value: float) -> float:
@@ -29,6 +36,22 @@ def _validate_number(name: str, value: float) -> float:
         raise ValueError(f"{name} must be finite and non-negative.")
 
     return number
+
+
+def _validate_quantity(value: int) -> int:
+    """Return a finite, positive integer quantity or raise ValueError."""
+    if isinstance(value, bool) or not isinstance(value, int) or value < 1:
+        raise ValueError("quantity must be a positive integer.")
+
+    try:
+        finite_value = float(value)
+    except OverflowError:
+        raise ValueError("quantity is too large to calculate safely.") from None
+
+    if not math.isfinite(finite_value):
+        raise ValueError("quantity is too large to calculate safely.")
+
+    return value
 
 
 def _checked_result(name: str, value: float) -> float:
@@ -61,12 +84,17 @@ def calculate_print_cost(
     labor_rate_per_hour: float = 0,
     other_costs: float = 0,
     markup_percent: float = 0,
+    machine_cost_per_hour: float = 0,
+    quantity: int = 1,
 ) -> CostBreakdown:
     """Calculate the cost of a 3D printing job.
 
-    All monetary inputs must use the same currency. The markup percentage is
-    added to the subtotal (cost-plus markup); it is not a profit-margin rate.
-    Results use Python floating-point arithmetic and are not currency-rounded.
+    All monetary inputs must use the same currency. The machine hourly rate
+    covers user-estimated machine depreciation, maintenance, and wear; it
+    must not include electricity already calculated separately. quantity
+    is the number of identical items produced by this print job. The markup
+    percentage is added to the subtotal (cost-plus markup), not applied as a
+    profit-margin rate. Results are not rounded to currency minor units.
     """
     values = {
         "filament_grams": filament_grams,
@@ -78,12 +106,14 @@ def calculate_print_cost(
         "labor_rate_per_hour": labor_rate_per_hour,
         "other_costs": other_costs,
         "markup_percent": markup_percent,
+        "machine_cost_per_hour": machine_cost_per_hour,
     }
 
     v = {
         name: _validate_number(name, value)
         for name, value in values.items()
     }
+    validated_quantity = _validate_quantity(quantity)
 
     material = _safe_multiply(
         "material_cost",
@@ -107,11 +137,16 @@ def calculate_print_cost(
         v["labor_minutes"] / 60,
         v["labor_rate_per_hour"],
     )
+    machine = _safe_multiply(
+        "machine_cost",
+        v["print_hours"],
+        v["machine_cost_per_hour"],
+    )
 
     other = v["other_costs"]
 
     subtotal = _safe_sum(
-        "subtotal", material, electricity, labor, other
+        "subtotal", material, electricity, labor, machine, other
     )
     markup = _safe_multiply(
         "markup_amount", subtotal, v["markup_percent"] / 100
@@ -126,4 +161,6 @@ def calculate_print_cost(
         subtotal=subtotal,
         markup_amount=markup,
         total=total,
+        machine_cost=machine,
+        quantity=validated_quantity,
     )
