@@ -141,13 +141,19 @@ def analyze_gcode(
     if raw_size > MAX_GCODE_BYTES:
         raise ValueError("G-code file is too large to inspect safely.")
 
-    diameter = float(filament_diameter_mm)
+    try:
+        diameter = float(filament_diameter_mm)
+    except (TypeError, ValueError, OverflowError):
+        raise ValueError("filament_diameter_mm must be a finite positive number.") from None
     if not math.isfinite(diameter) or diameter <= 0:
         raise ValueError("filament_diameter_mm must be finite and greater than zero.")
 
     density: float | None = None
     if filament_density_g_cm3 is not None:
-        density = float(filament_density_g_cm3)
+        try:
+            density = float(filament_density_g_cm3)
+        except (TypeError, ValueError, OverflowError):
+            raise ValueError("filament_density_g_cm3 must be a finite positive number.") from None
         if not math.isfinite(density) or density <= 0:
             raise ValueError("filament_density_g_cm3 must be finite and greater than zero.")
 
@@ -300,16 +306,23 @@ def analyze_gcode(
             detected_layers += 1
             last_layer_z = position["Z"]
 
-    total_extrusion = math.fsum(extrusion_by_tool.values())
-    total_retraction = math.fsum(retraction_by_tool.values())
-    total_xy = math.fsum(xy_distances)
-    total_xyz = math.fsum(xyz_distances)
+    try:
+        total_extrusion = math.fsum(extrusion_by_tool.values())
+        total_retraction = math.fsum(retraction_by_tool.values())
+        total_xy = math.fsum(xy_distances)
+        total_xyz = math.fsum(xyz_distances)
+    except OverflowError:
+        raise ValueError("G-code totals are too large to analyze safely.") from None
     _finite(total_extrusion, "total extrusion")
     _finite(total_retraction, "total retraction")
     _finite(total_xy, "total XY distance")
     _finite(total_xyz, "total XYZ distance")
 
-    filament_area = math.pi * (diameter / 2) ** 2
+    try:
+        filament_area = math.pi * (diameter / 2) ** 2
+    except OverflowError:
+        raise ValueError("Filament cross-sectional area is too large.") from None
+    _finite(filament_area, "filament cross-sectional area")
     volume = _finite(total_extrusion * filament_area, "filament volume")
     mass = None if density is None else _finite(volume * density / 1000, "filament mass")
 
