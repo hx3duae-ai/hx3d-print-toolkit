@@ -15,6 +15,7 @@ class CostBreakdown:
     total: float
     machine_cost: float = 0.0
     quantity: int = 1
+    profit_margin_amount: float = 0.0
 
     @property
     def cost_per_item(self) -> float:
@@ -86,15 +87,18 @@ def calculate_print_cost(
     markup_percent: float = 0,
     machine_cost_per_hour: float = 0,
     quantity: int = 1,
+    profit_margin_percent: float | None = None,
 ) -> CostBreakdown:
-    """Calculate the cost of a 3D printing job.
+    """Calculate the cost and selling price of a 3D printing job.
 
     All monetary inputs must use the same currency. The machine hourly rate
     covers user-estimated machine depreciation, maintenance, and wear; it
-    must not include electricity already calculated separately. quantity
-    is the number of identical items produced by this print job. The markup
-    percentage is added to the subtotal (cost-plus markup), not applied as a
-    profit-margin rate. Results are not rounded to currency minor units.
+    must not include electricity already calculated separately. Quantity is
+    the number of identical items produced by this print job.
+
+    Use either markup_percent (a percentage added to cost) or
+    profit_margin_percent (gross profit as a share of the final selling price),
+    not both. Results are not rounded to currency minor units.
     """
     values = {
         "filament_grams": filament_grams,
@@ -114,6 +118,18 @@ def calculate_print_cost(
         for name, value in values.items()
     }
     validated_quantity = _validate_quantity(quantity)
+    validated_margin = (
+        None
+        if profit_margin_percent is None
+        else _validate_number("profit_margin_percent", profit_margin_percent)
+    )
+
+    if validated_margin is not None and validated_margin >= 100:
+        raise ValueError("profit_margin_percent must be less than 100.")
+    if validated_margin is not None and v["markup_percent"] > 0:
+        raise ValueError(
+            "Choose either markup_percent or profit_margin_percent, not both."
+        )
 
     material = _safe_multiply(
         "material_cost",
@@ -148,10 +164,21 @@ def calculate_print_cost(
     subtotal = _safe_sum(
         "subtotal", material, electricity, labor, machine, other
     )
-    markup = _safe_multiply(
-        "markup_amount", subtotal, v["markup_percent"] / 100
-    )
-    total = _safe_sum("total", subtotal, markup)
+    profit_margin_amount = 0.0
+    if validated_margin is None:
+        markup = _safe_multiply(
+            "markup_amount", subtotal, v["markup_percent"] / 100
+        )
+        total = _safe_sum("total", subtotal, markup)
+    else:
+        markup = 0.0
+        margin_fraction = validated_margin / 100
+        total = _checked_result(
+            "total", subtotal / (1 - margin_fraction)
+        )
+        profit_margin_amount = _safe_sum(
+            "profit_margin_amount", total, -subtotal
+        )
 
     return CostBreakdown(
         material_cost=material,
@@ -163,4 +190,5 @@ def calculate_print_cost(
         total=total,
         machine_cost=machine,
         quantity=validated_quantity,
+        profit_margin_amount=profit_margin_amount,
     )
