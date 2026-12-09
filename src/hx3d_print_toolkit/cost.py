@@ -21,6 +21,14 @@ class CostBreakdown:
     total_filament_grams: float = 0.0
     energy_kwh: float = 0.0
     tax_amount: float = 0.0
+    additional_material_cost: float = 0.0
+
+    @property
+    def total_material_cost(self) -> float:
+        """Return the combined cost of direct and additional materials."""
+        return _safe_sum(
+            "total_material_cost", self.material_cost, self.additional_material_cost
+        )
 
     @property
     def customer_total(self) -> float:
@@ -31,6 +39,8 @@ class CostBreakdown:
         """Return the cost report as a JSON-friendly dictionary."""
         return {
             "material_cost": self.material_cost,
+            "additional_material_cost": self.additional_material_cost,
+            "total_material_cost": self.total_material_cost,
             "electricity_cost": self.electricity_cost,
             "energy_kwh": self.energy_kwh,
             "labor_cost": self.labor_cost,
@@ -160,6 +170,7 @@ def calculate_print_cost(
     profit_margin_percent: float | None = None,
     filament_waste_percent: float = 0,
     tax_percent: float = 0,
+    additional_material_cost: float = 0,
 ) -> CostBreakdown:
     """Calculate the cost and selling price of a 3D printing job.
 
@@ -191,6 +202,7 @@ def calculate_print_cost(
         "machine_cost_per_hour": machine_cost_per_hour,
         "filament_waste_percent": filament_waste_percent,
         "tax_percent": tax_percent,
+        "additional_material_cost": additional_material_cost,
     }
 
     v = {
@@ -250,7 +262,13 @@ def calculate_print_cost(
     other = v["other_costs"]
 
     subtotal = _safe_sum(
-        "subtotal", material, electricity, labor, machine, other
+        "subtotal",
+        material,
+        v["additional_material_cost"],
+        electricity,
+        labor,
+        machine,
+        other,
     )
     profit_margin_amount = 0.0
     if validated_margin is None:
@@ -289,4 +307,5 @@ def calculate_print_cost(
         total_filament_grams=total_filament_grams,
         energy_kwh=energy_kwh,
         tax_amount=tax_amount,
+        additional_material_cost=v["additional_material_cost"],
     )
