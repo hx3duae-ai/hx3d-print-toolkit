@@ -51,9 +51,9 @@ G92 E0
 G1 E3
 """
         result = analyze_gcode(source)
-        self.assertAlmostEqual(result.total_extrusion_length_mm, 15)
+        self.assertAlmostEqual(result.total_extrusion_length_mm, 17)
         self.assertAlmostEqual(result.total_retraction_length_mm, 2)
-        self.assertAlmostEqual(result.net_extrusion_length_mm, 13)
+        self.assertAlmostEqual(result.net_extrusion_length_mm, 15)
 
     def test_tracks_multiple_tools_independently(self):
         source = """M82
@@ -75,7 +75,7 @@ G1 E7
 
     def test_tracks_relative_xyz_positions(self):
         result = analyze_gcode("G91\nG1 X10\nG1 X5 Y2\nG1 Z0.2\n")
-        self.assertAlmostEqual(result.total_xy_distance_mm, 15 + math.sqrt(4))
+        self.assertAlmostEqual(result.total_xy_distance_mm, 10 + math.sqrt(29))
         self.assertAlmostEqual(result.max_z_height_mm, 0.2)
 
     def test_prefers_slicer_layer_markers(self):
@@ -106,6 +106,11 @@ G1 E7
     def test_rejects_non_utf8_data(self):
         with self.assertRaisesRegex(ValueError, "UTF-8"):
             analyze_gcode(b"\xff\xfe")
+
+    def test_supports_line_numbers_and_checksums(self):
+        result = analyze_gcode("N1 M83*0\\nN2 G1 X5 E2*0\\n")
+        self.assertAlmostEqual(result.total_xy_distance_mm, 5)
+        self.assertAlmostEqual(result.total_extrusion_length_mm, 2)
 
     def test_reads_gcode_file_from_disk(self):
         with tempfile.TemporaryDirectory() as directory:
