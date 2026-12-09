@@ -8,8 +8,10 @@ HX 3D Print Toolkit is a Python library designed to help makers, developers, and
 
 - **Print Cost Calculator:** Calculate material, electricity, labor, and additional costs.
 - **Markup Calculation:** Add a percentage-based markup to estimate the final price.
-- **Input Validation:** Reject negative, invalid, and non-finite numeric values.
-- **Automated Tests:** Run unit tests automatically through GitHub Actions.
+- **Input Validation:** Reject negative, invalid, boolean, NaN, and infinite numeric values.
+- **Overflow Protection:** Reject calculations whose intermediate or final results exceed the finite range supported by Python floats.
+- **More Accurate Cost Summation:** Use accurate floating-point summation for subtotals and final totals.
+- **Automated Tests:** Run unit tests automatically through GitHub Actions on the main branch and feature branches.
 
 ## Requirements
 
@@ -57,6 +59,10 @@ print(f"Final cost: {result.total:.2f}")
 
 All monetary inputs must use the same currency.
 
+The **markup_percent** value is a cost-plus markup applied to the subtotal. It is **not** a profit margin calculated from the final selling price. For example, a 10% markup on a cost of 100 produces a final price of 110.
+
+The calculator uses Python floating-point arithmetic and does not automatically round results to a currency's minor unit. Round values when formatting them for display or when applying your own pricing rules.
+
 ## Running Tests
 
 Run the test suite from the project root:
@@ -65,7 +71,7 @@ Run the test suite from the project root:
 python -m unittest discover -s tests -v
 ```
 
-GitHub Actions also runs automated tests when changes are pushed to the main branch or submitted through a pull request.
+GitHub Actions also runs automated tests when changes are pushed to the main branch or a feature/** branch, and when pull requests target the main branch.
 
 ## Project Roadmap
 
