@@ -30,6 +30,12 @@ from .gcode import (
     calculate_print_cost_from_gcode,
     calculate_multi_material_print_cost_from_gcode,
 )
+from .comparison import (
+    PrinterCostComparison,
+    PrinterCostComparisonItem,
+    PrinterCostProfile,
+    compare_gcode_costs,
+)
 from .threemf import (
     ThreeMFAnalysis,
     ThreeMFObjectSummary,
@@ -39,6 +45,10 @@ from .threemf import (
 
 __all__ = [
     "CostBreakdown",
+    "PrinterCostComparison",
+    "PrinterCostComparisonItem",
+    "PrinterCostProfile",
+    "compare_gcode_costs",
     "FilamentSpoolBreakdown",
     "FilamentMaterial",
     "MaterialCostLine",
