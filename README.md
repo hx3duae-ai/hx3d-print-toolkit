@@ -67,6 +67,8 @@ result = calculate_print_cost(
 
 print(f"Material: {result.material_cost:.2f}")
 print(f"Electricity: {result.electricity_cost:.2f}")
+print(f"Energy used: {result.energy_kwh:.3f} kWh")
+report = result.to_dict()
 print(f"Labor: {result.labor_cost:.2f}")
 print(f"Machine usage: {result.machine_cost:.2f}")
 print(f"Subtotal: {result.subtotal:.2f}")
@@ -113,7 +115,8 @@ The calculator uses these formulas:
 - Material cost = adjusted filament grams / 1000 × filament price per kg.
 - Spool cost per gram = spool purchase price / spool net filament grams.
 - Remaining spool value = spool cost per gram × remaining filament grams.
-- Electricity cost = printer watts / 1000 × print hours × electricity price per kWh.
+- Energy usage = printer watts / 1000 × print hours (in kWh).
+- Electricity cost = energy usage × electricity price per kWh.
 - Labor cost = labor minutes / 60 × labor hourly rate.
 - Machine depreciation per hour = (printer purchase cost - residual value) / expected lifetime print hours.
 - Machine hourly rate = machine depreciation per hour + maintenance cost per hour.
@@ -138,6 +141,8 @@ All monetary inputs must use the same currency.
 `profit_margin_amount` is zero when using markup. `markup_amount` is zero when using a target profit margin. The target margin is a gross margin on the costs entered into this calculator; it does not include taxes, shipping, payment fees, marketplace fees, or any other costs that were not entered.
 
 The filament spool helper assumes the consumed filament is valued proportionally at the spool purchase price. It does not estimate the empty spool weight or infer remaining material from a photo or sensor.
+
+The CostBreakdown result exposes energy_kwh and a to_dict() method for applications that need a JSON-friendly cost report.
 
 The calculator uses Python floating-point arithmetic and does not automatically round results to a currency minor unit. Round values when formatting them for display or when applying your own pricing rules.
 
