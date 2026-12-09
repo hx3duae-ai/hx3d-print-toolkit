@@ -218,6 +218,34 @@ print(mesh.to_dict())
 
 The analyzer supports binary and ASCII STL. It reports geometry in the units used by the file; STL does not encode a unit, although millimeters are common in 3D printing. The volume estimate is meaningful for closed meshes with consistently oriented faces. The analyzer does not repair meshes, verify manifold topology, or guarantee that an open mesh has a physically meaningful volume.
 
+## Multi-Tool G-code Material Costing
+
+The helper converts each tool's positive extrusion length to estimated grams using that tool's own filament diameter and density, then calculates per-material waste and price:
+
+~~~python
+from hx3d_print_toolkit import (
+    GCodeToolMaterial,
+    calculate_multi_material_print_cost_from_gcode,
+)
+
+report = calculate_multi_material_print_cost_from_gcode(
+    open('multi_color.gcode', encoding='utf-8').read(),
+    tool_materials={
+        0: GCodeToolMaterial('PLA Black', 80, 1.24, 1.75, 5),
+        1: GCodeToolMaterial('PETG White', 100, 1.27, 1.75, 0),
+    },
+    printer_power_watts=100,
+    electricity_price_per_kwh=0.30,
+    markup_percent=15,
+    tax_percent=5,
+)
+
+print(report.materials.to_dict())
+print(report.cost.to_dict())
+~~~
+
+Every tool that extrudes filament needs a matching GCodeToolMaterial entry. Material density must match the actual filament. This feature assumes conventional filament-length E values; it does not interpret volumetric extrusion modes or slicer-specific tool macros.
+
 ## G-code to Print-Cost Integration
 
 Use calculate_print_cost_from_gcode to pass the G-code-derived filament mass and slicer time into the main pricing engine:
