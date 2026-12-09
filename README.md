@@ -9,7 +9,8 @@ HX 3D Print Toolkit is a Python library designed to help makers, developers, and
 - **Print Cost Calculator:** Calculate material, electricity, labor, machine usage, and additional costs.
 - **Machine Usage Cost:** Include an hourly allowance for machine depreciation, maintenance, and wear.
 - **Per-Item Cost:** Split a print job total across the number of identical items produced.
-- **Markup Calculation:** Add a percentage-based markup to estimate the final price.
+- **Markup Pricing:** Add a percentage-based markup to the calculated cost.
+- **Profit-Margin Pricing:** Calculate a selling price from a target gross profit margin instead of a cost markup.
 - **Input Validation:** Reject negative, invalid, boolean, NaN, and infinite numeric values.
 - **Overflow Protection:** Reject calculations whose intermediate or final results exceed the finite range supported by Python floats.
 - **More Accurate Cost Summation:** Use accurate floating-point summation for subtotals and final totals.
@@ -64,6 +65,8 @@ print(f"Print job total: {result.total:.2f}")
 print(f"Cost per item: {result.cost_per_item:.2f}")
 ```
 
+To use a target gross profit margin instead of a markup, leave `markup_percent` at its default of zero and pass `profit_margin_percent=20` (for example). Do not combine a positive markup with a profit-margin target.
+
 ## Cost Model
 
 The calculator uses these formulas:
@@ -74,7 +77,9 @@ The calculator uses these formulas:
 - Machine usage cost = print hours × machine cost per hour.
 - Subtotal = material + electricity + labor + machine usage + other costs.
 - Markup amount = subtotal × markup percentage / 100.
-- Print job total = subtotal + markup amount.
+- Markup selling price = subtotal + markup amount.
+- Target-margin selling price = subtotal / (1 - target profit margin / 100).
+- Profit margin amount = target-margin selling price - subtotal.
 - Cost per item = print job total / quantity.
 
 The `machine_cost_per_hour` input is intended for user-estimated machine depreciation, maintenance, and wear. Do not include electricity in this rate because electricity is calculated separately.
@@ -83,7 +88,9 @@ The `quantity` input is the number of identical items produced by one print job.
 
 All monetary inputs must use the same currency.
 
-The `markup_percent` value is a cost-plus markup applied to the subtotal. It is **not** a profit margin calculated from the final selling price. For example, a 10% markup on a cost of 100 produces a final price of 110.
+`markup_percent` is a cost-plus markup: a 20% markup on a cost of 100 produces a price of 120. `profit_margin_percent` targets gross profit as a percentage of the selling price: a 20% margin on a cost of 100 produces a price of 125 and a profit amount of 25. The two methods are alternatives, not interchangeable values.
+
+`profit_margin_amount` is zero when using markup. `markup_amount` is zero when using a target profit margin. The target margin is a gross margin on the costs entered into this calculator; it does not include taxes, shipping, payment fees, marketplace fees, or any other costs that were not entered.
 
 The calculator uses Python floating-point arithmetic and does not automatically round results to a currency minor unit. Round values when formatting them for display or when applying your own pricing rules.
 
