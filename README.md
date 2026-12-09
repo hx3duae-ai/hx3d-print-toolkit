@@ -12,6 +12,7 @@ HX 3D Print Toolkit is a Python library designed to help makers, developers, and
 - **Multi-Material Costing:** Calculate each material/color line independently, including optional waste allowances.
 - **STL Mesh Analysis:** Inspect binary and ASCII STL files for triangle count, surface area, volume estimate, and bounding-box dimensions.
 - **3MF Package Inspection:** Read core 3MF model metadata, units, objects, mesh counts, build items, material groups, and component references.
+- **G-code Analysis:** Inspect common FDM G-code for movement distances, extrusion, retractions, per-tool usage, layer counts, Z height, and slicer-provided time metadata.
 - **Per-Item Cost:** Split a print job total across the number of identical items produced.
 - **Markup Pricing:** Add a percentage-based markup to the calculated cost.
 - **Profit-Margin Pricing:** Calculate a selling price from a target gross profit margin instead of a cost markup.
@@ -216,6 +217,30 @@ print(mesh.to_dict())
 ~~~
 
 The analyzer supports binary and ASCII STL. It reports geometry in the units used by the file; STL does not encode a unit, although millimeters are common in 3D printing. The volume estimate is meaningful for closed meshes with consistently oriented faces. The analyzer does not repair meshes, verify manifold topology, or guarantee that an open mesh has a physically meaningful volume.
+
+## G-code Analysis
+
+Inspect a sliced G-code file and estimate filament volume from the configured filament diameter:
+
+~~~python
+from hx3d_print_toolkit import analyze_gcode_file
+
+job = analyze_gcode_file(
+    "sample.gcode",
+    filament_diameter_mm=1.75,
+    filament_density_g_cm3=1.24,
+)
+
+print(f"Extruded filament: {job.total_extrusion_length_mm:.1f} mm")
+print(f"Retractions: {job.total_retraction_length_mm:.1f} mm")
+print(f"Estimated filament mass: {job.filament_mass_grams:.2f} g")
+print(f"Layers: {job.layer_count}")
+print(f"Maximum Z: {job.max_z_height_mm:.2f} mm")
+print(f"Slicer time: {job.estimated_time_seconds} seconds")
+print(job.to_dict())
+~~~
+
+The analyzer supports common linear G0/G1 movement, absolute/relative XYZ and E modes, G92 extruder resets, millimeter/inch units, tool selection, and common slicer time/layer comments. Filament mass is an estimate based on the supplied filament diameter and density. G-code is firmware- and slicer-specific: this parser does not execute macros, simulate acceleration or pressure advance, interpret volumetric extrusion, apply tool offsets, or estimate time when the slicer does not provide recognized time metadata. Arc moves (G2/G3) are not included in linear distance totals.
 
 ## 3MF Package Inspection
 
