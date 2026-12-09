@@ -514,13 +514,19 @@ def calculate_multi_material_print_cost_from_gcode(
         if usage.tool not in profiles:
             raise ValueError(f"Missing material profile for G-code tool {usage.tool}.")
         profile = profiles[usage.tool]
-        diameter = _finite(float(profile.filament_diameter_mm), "filament diameter")
-        density = _finite(float(profile.density_g_cm3), "filament density")
-        price = _finite(float(profile.price_per_kg), "filament price")
-        waste = _finite(float(profile.waste_percent), "filament waste percentage")
+        try:
+            diameter = _finite(float(profile.filament_diameter_mm), "filament diameter")
+            density = _finite(float(profile.density_g_cm3), "filament density")
+            price = _finite(float(profile.price_per_kg), "filament price")
+            waste = _finite(float(profile.waste_percent), "filament waste percentage")
+        except (TypeError, ValueError, OverflowError):
+            raise ValueError(f"Invalid numeric material properties for G-code tool {usage.tool}.") from None
         if diameter <= 0 or density <= 0 or price < 0 or waste < 0:
             raise ValueError(f"Invalid material properties for G-code tool {usage.tool}.")
-        area = _finite(math.pi * (diameter / 2) ** 2, "filament area")
+        try:
+            area = _finite(math.pi * (diameter / 2) ** 2, "filament area")
+        except OverflowError:
+            raise ValueError(f"Filament diameter for G-code tool {usage.tool} is too large.") from None
         volume = _finite(usage.extrusion_length_mm * area, "tool filament volume")
         grams = _finite(volume * density / 1000, "tool filament mass")
         material_lines.append(
