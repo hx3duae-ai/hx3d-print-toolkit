@@ -143,7 +143,7 @@ for item in materials.items:
     print(f"{item.name}: {item.total_grams:.1f} g / {item.material_cost:.2f}")
 ~~~
 
-The multi-material helper returns the material cost separately from electricity, labor, machine usage, and pricing. Its dictionary report can be included in a larger application report.
+The multi-material helper returns the material cost separately from electricity, labor, machine usage, and pricing. Its dictionary report can be included in a larger application report. Pass its total into additional_material_cost in calculate_print_cost when you want the main print report to include those materials in the subtotal. Set the regular single-filament grams and price to zero when the multi-material result represents all filament for the job.
 
 ## Cost Model
 
@@ -160,7 +160,8 @@ The calculator uses these formulas:
 - Machine depreciation per hour = (printer purchase cost - residual value) / expected lifetime print hours.
 - Machine hourly rate = machine depreciation per hour + maintenance cost per hour.
 - Machine usage cost = print hours × machine hourly rate.
-- Subtotal = material + electricity + labor + machine usage + other costs.
+- Total material cost = direct material cost + additional pre-calculated material cost.
+- Subtotal = total material cost + electricity + labor + machine usage + other costs.
 - Markup amount = subtotal × markup percentage / 100.
 - Markup selling price = subtotal + markup amount.
 - Target-margin selling price = subtotal / (1 - target profit margin / 100).
@@ -183,7 +184,7 @@ All monetary inputs must use the same currency.
 
 The filament spool helper assumes the consumed filament is valued proportionally at the spool purchase price. It does not estimate the empty spool weight or infer remaining material from a photo or sensor.
 
-The CostBreakdown result exposes energy_kwh, tax_amount, customer_total, and a to_dict() method for applications that need a JSON-friendly cost report. The optional tax percentage is supplied by the caller; this library does not select tax rates or determine tax treatment. The profit-margin calculation is performed before tax, and tax is added after the selling price is calculated.
+The CostBreakdown result exposes energy_kwh, tax_amount, customer_total, total_material_cost, and a to_dict() method for applications that need a JSON-friendly cost report. The optional tax percentage is supplied by the caller; this library does not select tax rates or determine tax treatment. The profit-margin calculation is performed before tax, and tax is added after the selling price is calculated.
 
 The calculator uses Python floating-point arithmetic and does not automatically round results to a currency minor unit. Round values when formatting them for display or when applying your own pricing rules.
 
