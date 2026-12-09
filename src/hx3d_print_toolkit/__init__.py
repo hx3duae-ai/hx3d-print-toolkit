@@ -30,6 +30,7 @@ from .gcode import (
     calculate_print_cost_from_gcode,
     calculate_multi_material_print_cost_from_gcode,
 )
+from .business import BreakEvenReport, ProfitProjection, calculate_break_even, project_profit
 from .comparison import (
     PrinterCostComparison,
     PrinterCostComparisonItem,
@@ -45,6 +46,10 @@ from .threemf import (
 
 __all__ = [
     "CostBreakdown",
+    "BreakEvenReport",
+    "ProfitProjection",
+    "calculate_break_even",
+    "project_profit",
     "PrinterCostComparison",
     "PrinterCostComparisonItem",
     "PrinterCostProfile",
