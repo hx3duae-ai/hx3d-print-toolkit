@@ -19,6 +19,27 @@ class CostBreakdown:
     filament_base_grams: float = 0.0
     filament_waste_grams: float = 0.0
     total_filament_grams: float = 0.0
+    energy_kwh: float = 0.0
+
+    def to_dict(self) -> dict[str, float | int]:
+        """Return the cost report as a JSON-friendly dictionary."""
+        return {
+            "material_cost": self.material_cost,
+            "electricity_cost": self.electricity_cost,
+            "energy_kwh": self.energy_kwh,
+            "labor_cost": self.labor_cost,
+            "machine_cost": self.machine_cost,
+            "other_costs": self.other_costs,
+            "subtotal": self.subtotal,
+            "markup_amount": self.markup_amount,
+            "profit_margin_amount": self.profit_margin_amount,
+            "total": self.total,
+            "quantity": self.quantity,
+            "cost_per_item": self.cost_per_item,
+            "filament_base_grams": self.filament_base_grams,
+            "filament_waste_grams": self.filament_waste_grams,
+            "total_filament_grams": self.total_filament_grams,
+        }
 
     def __post_init__(self) -> None:
         if isinstance(self.quantity, bool) or not isinstance(self.quantity, int):
@@ -251,4 +272,5 @@ def calculate_print_cost(
         filament_base_grams=v["filament_grams"],
         filament_waste_grams=waste_grams,
         total_filament_grams=total_filament_grams,
+        energy_kwh=energy_kwh,
     )
