@@ -12,6 +12,7 @@ HX 3D Print Toolkit is a Python library designed to help makers, developers, and
 - **Multi-Material Costing:** Calculate each material/color line independently, including optional waste allowances.
 - **STL Mesh Analysis:** Inspect binary and ASCII STL files for triangle count, surface area, volume estimate, and bounding-box dimensions.
 - **3MF Package Inspection:** Read core 3MF model metadata, units, objects, mesh counts, build items, material groups, and component references.
+- **Printer Cost Comparison:** Rank the estimated cost of the same G-code job across multiple printer profiles.
 - **G-code Analysis:** Inspect common FDM G-code for movement distances, extrusion, retractions, per-tool usage, layer counts, Z height, and slicer-provided time metadata.
 - **Per-Item Cost:** Split a print job total across the number of identical items produced.
 - **Markup Pricing:** Add a percentage-based markup to the calculated cost.
@@ -292,6 +293,42 @@ print(job.to_dict())
 ~~~
 
 The analyzer supports common linear G0/G1 movement, absolute/relative XYZ and E modes, G92 extruder resets, millimeter/inch units, tool selection, and common slicer time/layer comments. Filament mass is an estimate based on the supplied filament diameter and density. G-code is firmware- and slicer-specific: this parser does not execute macros, simulate acceleration or pressure advance, interpret volumetric extrusion, apply tool offsets, or estimate time when the slicer does not provide recognized time metadata. Arc moves (G2/G3) are not included in linear distance totals.
+
+## Compare the Same G-code Across Printers
+
+Compare one sliced job using different printer power, electricity tariffs, filament prices and densities, machine-hour costs, labor, waste, and pricing assumptions:
+
+```python
+from hx3d_print_toolkit import PrinterCostProfile, compare_gcode_costs
+
+comparison = compare_gcode_costs(
+    open("sample.gcode", encoding="utf-8").read(),
+    printers=[
+        PrinterCostProfile(
+            name="Printer A",
+            printer_power_watts=100,
+            electricity_price_per_kwh=0.30,
+            filament_price_per_kg=80,
+            filament_density_g_cm3=1.24,
+            machine_cost_per_hour=0.50,
+        ),
+        PrinterCostProfile(
+            name="Printer B",
+            printer_power_watts=250,
+            electricity_price_per_kwh=0.30,
+            filament_price_per_kg=80,
+            filament_density_g_cm3=1.24,
+            machine_cost_per_hour=0.25,
+        ),
+    ],
+)
+
+for item in comparison.items:
+    print(item.rank, item.printer_name, item.report.cost.customer_total)
+print(comparison.to_dict())
+```
+
+The comparison ranks profiles by estimated customer total, including configured markup and tax. Each profile can override slicer time with its own `print_hours`. This is a cost-only comparison: it does not retime G-code for different printers or verify firmware, build-volume, nozzle, material, or motion-system compatibility. Use a printer-specific slice/time estimate when comparing actual production workflows.
 
 ## 3MF Package Inspection
 
