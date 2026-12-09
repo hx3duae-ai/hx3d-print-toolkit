@@ -7,7 +7,10 @@ import math
 def _non_negative(name: str, value: float) -> float:
     if isinstance(value, bool) or not isinstance(value, (int, float)):
         raise ValueError(f"{name} must be a finite number.")
-    number = float(value)
+    try:
+        number = float(value)
+    except (OverflowError, ValueError):
+        raise ValueError(f"{name} must be finite and non-negative.") from None
     if not math.isfinite(number) or number < 0:
         raise ValueError(f"{name} must be finite and non-negative.")
     return number
@@ -83,7 +86,13 @@ def plan_production_batch(
         if hours_per_day <= 0:
             raise ValueError("working_hours_per_day must be greater than zero.")
 
-    planned = math.ceil(quantity * (1 + reserve / 100))
+    try:
+        planned_value = quantity * (1 + reserve / 100)
+        if not math.isfinite(planned_value):
+            raise OverflowError
+        planned = math.ceil(planned_value)
+    except OverflowError:
+        raise ValueError("planned item count is too large to calculate safely.") from None
     plates = math.ceil(planned / capacity)
     cycles = math.ceil(plates / printers)
     total_hours = cycles * (duration + setup)
