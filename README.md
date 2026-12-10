@@ -19,6 +19,9 @@ HX 3D Print Toolkit is a Python library designed to help makers, developers, and
 - **Material Cost Comparison:** Rank candidate filament prices for the same required mass, including separate waste allowances.
 - **Production Batch Planning:** Estimate plate count, parallel printer cycles, reserve quantity, and working days.
 - **JSON and CSV Export:** Serialize toolkit reports and tabular rows without third-party dependencies.
+- **Slicer Profile Import:** Read-only parsing of JSON and INI-style Bambu Studio, OrcaSlicer, and PrusaSlicer exports.
+- **Printer and Filament Profiles:** Extract common machine dimensions, nozzle/filament diameters, temperatures, and explicitly supplied material density.
+- **Profile Comparison:** Detect changed and missing settings between two exported slicer configurations.
 - **G-code Analysis:** Inspect common FDM G-code for movement distances, extrusion, retractions, per-tool usage, layer counts, Z height, and slicer-provided time metadata.
 - **Per-Item Cost:** Split a print job total across the number of identical items produced.
 - **Markup Pricing:** Add a percentage-based markup to the calculated cost.
@@ -453,12 +456,36 @@ csv_text = export_rows_csv([
 
 JSON export accepts toolkit reports with `to_dict()` or JSON-compatible values. CSV export accepts iterable mapping rows; nested cells are encoded as JSON text.
 
+## Import and Compare Slicer Profiles
+
+Parse exported JSON or INI-style settings without changing the source file:
+
+```python
+from hx3d_print_toolkit import (
+    parse_slicer_config, extract_printer_profile,
+    extract_filament_profile, compare_slicer_configs,
+)
+
+printer_config = parse_slicer_config(open('printer_profile.ini', encoding='utf-8').read())
+printer = extract_printer_profile(printer_config)
+print(printer.to_dict())
+
+filament_config = parse_slicer_config(open('filament_profile.json', encoding='utf-8').read())
+filament = extract_filament_profile(filament_config)
+print(filament.to_dict())
+
+other = parse_slicer_config(open('another_printer.ini', encoding='utf-8').read())
+differences = compare_slicer_configs(printer_config, other)
+print(differences.to_dict())
+```
+
+The parser accepts generic JSON and INI-style exports and can label inputs as bambu, orca, or prusa. It does not claim complete support for every slicer version, vendor extension, preset inheritance rule, or project archive. Unknown values remain available as raw settings; duplicate and unparsed INI lines are reported. Profile extraction is deliberately conservative: missing density or dimensions remain None, never guessed. Comparison reports raw setting differences, not whether two values are semantically compatible. Import is read-only and never applies settings to a printer.
 ## Project Roadmap
 
 Planned improvements include:
 
 - Extended 3MF transform, assembly, and extension-aware geometry analysis.
-- Broader slicer project/settings inspection and printer-profile import.
+- Full slicer project archives, preset inheritance, and deeper vendor-specific profile semantics.
 - Additional G-code dialect coverage and optional motion-time estimation with clearly documented assumptions.
 - More automated tests and documentation.
 
