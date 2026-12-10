@@ -261,7 +261,7 @@ def _lookup(config: SlicerConfig, *keys: str) -> str | None:
         if value is not None:
             return value
     # Slicer INI exports commonly place generic keys inside named sections.
-    suffixes = tuple("." + _normalise_key(key) for key in keys)
+    suffixes = tuple("_" + _normalise_key(key) for key in keys)
     for name, value in reversed(config.settings):
         normal = _normalise_key(name)
         if any(normal.endswith(suffix) for suffix in suffixes):
