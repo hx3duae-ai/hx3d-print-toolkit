@@ -12,6 +12,11 @@ from .material_comparison import (
     compare_material_costs,
 )
 from .reporting import export_report_json, export_rows_csv
+from .profiles import (
+    ConfigComparison, ConfigDifference, ConfigFinding, FilamentProfile,
+    PrinterProfile, SlicerConfig, compare_slicer_configs,
+    extract_filament_profile, extract_printer_profile, parse_slicer_config,
+)
 from .cost import (
     CostBreakdown,
     calculate_machine_hourly_cost,
@@ -66,6 +71,16 @@ __all__ = [
     "compare_material_costs",
     "export_report_json",
     "export_rows_csv",
+    "ConfigComparison",
+    "ConfigDifference",
+    "ConfigFinding",
+    "FilamentProfile",
+    "PrinterProfile",
+    "SlicerConfig",
+    "compare_slicer_configs",
+    "extract_filament_profile",
+    "extract_printer_profile",
+    "parse_slicer_config",
     "BreakEvenReport",
     "ProfitProjection",
     "calculate_break_even",
