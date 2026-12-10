@@ -3,9 +3,114 @@
 Open-source utilities for 3D printing developers.
 """
 
-from .cost import CostBreakdown, calculate_print_cost
+from .batch import BatchPlan, plan_production_batch
+from .quality import GCodeFinding, GCodeQualityReport, analyze_gcode_quality
+from .material_comparison import (
+    MaterialComparison,
+    MaterialOption,
+    MaterialPriceProfile,
+    compare_material_costs,
+)
+from .reporting import export_report_json, export_rows_csv
+from .profiles import (
+    ConfigComparison, ConfigDifference, ConfigFinding, FilamentProfile,
+    PrinterProfile, SlicerConfig, compare_slicer_configs,
+    extract_filament_profile, extract_printer_profile, parse_slicer_config,
+)
+from .cost import (
+    CostBreakdown,
+    calculate_machine_hourly_cost,
+    calculate_print_cost,
+)
+from .filament import (
+    FilamentSpoolBreakdown,
+    calculate_filament_spool_usage,
+)
+from .materials import (
+    FilamentMaterial,
+    MaterialCostLine,
+    MultiMaterialCostBreakdown,
+    calculate_multi_material_cost,
+)
+from .stl import STLAnalysis, analyze_stl, analyze_stl_file
+from .gcode import (
+    GCodeAnalysis,
+    GCodeCostReport,
+    GCodeMultiMaterialCostReport,
+    GCodeToolMaterial,
+    GCodeToolUsage,
+    analyze_gcode,
+    analyze_gcode_file,
+    calculate_print_cost_from_gcode,
+    calculate_multi_material_print_cost_from_gcode,
+)
+from .business import BreakEvenReport, ProfitProjection, calculate_break_even, project_profit
+from .comparison import (
+    PrinterCostComparison,
+    PrinterCostComparisonItem,
+    PrinterCostProfile,
+    compare_gcode_costs,
+)
+from .threemf import (
+    ThreeMFAnalysis,
+    ThreeMFObjectSummary,
+    analyze_3mf,
+    analyze_3mf_file,
+)
 
 __all__ = [
     "CostBreakdown",
+    "BatchPlan",
+    "plan_production_batch",
+    "GCodeFinding",
+    "GCodeQualityReport",
+    "analyze_gcode_quality",
+    "MaterialComparison",
+    "MaterialPriceProfile",
+    "MaterialOption",
+    "compare_material_costs",
+    "export_report_json",
+    "export_rows_csv",
+    "ConfigComparison",
+    "ConfigDifference",
+    "ConfigFinding",
+    "FilamentProfile",
+    "PrinterProfile",
+    "SlicerConfig",
+    "compare_slicer_configs",
+    "extract_filament_profile",
+    "extract_printer_profile",
+    "parse_slicer_config",
+    "BreakEvenReport",
+    "ProfitProjection",
+    "calculate_break_even",
+    "project_profit",
+    "PrinterCostComparison",
+    "PrinterCostComparisonItem",
+    "PrinterCostProfile",
+    "compare_gcode_costs",
+    "FilamentSpoolBreakdown",
+    "FilamentMaterial",
+    "MaterialCostLine",
+    "MultiMaterialCostBreakdown",
+    "STLAnalysis",
+    "analyze_stl",
+    "analyze_stl_file",
+    "GCodeAnalysis",
+    "GCodeCostReport",
+    "GCodeMultiMaterialCostReport",
+    "GCodeToolMaterial",
+    "calculate_multi_material_print_cost_from_gcode",
+    "calculate_print_cost_from_gcode",
+    "GCodeToolUsage",
+    "analyze_gcode",
+    "analyze_gcode_file",
+    "ThreeMFAnalysis",
+    "ThreeMFObjectSummary",
+    "analyze_3mf",
+    "analyze_3mf_file",
+    "calculate_filament_spool_usage",
+    "calculate_multi_material_cost",
+    "calculate_machine_hourly_cost",
     "calculate_print_cost",
 ]
