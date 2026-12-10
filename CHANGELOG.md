@@ -6,6 +6,8 @@ All notable project changes are documented here.
 
 ### Added
 
+- Read-only JSON and INI-style slicer configuration parsing, including conservative printer/filament profile extraction and raw setting comparison.
+
 - Conservative G-code quality diagnostics with structured findings and configurable warning thresholds.
 - Material-only filament cost comparison for a fixed required mass, including per-option waste.
 - Production batch capacity planning for plate counts, parallel printer cycles, reserve quantities, and estimated working days.
