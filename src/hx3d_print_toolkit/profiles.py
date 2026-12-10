@@ -260,7 +260,26 @@ def _lookup(config: SlicerConfig, *keys: str) -> str | None:
         value = config.get(key)
         if value is not None:
             return value
+    # Slicer INI exports commonly place generic keys inside named sections.
+    suffixes = tuple("." + _normalise_key(key) for key in keys)
+    for name, value in reversed(config.settings):
+        normal = _normalise_key(name)
+        if any(normal.endswith(suffix) for suffix in suffixes):
+            return value
     return None
+
+
+def _bed_dimensions(config: SlicerConfig) -> tuple[float, ...] | None:
+    shape = _lookup(config, "bed_shape", "printable_area")
+    if shape:
+        pairs = re.findall(r"([-+]?(?:\d+(?:\.\d*)?|\.\d+))\s*[xX]\s*([-+]?(?:\d+(?:\.\d*)?|\.\d+))", shape)
+        if pairs:
+            xs = [float(pair[0]) for pair in pairs]
+            ys = [float(pair[1]) for pair in pairs]
+            width, depth = max(xs) - min(xs), max(ys) - min(ys)
+            if math.isfinite(width) and math.isfinite(depth) and width > 0 and depth > 0:
+                return (width, depth)
+    return _number_list(_lookup(config, "bed_size", "machine_bed_size"))
 
 
 def _number(value: str | None, field: str) -> float | None:
@@ -296,11 +315,11 @@ def extract_printer_profile(config: SlicerConfig) -> PrinterProfile:
     """Extract a conservative subset of common printer fields; unknowns stay raw."""
     if not isinstance(config, SlicerConfig):
         raise ValueError("config must be a SlicerConfig.")
-    bed = _number_list(_lookup(config, "bed_shape", "printable_area", "bed_size", "machine_bed_size"))
+    bed = _bed_dimensions(config)
     return PrinterProfile(
         name=_lookup(config, "name", "printer_settings_id", "printer_name"),
         model=_lookup(config, "printer_model", "model", "printer_model_id"),
-        nozzle_diameter_mm=_number(_lookup(config, "nozzle_diameter", " nozzle_diameter[0]", "machine_nozzle_size"), "nozzle"),
+        nozzle_diameter_mm=_number(_lookup(config, "nozzle_diameter", "nozzle_diameter[0]", "machine_nozzle_size"), "nozzle"),
         filament_diameter_mm=_number(_lookup(config, "filament_diameter", "filament_diameter[0]"), "filament"),
         bed_size_mm=bed,
         max_print_height_mm=_number(_lookup(config, "max_print_height", "machine_max_height", "printable_height"), "height"),
