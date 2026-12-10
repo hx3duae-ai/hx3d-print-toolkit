@@ -335,7 +335,7 @@ def extract_filament_profile(config: SlicerConfig) -> FilamentProfile:
         name=_lookup(config, "name", "filament_settings_id", "filament_name"),
         material_type=_lookup(config, "filament_type", "material", "filament_material"),
         diameter_mm=_number(_lookup(config, "filament_diameter", "diameter"), "diameter"),
-        nozzle_temperature_c=_number_list(_lookup(config, "nozzle_temperature", "nozzle_temperature_range", "temperature")),
+        nozzle_temperature_c=_number_list(_lookup(config, "nozzle_temperature", "nozzle_temperature_range")),
         bed_temperature_c=_number_list(_lookup(config, "hot_plate_temp", "bed_temperature", "bed_temperature_range", "hot_plate_temp_initial_layer")),
         density_g_cm3=_number(_lookup(config, "filament_density", "density"), "density"),
         source_format=config.format,
