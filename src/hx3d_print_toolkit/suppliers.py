@@ -41,7 +41,7 @@ class SupplierOfferResult:
     total_purchase_cost: float
     landed_cost_per_kg: float
     allocated_cost_for_required_grams: float
-    lead_order_coverage_percent: float
+    purchase_coverage_percent: float
 
     def to_dict(self) -> dict[str, str | int | float]:
         return {
@@ -53,7 +53,7 @@ class SupplierOfferResult:
             "total_purchase_cost": self.total_purchase_cost,
             "landed_cost_per_kg": self.landed_cost_per_kg,
             "allocated_cost_for_required_grams": self.allocated_cost_for_required_grams,
-            "lead_order_coverage_percent": self.lead_order_coverage_percent,
+            "purchase_coverage_percent": self.purchase_coverage_percent,
         }
 
 
