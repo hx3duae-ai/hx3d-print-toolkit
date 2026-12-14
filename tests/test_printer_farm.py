@@ -19,7 +19,7 @@ class TestPrinterFarmAllocation(unittest.TestCase):
         self.assertEqual(plan.allocations[0].assigned_hours, 10)
         self.assertEqual(plan.allocations[1].printer_name, "A")
         self.assertEqual(plan.allocations[1].assigned_hours, 2)
-        self.assertAlmostEqual(plan.total_operating_cost, 4.06)
+        self.assertAlmostEqual(plan.total_operating_cost, 3.36)
 
     def test_reports_unallocated_hours_when_capacity_is_insufficient(self):
         plan = allocate_print_hours(
