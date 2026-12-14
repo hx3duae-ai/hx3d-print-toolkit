@@ -3,6 +3,8 @@
 from dataclasses import dataclass
 import math
 
+from .currencies import get_currency, normalize_language
+
 
 @dataclass(frozen=True)
 class CostBreakdown:
@@ -22,6 +24,8 @@ class CostBreakdown:
     energy_kwh: float = 0.0
     tax_amount: float = 0.0
     additional_material_cost: float = 0.0
+    currency_code: str | None = None
+    language: str = "en"
 
     @property
     def total_material_cost(self) -> float:
@@ -35,7 +39,7 @@ class CostBreakdown:
         """Return the selling price plus the calculated tax amount."""
         return _safe_sum("customer_total", self.total, self.tax_amount)
 
-    def to_dict(self) -> dict[str, float | int]:
+    def to_dict(self) -> dict[str, float | int | str | None]:
         """Return the cost report as a JSON-friendly dictionary."""
         return {
             "material_cost": self.material_cost,
@@ -57,10 +61,15 @@ class CostBreakdown:
             "filament_base_grams": self.filament_base_grams,
             "filament_waste_grams": self.filament_waste_grams,
             "total_filament_grams": self.total_filament_grams,
+            "currency_code": self.currency_code,
+            "language": self.language,
         }
 
     def __post_init__(self) -> None:
         _validate_quantity(self.quantity)
+        if self.currency_code is not None:
+            object.__setattr__(self, "currency_code", get_currency(self.currency_code).code)
+        object.__setattr__(self, "language", normalize_language(self.language))
         numeric_fields = (
             "material_cost",
             "electricity_cost",
@@ -187,6 +196,8 @@ def calculate_print_cost(
     filament_waste_percent: float = 0,
     tax_percent: float = 0,
     additional_material_cost: float = 0,
+    currency_code: str | None = None,
+    language: str = "en",
 ) -> CostBreakdown:
     """Calculate the cost and selling price of a 3D printing job.
 
@@ -229,6 +240,8 @@ def calculate_print_cost(
         for name, value in values.items()
     }
     validated_quantity = _validate_quantity(quantity)
+    validated_currency = None if currency_code is None else get_currency(currency_code).code
+    validated_language = normalize_language(language)
     validated_margin = (
         None
         if profit_margin_percent is None
@@ -327,4 +340,6 @@ def calculate_print_cost(
         energy_kwh=energy_kwh,
         tax_amount=tax_amount,
         additional_material_cost=v["additional_material_cost"],
+        currency_code=validated_currency,
+        language=validated_language,
     )

@@ -6,6 +6,9 @@ All notable project changes are documented here.
 
 ### Added
 
+- Offline ISO 4217 currency catalog with Arabic/English names and search by code or name.
+- Arabic RTL and English LTR report presentation, localized currency formatting, and explicit-rate conversion without automatic or guessed rates.
+
 - Read-only validation engine for explicit printer/filament profile conflicts, build-volume limits, temperature ranges, and conservative layer-height heuristics.
 - Cost-assumption diagnostics for declared duplicate waste, tax, electricity, and mutually exclusive markup versus target-margin pricing.
 - Cost-report arithmetic integrity checks with structured findings and critical-only blocking.

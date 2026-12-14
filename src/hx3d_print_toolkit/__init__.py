@@ -5,6 +5,7 @@ Open-source utilities for 3D printing developers.
 
 from .batch import BatchPlan, plan_production_batch
 from .quality import GCodeFinding, GCodeQualityReport, analyze_gcode_quality
+from .currencies import (Currency, CURRENCIES, convert_currency_amount, format_cost_report, format_currency_amount, get_calculator_labels, get_currency, normalize_language, search_currencies)
 from .validation import (ValidationFinding, ValidationReport, validate_cost_assumptions, validate_cost_breakdown, validate_print_configuration)
 from .material_comparison import (
     MaterialComparison,
@@ -66,6 +67,9 @@ __all__ = [
     "GCodeFinding",
     "GCodeQualityReport",
     "analyze_gcode_quality",
+    "Currency", "CURRENCIES", "convert_currency_amount", "format_cost_report",
+    "format_currency_amount", "get_calculator_labels", "get_currency",
+    "normalize_language", "search_currencies",
     "MaterialComparison",
     "MaterialPriceProfile",
     "MaterialOption",
