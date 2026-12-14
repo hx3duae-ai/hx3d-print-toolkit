@@ -7,6 +7,9 @@ from .batch import BatchPlan, plan_production_batch
 from .capacity import ProductionCapacityReport, assess_production_capacity
 from .estimates import EstimateDifference, PrintEstimateComparison, compare_print_estimates
 from .job_validation import PrintJobValidationReport, validate_print_job
+from .order import (PrintOrderItem, PrintOrderLineResult, PrintOrderReport, SampleAmortization, amortize_sample_cost, calculate_print_order)
+from .scenarios import (PricingScenario, PricingScenarioComparison, compare_pricing_scenarios)
+from .printer_farm import (PrinterFarmAllocation, PrinterFarmPlan, PrinterFarmProfile, allocate_print_hours)
 from .quality import GCodeFinding, GCodeQualityReport, analyze_gcode_quality
 from .currencies import (Currency, CURRENCIES, convert_currency_amount, format_cost_report, format_currency_amount, get_calculator_labels, get_currency, normalize_language, search_currencies)
 from .validation import (ValidationFinding, ValidationReport, validate_cost_assumptions, validate_cost_breakdown, validate_print_configuration)
@@ -68,6 +71,10 @@ __all__ = [
     "ProductionCapacityReport", "assess_production_capacity",
     "EstimateDifference", "PrintEstimateComparison", "compare_print_estimates",
     "PrintJobValidationReport", "validate_print_job",
+    "PrintOrderItem", "PrintOrderLineResult", "PrintOrderReport",
+    "SampleAmortization", "amortize_sample_cost", "calculate_print_order",
+    "PricingScenario", "PricingScenarioComparison", "compare_pricing_scenarios",
+    "PrinterFarmAllocation", "PrinterFarmPlan", "PrinterFarmProfile", "allocate_print_hours",
     "GCodeFinding", "GCodeQualityReport", "analyze_gcode_quality",
     "Currency", "CURRENCIES", "convert_currency_amount", "format_cost_report",
     "format_currency_amount", "get_calculator_labels", "get_currency",
