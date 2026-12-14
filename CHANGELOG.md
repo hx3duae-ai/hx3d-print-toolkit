@@ -6,6 +6,11 @@ All notable project changes are documented here.
 
 ### Added
 
+- Multi-product order costing with expected failed-attempt reserve, one-off sample costs, discounts, packaging, shipping, labor overhead, payment fees, tax, and order-level profit reporting.
+- Prototype/sample cost amortization over expected sales quantities, including partially allocated sample cost.
+- Bounded pricing and production-volume scenario grids with payment-fee estimates, tax presentation, profit/margin ranking, and break-even quantities.
+- Cost-first printer-farm hour allocation across multiple profiles with machine depreciation/maintenance, electricity estimates, and explicit unallocated-capacity reporting.
+
 - Unified print-job validation that combines supplied printer/filament checks, declared financial assumptions, and cost-report arithmetic integrity into one structured report.
 - Production delivery-window assessment with elapsed-time utilization, remaining capacity, and deadline shortfall.
 - Slicer-versus-G-code estimate comparison for filament mass and print time, with caller-configurable tolerance and unavailable metrics left unset.
