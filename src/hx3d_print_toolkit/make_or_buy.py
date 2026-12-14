@@ -83,7 +83,7 @@ def compare_make_or_buy(
         breakeven = None
     else:
         estimate = (fixed - shipping - quality) / difference
-        breakeven = max(1, math.ceil(estimate)) if estimate > 0 else 1
+        breakeven = math.ceil(estimate) if math.isfinite(estimate) and estimate > 0 else None
         if breakeven > 10**12:
             raise ValueError("break-even quantity is too large.")
     return MakeBuyComparison(
