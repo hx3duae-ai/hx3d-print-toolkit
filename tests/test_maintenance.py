@@ -8,7 +8,7 @@ class TestMaintenancePlan(unittest.TestCase):
         report = plan_preventive_maintenance(
             printer_name="P2S", current_print_hours=1050,
             intervals=[
-                MaintenanceInterval("Grease rails", 500, 600, 15, 0.5),
+                MaintenanceInterval("Grease rails", 500, 550, 5, 0.25),
                 MaintenanceInterval("Replace nozzle", 300, 400, 35, 1),
                 MaintenanceInterval("Belt inspection", 1000, 1000, 5, 0.25),
             ],
