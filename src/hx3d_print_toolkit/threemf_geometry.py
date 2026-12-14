@@ -352,7 +352,7 @@ def analyze_3mf_geometry(data: bytes | bytearray | memoryview) -> ThreeMFGeometr
         active = set()
 
         def visit(current_id, parent_matrix, depth):
-            nonlocal instance_area, instance_signed, instance_triangles, deepest
+            nonlocal instance_area, instance_signed, instance_volume, instance_triangles, deepest
             if current_id in active:
                 raise ValueError("3MF component graph contains a cycle.")
             node = object_nodes.get(current_id)
