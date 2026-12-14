@@ -10,7 +10,7 @@ class TestPrintEstimateComparison(unittest.TestCase):
             filament_density_g_cm3=1.24,
         )
         report = compare_print_estimates(
-            analysis, slicer_filament_grams=0.1,
+            analysis, slicer_filament_grams=0.29,
             slicer_time_seconds=100, tolerance_percent=5,
         )
         self.assertEqual(report.status, "warning")
