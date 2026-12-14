@@ -7,7 +7,7 @@ from .batch import BatchPlan, plan_production_batch
 from .capacity import ProductionCapacityReport, assess_production_capacity
 from .estimates import EstimateDifference, PrintEstimateComparison, compare_print_estimates
 from .job_validation import PrintJobValidationReport, validate_print_job
-from .order import (PrintOrderItem, PrintOrderLineResult, PrintOrderReport, SampleAmortization, amortize_sample_cost, calculate_print_order)
+from .order import (PrintOrderItem, PrintOrderLineResult, PrintOrderReport, SampleAmortization, amortize_sample_cost, calculate_print_order, format_print_order_report)
 from .scenarios import (PricingScenario, PricingScenarioComparison, compare_pricing_scenarios)
 from .printer_farm import (PrinterFarmAllocation, PrinterFarmPlan, PrinterFarmProfile, allocate_print_hours)
 from .quality import GCodeFinding, GCodeQualityReport, analyze_gcode_quality
@@ -72,7 +72,7 @@ __all__ = [
     "EstimateDifference", "PrintEstimateComparison", "compare_print_estimates",
     "PrintJobValidationReport", "validate_print_job",
     "PrintOrderItem", "PrintOrderLineResult", "PrintOrderReport",
-    "SampleAmortization", "amortize_sample_cost", "calculate_print_order",
+    "SampleAmortization", "amortize_sample_cost", "calculate_print_order", "format_print_order_report",
     "PricingScenario", "PricingScenarioComparison", "compare_pricing_scenarios",
     "PrinterFarmAllocation", "PrinterFarmPlan", "PrinterFarmProfile", "allocate_print_hours",
     "GCodeFinding", "GCodeQualityReport", "analyze_gcode_quality",
