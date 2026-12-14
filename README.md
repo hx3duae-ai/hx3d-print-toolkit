@@ -6,6 +6,16 @@ HX 3D Print Toolkit is a Python library designed to help makers, developers, and
 
 ## Features
 
+- **Preventive Maintenance Planning:** Identify service tasks due/overdue from printer print-hour meter readings and estimate immediate service cost/downtime.
+- **Downtime Impact:** Estimate output and contribution at risk and the recovery possible through overtime.
+- **Production Yield Analysis:** Calculate first-pass yield, final yield, rework, scrap, unclassified units, and quality-loss cost.
+- **Defect Pareto Analysis:** Rank defect categories by count and estimated cost with cumulative percentages.
+- **Finishing Costing:** Calculate post-processing labor, batch setup time, and consumable costs per unit.
+- **Packaging Costing:** Estimate boxes, labels, protection, packaging waste, packing labor, and cost per order.
+- **Shift Capacity Planning:** Compare printer-hour and operator-hour demand against shift calendars and maintenance.
+- **Single-Printer Queue Scheduling:** Dispatch released jobs by priority and due time with waiting and deadline metrics.
+- **Printer Total Cost of Ownership:** Compare purchase, resale value, maintenance, electricity, and fixed costs per productive hour.
+- **Make-or-Buy Analysis:** Compare internal setup/variable costs against outsourced unit pricing, shipping, and inspection.
 - **Print Cost Calculator:** Calculate material, electricity, labor, machine usage, and additional costs.
 - **Printer Profitability Comparison:** Compare the profit of the same print job across printers using their machine-hour and electricity costs.
 - **Printer Utilization and Energy:** Report fleet utilization, maintenance downtime, idle/over-capacity hours, kWh, and electricity cost.
