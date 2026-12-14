@@ -35,7 +35,13 @@ def calculate_quantity_discount(
     """Apply the highest qualifying minimum-quantity tier to a merchandise subtotal."""
     if isinstance(quantity, bool) or not isinstance(quantity, int) or quantity <= 0:
         raise ValueError("quantity must be a positive integer.")
-    if isinstance(subtotal, bool) or not isinstance(subtotal, (int, float)) or not math.isfinite(float(subtotal)) or subtotal < 0:
+    if isinstance(subtotal, bool) or not isinstance(subtotal, (int, float)) or subtotal < 0:
+        raise ValueError("subtotal must be finite and non-negative.")
+    try:
+        subtotal_value = float(subtotal)
+    except (OverflowError, ValueError):
+        raise ValueError("subtotal must be finite and non-negative.") from None
+    if not math.isfinite(subtotal_value):
         raise ValueError("subtotal must be finite and non-negative.")
     if isinstance(tiers, (str, bytes)):
         raise ValueError("tiers must be an iterable of QuantityDiscountTier.")
@@ -57,9 +63,11 @@ def calculate_quantity_discount(
             raise ValueError("discount_percent cannot exceed 100.")
     matched = next((tier for tier in reversed(values) if quantity >= tier.minimum_quantity), None)
     if matched is None:
-        return QuantityDiscount(quantity, None, 0.0, 0.0, 0.0, float(subtotal))
-    amount = float(subtotal) * matched.discount_percent / 100 + matched.fixed_discount
-    if amount > subtotal:
+        return QuantityDiscount(quantity, None, 0.0, 0.0, 0.0, subtotal_value)
+    amount = subtotal_value * matched.discount_percent / 100 + matched.fixed_discount
+    if not math.isfinite(amount):
+        raise ValueError("tier discount is too large to calculate safely.")
+    if amount > subtotal_value:
         raise ValueError("tier discount cannot exceed subtotal.")
     return QuantityDiscount(quantity, matched.minimum_quantity, float(matched.discount_percent),
-                            float(matched.fixed_discount), amount, float(subtotal) - amount)
+                            float(matched.fixed_discount), amount, subtotal_value - amount)
