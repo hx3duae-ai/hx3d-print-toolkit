@@ -106,7 +106,7 @@ class TestCommercialAndStockWaveTwo(unittest.TestCase):
             WasteObservation("Supports", 20, 100),
         ])
         self.assertEqual(report.total_waste_grams, 35)
-        self.assertAlmostEqual(report.total_waste_cost, 2.8)
+        self.assertAlmostEqual(report.total_waste_cost, 3.2)
         self.assertEqual(report.highest_cost_source, "Supports")
         self.assertAlmostEqual(report.sources[0].estimated_cost, 2.8)
 
