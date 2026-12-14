@@ -121,13 +121,24 @@ def plan_filament_replenishment(
             raise ValueError("minimum_order_spools must be a positive integer.")
 
         usable = on_hand - reserved
-        target = math.fsum((required, safety))
+        try:
+            target = math.fsum((required, safety))
+        except OverflowError:
+            raise ValueError("required stock target exceeds the finite numeric range.") from None
+        if not math.isfinite(target):
+            raise ValueError("required stock target exceeds the finite numeric range.")
         shortage = max(0.0, target - usable)
-        count = 0 if shortage <= 0 else max(math.ceil(shortage / spool), minimum)
+        ratio = shortage / spool if shortage > 0 else 0.0
+        if not math.isfinite(ratio) or ratio > 10**9:
+            raise ValueError("required spool count is too large.")
+        count = 0 if shortage <= 0 else max(math.ceil(ratio), minimum)
         if count > 10**9:
             raise ValueError("required spool count is too large.")
         purchase = count * spool
-        projected = math.fsum((on_hand, purchase, -reserved, -required))
+        try:
+            projected = math.fsum((on_hand, purchase, -reserved, -required))
+        except OverflowError:
+            raise ValueError("projected inventory exceeds the finite numeric range.") from None
         surplus = max(0.0, projected - safety)
         if not all(math.isfinite(x) for x in (usable, target, shortage, purchase, projected, surplus)):
             raise ValueError("replenishment plan exceeds the finite numeric range.")
