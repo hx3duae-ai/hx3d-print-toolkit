@@ -313,3 +313,107 @@ def amortize_sample_cost(
         sample_cost_per_unit=per_unit, allocated_sample_cost=allocated_cost,
         unallocated_sample_cost=cost - allocated_cost,
     )
+
+
+def format_print_order_report(
+    report: PrintOrderReport,
+    currency_code: str | None = None,
+    *,
+    language: str | None = None,
+    native_digits: bool | None = None,
+) -> dict[str, object]:
+    """Format an order report with Arabic or English labels and currency values.
+
+    Formatting is presentation-only. It does not change calculated values.
+    A currency code is required either on the report or as an explicit argument.
+    """
+    from .currencies import format_currency_amount
+
+    if not isinstance(report, PrintOrderReport):
+        raise ValueError("report must be a PrintOrderReport.")
+    selected_currency = currency_code or report.currency_code
+    if selected_currency is None:
+        raise ValueError("currency_code is required to format an order report.")
+    lang = normalize_language(language or report.language)
+    labels = {
+        "en": {
+            "title": "3D Printing Order Summary", "quantity": "Items",
+            "gross_revenue": "Gross revenue", "discount_amount": "Discount",
+            "net_revenue": "Net revenue", "production_cost": "Production cost",
+            "reprint_reserve_cost": "Expected reprint reserve", "sample_cost": "Prototype/sample cost",
+            "packaging_cost": "Packaging", "shipping_cost": "Shipping",
+            "labor_overhead": "Labor overhead", "other_costs": "Other costs",
+            "payment_fee": "Payment fee", "total_cost": "Total business cost",
+            "profit": "Estimated profit", "profit_margin_percent": "Profit margin",
+            "tax_amount": "Tax", "customer_total": "Customer total",
+            "product": "Product", "unit_count": "Quantity", "line_cost": "Line cost",
+            "line_revenue": "Net line revenue", "failure_reserve": "Reprint reserve",
+            "samples": "Sample cost", "line_profit": "Line profit before order fees",
+        },
+        "ar": {
+            "title": "ملخص طلب الطباعة ثلاثية الأبعاد", "quantity": "عدد القطع",
+            "gross_revenue": "إجمالي المبيعات قبل الخصم", "discount_amount": "الخصم",
+            "net_revenue": "صافي المبيعات", "production_cost": "تكلفة الإنتاج",
+            "reprint_reserve_cost": "مخصص إعادة الطباعة المتوقع", "sample_cost": "تكلفة النموذج والعينة",
+            "packaging_cost": "التغليف", "shipping_cost": "الشحن",
+            "labor_overhead": "تكلفة العمل الإضافية", "other_costs": "تكاليف أخرى",
+            "payment_fee": "رسوم الدفع", "total_cost": "إجمالي تكلفة النشاط",
+            "profit": "الربح التقديري", "profit_margin_percent": "هامش الربح",
+            "tax_amount": "الضريبة", "customer_total": "الإجمالي على العميل",
+            "product": "المنتج", "unit_count": "الكمية", "line_cost": "تكلفة السطر",
+            "line_revenue": "صافي إيراد المنتج", "failure_reserve": "مخصص إعادة الطباعة",
+            "samples": "تكلفة العينة", "line_profit": "ربح المنتج قبل رسوم الطلب",
+        },
+    }[lang]
+    money_fields = (
+        "gross_revenue", "discount_amount", "net_revenue", "production_cost",
+        "reprint_reserve_cost", "sample_cost", "packaging_cost", "shipping_cost",
+        "labor_overhead", "other_costs", "payment_fee", "total_cost", "profit",
+        "tax_amount", "customer_total",
+    )
+    summary: dict[str, object] = {
+        "title": labels["title"],
+        "currency_code": selected_currency,
+        "language": lang,
+        labels["quantity"]: report.quantity,
+    }
+    for field in money_fields:
+        summary[labels[field]] = format_currency_amount(
+            getattr(report, field), selected_currency,
+            language=lang, native_digits=native_digits,
+        )
+    summary[labels["profit_margin_percent"]] = (
+        f"{report.profit_margin_percent:.2f}%"
+        if lang == "en" else
+        f"{report.profit_margin_percent:.2f}%".translate(
+            str.maketrans("0123456789.-", "٠١٢٣٤٥٦٧٨٩٫−")
+        )
+    )
+    summary["items"] = [
+        {
+            labels["product"]: item.name,
+            labels["unit_count"]: item.quantity,
+            labels["line_cost"]: format_currency_amount(
+                item.total_line_cost, selected_currency,
+                language=lang, native_digits=native_digits,
+            ),
+            labels["line_revenue"]: format_currency_amount(
+                item.net_revenue, selected_currency,
+                language=lang, native_digits=native_digits,
+            ),
+            labels["failure_reserve"]: format_currency_amount(
+                item.reprint_reserve_cost, selected_currency,
+                language=lang, native_digits=native_digits,
+            ),
+            labels["samples"]: format_currency_amount(
+                item.sample_cost, selected_currency,
+                language=lang, native_digits=native_digits,
+            ),
+            labels["line_profit"]: format_currency_amount(
+                item.gross_profit_before_order_fees, selected_currency,
+                language=lang, native_digits=native_digits,
+            ),
+        }
+        for item in report.items
+    ]
+    return summary
