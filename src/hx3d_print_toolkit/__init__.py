@@ -4,6 +4,10 @@ Open-source utilities for 3D printing developers.
 """
 
 from .batch import BatchPlan, plan_production_batch
+from .quotations import CustomerQuote, create_customer_quote
+from .discount_tiers import QuantityDiscountTier, QuantityDiscount, calculate_quantity_discount
+from .actuals import MetricVariance, ProductionVarianceReport, compare_production_actuals
+from .order_materials import OrderMaterialLine, OrderMaterialAnalysis, analyze_order_materials
 from .capacity import ProductionCapacityReport, assess_production_capacity
 from .estimates import EstimateDifference, PrintEstimateComparison, compare_print_estimates
 from .job_validation import PrintJobValidationReport, validate_print_job
@@ -68,6 +72,10 @@ from .threemf import (
 
 __all__ = [
     "CostBreakdown", "BatchPlan", "plan_production_batch",
+    "CustomerQuote", "create_customer_quote",
+    "QuantityDiscountTier", "QuantityDiscount", "calculate_quantity_discount",
+    "MetricVariance", "ProductionVarianceReport", "compare_production_actuals",
+    "OrderMaterialLine", "OrderMaterialAnalysis", "analyze_order_materials",
     "ProductionCapacityReport", "assess_production_capacity",
     "EstimateDifference", "PrintEstimateComparison", "compare_print_estimates",
     "PrintJobValidationReport", "validate_print_job",
