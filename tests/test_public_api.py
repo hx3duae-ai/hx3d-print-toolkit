@@ -19,7 +19,7 @@ class TestPublicAPI(unittest.TestCase):
             "inspect_dimensions",
             "allocate_spool_stock",
             "pack_rectangular_parts",
-            "calculate_cost_sensitivity",
+            "analyze_cost_sensitivity",
             "calculate_economic_order_quantity",
         }
         self.assertTrue(expected.issubset(set(toolkit.__all__)))

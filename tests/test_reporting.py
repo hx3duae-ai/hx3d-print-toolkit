@@ -1,3 +1,5 @@
+import csv
+import io
 import json
 import unittest
 
@@ -44,8 +46,10 @@ class TestReportExport(unittest.TestCase):
             "material": "PLA",
             "inspection": DimensionMeasurement("width", 20, 20.1, .2, .2),
         }])
-        self.assertIn('"name": "width"', result)
-        self.assertIn("PLA", result)
+        row = next(csv.DictReader(io.StringIO(result)))
+        inspection = json.loads(row["inspection"])
+        self.assertEqual(inspection["name"], "width")
+        self.assertEqual(row["material"], "PLA")
 
     def test_exports_json_without_indentation(self):
         self.assertEqual(export_report_json({"a": 1}, indent=None), '{"a": 1}')
