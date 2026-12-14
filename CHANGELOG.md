@@ -6,6 +6,10 @@ All notable project changes are documented here.
 
 ### Added
 
+- Unified print-job validation that combines supplied printer/filament checks, declared financial assumptions, and cost-report arithmetic integrity into one structured report.
+- Production delivery-window assessment with elapsed-time utilization, remaining capacity, and deadline shortfall.
+- Slicer-versus-G-code estimate comparison for filament mass and print time, with caller-configurable tolerance and unavailable metrics left unset.
+
 - Offline catalog of all 178 current ISO 4217 List One codes, with Arabic/English names and search by code or name; historical BGN was excluded after Bulgaria's 2026 euro adoption.
 - Arabic RTL and English LTR report presentation, localized currency formatting, and explicit-rate conversion without automatic or guessed rates.
 
