@@ -22,6 +22,8 @@ HX 3D Print Toolkit is a Python library designed to help makers, developers, and
 - **Slicer Profile Import:** Read-only parsing of JSON and INI-style Bambu Studio, OrcaSlicer, and PrusaSlicer exports.
 - **Printer and Filament Profiles:** Extract common machine dimensions, nozzle/filament diameters, temperatures, and explicitly supplied material density.
 - **Profile Comparison:** Detect changed and missing settings between two exported slicer configurations.
+- **Validation Engine:** Check explicit printer/filament profile conflicts, build-volume limits, temperature ranges, and conservative layer-height heuristics.
+- **Cost Diagnostics:** Detect caller-declared duplicate waste/tax/electricity assumptions and verify cost-report arithmetic before relying on a quote.
 - **G-code Analysis:** Inspect common FDM G-code for movement distances, extrusion, retractions, per-tool usage, layer counts, Z height, and slicer-provided time metadata.
 - **Per-Item Cost:** Split a print job total across the number of identical items produced.
 - **Markup Pricing:** Add a percentage-based markup to the calculated cost.
@@ -480,6 +482,10 @@ print(differences.to_dict())
 ```
 
 The parser accepts generic JSON and INI-style exports and can label inputs as bambu, orca, or prusa. It does not claim complete support for every slicer version, vendor extension, preset inheritance rule, or project archive. Unknown values remain available as raw settings; duplicate and unparsed INI lines are reported. Profile extraction is deliberately conservative: missing density or dimensions remain None, never guessed. Comparison reports raw setting differences, not whether two values are semantically compatible. Import is read-only and never applies settings to a printer.
+## Validation and Conflict Checks
+
+See [the validation guide](docs/validation.md) for profile-based print-setting checks, cost double-counting diagnostics, report integrity validation, severity levels, and Python examples. Checks use supplied data only; missing specifications are never guessed.
+
 ## Project Roadmap
 
 Planned improvements include:
