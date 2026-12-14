@@ -4,6 +4,26 @@ Open-source utilities for 3D printing developers.
 """
 
 from .batch import BatchPlan, plan_production_batch
+from .printer_economics import (
+    PrinterProfitabilityProfile, PrinterProfitabilityJob,
+    PrinterProfitabilityResult, PrinterProfitabilityComparison,
+    compare_printer_profitability,
+)
+from .suppliers import (
+    SupplierBulkTier, MaterialSupplierOffer, SupplierOfferResult,
+    SupplierOfferComparison, compare_material_supplier_offers,
+)
+from .replenishment import (
+    MaterialReplenishmentRequest, MaterialReplenishmentItem,
+    FilamentReplenishmentPlan, plan_filament_replenishment,
+)
+from .material_usage import (
+    MaterialUsageGroup, MaterialUsageSummary, summarize_order_materials_by_material,
+)
+from .printer_utilization import (
+    PrinterUtilizationInput, PrinterUtilizationResult,
+    PrinterFleetUtilization, analyze_printer_utilization,
+)
 from .quotations import CustomerQuote, create_customer_quote
 from .discount_tiers import QuantityDiscountTier, QuantityDiscount, calculate_quantity_discount
 from .actuals import MetricVariance, ProductionVarianceReport, compare_production_actuals
@@ -72,6 +92,15 @@ from .threemf import (
 
 __all__ = [
     "CostBreakdown", "BatchPlan", "plan_production_batch",
+    "PrinterProfitabilityProfile", "PrinterProfitabilityJob", "PrinterProfitabilityResult",
+    "PrinterProfitabilityComparison", "compare_printer_profitability",
+    "SupplierBulkTier", "MaterialSupplierOffer", "SupplierOfferResult",
+    "SupplierOfferComparison", "compare_material_supplier_offers",
+    "MaterialReplenishmentRequest", "MaterialReplenishmentItem",
+    "FilamentReplenishmentPlan", "plan_filament_replenishment",
+    "MaterialUsageGroup", "MaterialUsageSummary", "summarize_order_materials_by_material",
+    "PrinterUtilizationInput", "PrinterUtilizationResult",
+    "PrinterFleetUtilization", "analyze_printer_utilization",
     "CustomerQuote", "create_customer_quote",
     "QuantityDiscountTier", "QuantityDiscount", "calculate_quantity_discount",
     "MetricVariance", "ProductionVarianceReport", "compare_production_actuals",
