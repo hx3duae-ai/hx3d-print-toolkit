@@ -90,7 +90,7 @@ class TestMaterialPlanningWave(unittest.TestCase):
         )
         self.assertTrue(report.all_jobs_covered)
         self.assertEqual(report.total_uncovered_grams, 0)
-        self.assertEqual(len(report.allocations), 3)
+        self.assertEqual(len(report.allocations), 4)
         self.assertEqual(dict(report.remaining_spool_grams)["S2"], 0)
 
     def test_spool_allocation_reports_shortfall(self):
