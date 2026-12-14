@@ -118,3 +118,17 @@ This is a cost-first estimate only. It does not know printer compatibility, job 
 - Reprint reserve is an expected-value model based on a user-supplied failure rate, not a failure prediction.
 - Sample cost can be amortized across expected sales or included as a one-off product-line cost; do not count it in both places.
 - Printer-farm allocation is not a scheduling or compatibility engine.
+
+## Arabic and English order reports
+
+`format_print_order_report` formats an existing order result without changing any calculation:
+
+```python
+from hx3d_print_toolkit import format_print_order_report
+
+arabic_report = format_print_order_report(order, language="ar")
+english_report = format_print_order_report(order, language="en")
+print(arabic_report)
+```
+
+A currency code must be present on the report or supplied to the formatter. The output uses the ISO currency code to avoid ambiguous currency symbols, and Arabic formatting uses right-to-left-friendly Arabic digits and separators.
