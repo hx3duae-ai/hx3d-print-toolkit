@@ -2,6 +2,7 @@
 
 import csv
 from collections.abc import Iterable, Mapping
+from dataclasses import fields, is_dataclass
 import io
 import json
 
@@ -9,6 +10,11 @@ import json
 def _plain_data(value: object) -> object:
     if hasattr(value, "to_dict") and callable(value.to_dict):
         return _plain_data(value.to_dict())
+    if is_dataclass(value) and not isinstance(value, type):
+        return {
+            field.name: _plain_data(getattr(value, field.name))
+            for field in fields(value)
+        }
     if isinstance(value, Mapping):
         return {str(key): _plain_data(item) for key, item in value.items()}
     if isinstance(value, (list, tuple)):
@@ -19,7 +25,7 @@ def _plain_data(value: object) -> object:
 
 
 def export_report_json(report: object, *, indent: int | None = 2) -> str:
-    """Serialize a toolkit report or JSON-compatible value to JSON text."""
+    """Serialize dataclass reports, to_dict objects, and JSON-compatible values to JSON text."""
     if indent is not None and (
         isinstance(indent, bool) or not isinstance(indent, int) or indent < 0
     ):
@@ -43,6 +49,9 @@ def export_rows_csv(
     fieldnames: Iterable[str] | None = None,
 ) -> str:
     """Serialize flat mapping rows to CSV; nested values become JSON cells.
+
+    Dataclass instances, objects with to_dict(), mappings, and sequences nested
+    in a row are encoded as JSON text in that CSV cell.
 
     When fieldnames are omitted, columns are discovered in first-seen order
     across the supplied rows. An empty row collection returns an empty string.
@@ -84,7 +93,11 @@ def export_rows_csv(
         for key, value in row.items():
             normalized[str(key)] = (
                 json.dumps(_plain_data(value), ensure_ascii=False, allow_nan=False)
-                if isinstance(value, (Mapping, list, tuple)) or hasattr(value, "to_dict")
+                if (
+                    isinstance(value, (Mapping, list, tuple))
+                    or hasattr(value, "to_dict")
+                    or (is_dataclass(value) and not isinstance(value, type))
+                )
                 else value
             )
         writer.writerow(normalized)

@@ -525,7 +525,11 @@ csv_text = export_rows_csv([
 ])
 ```
 
-JSON export accepts toolkit reports with `to_dict()` or JSON-compatible values. CSV export accepts iterable mapping rows; nested cells are encoded as JSON text.
+JSON export accepts dataclass reports, toolkit reports with `to_dict()`, and JSON-compatible values. CSV export accepts iterable mapping rows; nested dataclasses, mappings, and sequences are encoded as JSON text in their cells. See [the packaging and report export guide](docs/package-quality-and-exports.md) for serialization rules and wheel build checks.
+
+## Type Checking Support
+
+The installed package includes a `py.typed` marker so compatible type checkers can consume its inline annotations. CI builds and installs the wheel before testing, rather than relying only on an editable source install.
 
 ## Import and Compare Slicer Profiles
 

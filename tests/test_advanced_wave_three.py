@@ -59,6 +59,12 @@ class TestDimensionalQualityWave(unittest.TestCase):
         self.assertAlmostEqual(report.root_sum_square_plus_mm, (.05) ** .5)
         self.assertAlmostEqual(report.lower_limit_mm, 14.7)
 
+    def test_dimension_inspection_rejects_integer_float_overflow(self):
+        with self.assertRaises(ValueError):
+            inspect_dimensions([
+                DimensionMeasurement("width", 10**1000, 10, 1, 1),
+            ])
+
     def test_finite_lot_detection_is_without_replacement(self):
         report = calculate_finite_lot_detection_probability(
             lot_quantity=10, known_defective_quantity=2, sample_quantity=3,
@@ -68,6 +74,12 @@ class TestDimensionalQualityWave(unittest.TestCase):
 
 
 class TestMaterialPlanningWave(unittest.TestCase):
+    def test_spool_sufficiency_rejects_integer_float_overflow(self):
+        with self.assertRaises(ValueError):
+            assess_spool_sufficiency(
+                available_grams=10**1000, required_grams=1,
+            )
+
     def test_spool_sufficiency_includes_purge_and_reserve(self):
         report = assess_spool_sufficiency(
             available_grams=120, required_grams=100, purge_grams=5, reserve_percent=10,
@@ -129,6 +141,13 @@ class TestProductionPlanningWave(unittest.TestCase):
         self.assertEqual(report.placed_count, 3)
         self.assertEqual(report.unplaced_count, 0)
         self.assertEqual(report.placements[2].y_mm, 30)
+
+    def test_plate_packing_rejects_integer_float_overflow(self):
+        with self.assertRaises(ValueError):
+            pack_rectangular_parts(
+                [RectangularPart("A", 10, 10)],
+                bed_width_mm=10**1000, bed_depth_mm=100,
+            )
 
     def test_plate_area_utilization_is_explicitly_area_only(self):
         report = calculate_plate_area_utilization(
@@ -204,6 +223,13 @@ class TestProductionPlanningWave(unittest.TestCase):
 
 
 class TestBusinessDecisionWave(unittest.TestCase):
+    def test_cost_sensitivity_rejects_integer_float_overflow(self):
+        with self.assertRaises(ValueError):
+            analyze_cost_sensitivity(
+                base_selling_price=10**1000, base_cost=1,
+                price_changes_percent=[0], cost_changes_percent=[0],
+            )
+
     def test_cost_sensitivity_finds_best_profit_case(self):
         report = analyze_cost_sensitivity(
             base_selling_price=100, base_cost=60,

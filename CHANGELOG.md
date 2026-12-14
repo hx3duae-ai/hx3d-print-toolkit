@@ -6,6 +6,11 @@ All notable project changes are documented here.
 
 ### Added
 
+- JSON and CSV report serialization now recursively supports dataclass instances, including nested dataclasses and sequences, while retaining custom to_dict() support.
+- A PEP 561 py.typed marker is included in built distributions for inline type information.
+- Continuous integration now builds and installs the wheel, verifies the typing marker, compiles source/tests, and then runs the full test suite.
+- Public API contract tests verify every __all__ entry is importable and that no duplicate public names are declared.
+- Numeric validation in new workflow modules now converts oversized integers into clear ValueError responses rather than leaking float-conversion OverflowError.
 - Dimensional inspection against caller-defined asymmetric tolerances, plus directional shrink compensation estimates.
 - Axis-wise calibration offset summaries from supplied commanded and measured dimensions.
 - Worst-case and root-sum-square tolerance stack-up for assembled parts.

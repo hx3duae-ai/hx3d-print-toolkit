@@ -1,7 +1,10 @@
 import json
 import unittest
 
-from hx3d_print_toolkit import export_report_json, export_rows_csv
+from hx3d_print_toolkit import (
+    DimensionMeasurement, SpoolSufficiencyReport,
+    export_report_json, export_rows_csv,
+)
 
 
 class ExampleReport:
@@ -14,8 +17,42 @@ class TestReportExport(unittest.TestCase):
         result = json.loads(export_report_json(ExampleReport()))
         self.assertEqual(result["name"], "HX 3D")
 
+    def test_exports_plain_dataclass_report(self):
+        report = SpoolSufficiencyReport(
+            available_grams=120,
+            required_grams=100,
+            purge_grams=5,
+            reserve_percent=10,
+            reserve_grams=10.5,
+            total_required_grams=115.5,
+            surplus_grams=4.5,
+            sufficient=True,
+        )
+        result = json.loads(export_report_json(report))
+        self.assertTrue(result["sufficient"])
+        self.assertEqual(result["total_required_grams"], 115.5)
+
+    def test_exports_nested_dataclass_values(self):
+        result = json.loads(export_report_json({
+            "dimensions": (DimensionMeasurement("width", 20, 20.1, .2, .2),),
+        }))
+        self.assertEqual(result["dimensions"][0]["name"], "width")
+        self.assertEqual(result["dimensions"][0]["measured_mm"], 20.1)
+
+    def test_exports_dataclass_as_csv_json_cell(self):
+        result = export_rows_csv([{
+            "material": "PLA",
+            "inspection": DimensionMeasurement("width", 20, 20.1, .2, .2),
+        }])
+        self.assertIn('"name": "width"', result)
+        self.assertIn("PLA", result)
+
     def test_exports_json_without_indentation(self):
         self.assertEqual(export_report_json({"a": 1}, indent=None), '{"a": 1}')
+
+    def test_rejects_non_dataclass_objects_without_serializer(self):
+        with self.assertRaises(ValueError):
+            export_report_json(object())
 
     def test_rejects_non_finite_json(self):
         with self.assertRaises(ValueError):

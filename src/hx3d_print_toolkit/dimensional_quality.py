@@ -9,7 +9,15 @@ from typing import Sequence
 def _number(name: str, value: float, *, minimum: float | None = None) -> float:
     if isinstance(value, bool) or not isinstance(value, (int, float)):
         raise ValueError(f"{name} must be a finite number.")
-    result = float(value)
+    try:
+        result = float(value)
+    except (OverflowError, ValueError):
+        message = (
+            f"{name} must be a finite number."
+            if minimum is None
+            else f"{name} must be finite and at least {minimum}."
+        )
+        raise ValueError(message) from None
     if not math.isfinite(result) or (minimum is not None and result < minimum):
         raise ValueError(f"{name} must be finite and at least {minimum}.")
     return result
