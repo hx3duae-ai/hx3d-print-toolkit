@@ -4,6 +4,26 @@ Open-source utilities for 3D printing developers.
 """
 
 from .batch import BatchPlan, plan_production_batch
+from .returns import ReturnDisposition, ReturnImpactReport, calculate_return_impact
+from .warranty import WarrantyReserveReport, calculate_warranty_reserve
+from .product_profitability import ProductPerformanceInput, ProductPerformance, ProductPortfolioReport, analyze_product_profitability
+from .forecast import DemandForecast, forecast_demand
+from .reorder_policy import ReorderPolicyResult, calculate_reorder_policy
+from .inventory_valuation import InventoryLot, InventoryValuationReport, value_material_inventory
+from .material_variance import MaterialConsumptionInput, MaterialConsumptionVariance, MaterialVarianceReport, compare_material_consumption
+from .waste_analysis import WasteObservation, WasteSourceResult, WasteAnalysisReport, analyze_material_waste
+from .process_energy import EnergyProcessStep, EnergyProcessResult, ProcessEnergyReport, calculate_process_energy
+from .reliability import PrinterReliabilityReport, analyze_printer_reliability
+from .fleet_scheduler import FleetPrinter, FleetJob, FleetAssignment, FleetSchedule, schedule_fleet_jobs
+from .changeover import MaterialChangeoverRule, ChangeoverResult, ChangeoverReport, analyze_material_changeovers
+from .lead_time import LeadTimeStage, LeadTimeReport, estimate_production_lead_time
+from .dimensional_weight import DimensionalWeightReport, calculate_dimensional_weight
+from .shipping_quotes import ShippingServiceOffer, ShippingOfferResult, ShippingQuoteComparison, compare_shipping_offers
+from .overhead import OverheadDriver, OverheadAllocation, OverheadAllocationReport, allocate_overhead
+from .fee_stack import FeeLayer, FeeLayerResult, FeeStackReport, calculate_fee_stack
+from .price_floor import PriceFloorReport, calculate_price_floor
+from .sales_trends import SalesPeriod, SalesTrendReport, analyze_sales_trends
+from .inspection import InspectionPlan, plan_quality_inspection
 from .maintenance import MaintenanceInterval, MaintenanceDueItem, MaintenancePlan, plan_preventive_maintenance
 from .downtime import DowntimeImpact, calculate_downtime_impact
 from .yield_analysis import ProductionYieldReport, analyze_production_yield
@@ -102,6 +122,26 @@ from .threemf import (
 
 __all__ = [
     "CostBreakdown", "BatchPlan", "plan_production_batch",
+    "ReturnDisposition", "ReturnImpactReport", "calculate_return_impact",
+    "WarrantyReserveReport", "calculate_warranty_reserve",
+    "ProductPerformanceInput", "ProductPerformance", "ProductPortfolioReport", "analyze_product_profitability",
+    "DemandForecast", "forecast_demand",
+    "ReorderPolicyResult", "calculate_reorder_policy",
+    "InventoryLot", "InventoryValuationReport", "value_material_inventory",
+    "MaterialConsumptionInput", "MaterialConsumptionVariance", "MaterialVarianceReport", "compare_material_consumption",
+    "WasteObservation", "WasteSourceResult", "WasteAnalysisReport", "analyze_material_waste",
+    "EnergyProcessStep", "EnergyProcessResult", "ProcessEnergyReport", "calculate_process_energy",
+    "PrinterReliabilityReport", "analyze_printer_reliability",
+    "FleetPrinter", "FleetJob", "FleetAssignment", "FleetSchedule", "schedule_fleet_jobs",
+    "MaterialChangeoverRule", "ChangeoverResult", "ChangeoverReport", "analyze_material_changeovers",
+    "LeadTimeStage", "LeadTimeReport", "estimate_production_lead_time",
+    "DimensionalWeightReport", "calculate_dimensional_weight",
+    "ShippingServiceOffer", "ShippingOfferResult", "ShippingQuoteComparison", "compare_shipping_offers",
+    "OverheadDriver", "OverheadAllocation", "OverheadAllocationReport", "allocate_overhead",
+    "FeeLayer", "FeeLayerResult", "FeeStackReport", "calculate_fee_stack",
+    "PriceFloorReport", "calculate_price_floor",
+    "SalesPeriod", "SalesTrendReport", "analyze_sales_trends",
+    "InspectionPlan", "plan_quality_inspection",
     "MaintenanceInterval", "MaintenanceDueItem", "MaintenancePlan", "plan_preventive_maintenance",
     "DowntimeImpact", "calculate_downtime_impact",
     "ProductionYieldReport", "analyze_production_yield",
