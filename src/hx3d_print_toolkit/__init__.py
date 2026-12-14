@@ -5,6 +5,7 @@ Open-source utilities for 3D printing developers.
 
 from .batch import BatchPlan, plan_production_batch
 from .quality import GCodeFinding, GCodeQualityReport, analyze_gcode_quality
+from .validation import (ValidationFinding, ValidationReport, validate_cost_assumptions, validate_cost_breakdown, validate_print_configuration)
 from .material_comparison import (
     MaterialComparison,
     MaterialOption,

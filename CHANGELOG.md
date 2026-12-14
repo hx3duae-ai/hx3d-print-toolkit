@@ -6,6 +6,10 @@ All notable project changes are documented here.
 
 ### Added
 
+- Read-only validation engine for explicit printer/filament profile conflicts, build-volume limits, temperature ranges, and conservative layer-height heuristics.
+- Cost-assumption diagnostics for declared duplicate waste, tax, electricity, and mutually exclusive markup versus target-margin pricing.
+- Cost-report arithmetic integrity checks with structured findings and critical-only blocking.
+
 - Read-only JSON and INI-style slicer configuration parsing, including conservative printer/filament profile extraction and raw setting comparison.
 
 - Conservative G-code quality diagnostics with structured findings and configurable warning thresholds.
