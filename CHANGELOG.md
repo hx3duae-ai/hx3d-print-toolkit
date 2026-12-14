@@ -6,6 +6,11 @@ All notable project changes are documented here.
 
 ### Added
 
+- Customer-safe quotation views built from order reports, with caller-managed reference, validity, status, terms, and notes; internal costs and profit are excluded.
+- Strict quantity discount tiers with highest-qualifying-tier selection and discount validation.
+- Planned-versus-actual production cost and revenue variance reports, including profit impact.
+- Per-product/per-material order aggregation that reuses existing multi-material cost breakdowns.
+
 - Multi-product order costing with expected failed-attempt reserve, one-off sample costs, discounts, packaging, shipping, labor overhead, payment fees, tax, and order-level profit reporting.
 - Prototype/sample cost amortization over expected sales quantities, including partially allocated sample cost.
 - Bounded pricing and production-volume scenario grids with payment-fee estimates, tax presentation, profit/margin ranking, and break-even quantities.
