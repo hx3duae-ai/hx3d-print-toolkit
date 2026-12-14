@@ -6,6 +6,17 @@ All notable project changes are documented here.
 
 ### Added
 
+- Preventive maintenance planning by cumulative print hours with due/overdue status, estimated service cost, and downtime.
+- Downtime impact estimates for production at risk, contribution margin impact, and overtime recovery.
+- Production yield metrics for first-pass success, rework, scrap, unclassified output, and quality loss costs.
+- Defect Pareto analysis by occurrence frequency and estimated loss cost, including cumulative percentages.
+- Post-processing and finishing cost breakdowns for per-unit labor, batch setup time, and consumables.
+- Packaging bill-of-materials and packing-labor costing with component waste allowances.
+- Shift capacity assessment separating printer-hour and operator-hour bottlenecks.
+- Single-printer release/priority/due-time queue dispatch with idle time, waiting, and late-job reporting.
+- Printer total-cost-of-ownership comparison including purchase price, period-end resale value, maintenance, energy, and other fixed costs.
+- Make-or-buy comparison of in-house fixed/variable cost against outsourced landed quote and quality-check cost.
+
 - Per-printer profitability comparison for an identical print job, including machine-hour cost, estimated electricity, payment fees, profit, and profit per print hour.
 - Printer utilization and fleet energy reporting with maintenance downtime, idle hours, over-capacity hours, and electricity estimates.
 - Supplier landed-cost comparison for filament offers, including whole spools, minimum order quantities, bulk discounts, shipping, surplus stock, and effective cost per kg.
