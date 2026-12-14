@@ -6,6 +6,12 @@ All notable project changes are documented here.
 
 ### Added
 
+- Per-printer profitability comparison for an identical print job, including machine-hour cost, estimated electricity, payment fees, profit, and profit per print hour.
+- Printer utilization and fleet energy reporting with maintenance downtime, idle hours, over-capacity hours, and electricity estimates.
+- Supplier landed-cost comparison for filament offers, including whole spools, minimum order quantities, bulk discounts, shipping, surplus stock, and effective cost per kg.
+- Filament replenishment planning from demand, on-hand stock, reservations, safety stock, spool sizes, and supplier minimum order quantities.
+- Material/color spend aggregation across products with per-material grams, waste, product coverage, spend, and effective cost per kg.
+
 - Customer-safe quotation views built from order reports, with caller-managed reference, validity, status, terms, and notes; internal costs and profit are excluded.
 - Strict quantity discount tiers with highest-qualifying-tier selection and discount validation.
 - Planned-versus-actual production cost and revenue variance reports, including profit impact.
