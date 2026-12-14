@@ -6,6 +6,31 @@ HX 3D Print Toolkit is a Python library designed to help makers, developers, and
 
 ## Features
 
+- **Dimensional Inspection:** Check measured part dimensions against asymmetric caller-defined tolerances and identify failed dimensions.
+- **Shrink Compensation:** Estimate directional X/Y/Z model-size compensation from measured material/process shrink percentages.
+- **Calibration Offset Analysis:** Summarize command-versus-measurement offsets by axis without changing printer firmware.
+- **Tolerance Stack-Up:** Calculate worst-case and root-sum-square ranges for assembled dimension chains.
+- **Finite-Lot Sampling:** Calculate exact random-sample defect-detection probability without replacement for a known finite lot.
+- **Spool Reservation and Allocation:** Allocate named spool stock to jobs by exact material name and expose uncovered grams.
+- **Spool Sufficiency Check:** Include job demand, purge mass, and an explicit reserve before a print starts.
+- **Material Substitution Economics:** Compare material price and process-cost differences without claiming materials are technically interchangeable.
+- **Material Carbon Footprint:** Estimate filament and electricity emissions using factors explicitly supplied by the caller.
+- **Rectangular Plate Packing:** Try simple shelf-based XY placement and list unplaced rectangles; this is not a 3D mesh collision check.
+- **Plate Area Utilization:** Estimate occupied XY footprint area as a percentage of usable build-plate area.
+- **Assembly Costing:** Calculate component quantities, assembly labor, setup, and other costs per assembled unit.
+- **Process Bottleneck Analysis:** Compare effective good-unit capacity across sequential print, finishing, QC, and assembly stages.
+- **Production Batch Splitting:** Split order quantities using maximum batch sizes and optional per-batch time limits.
+- **Delivery Buffer Estimation:** Use a selected nearest-rank percentile from historical lead-time samples as a planning buffer.
+- **Supplier Performance Scoring:** Combine on-time delivery, received quantity, and accepted quality using explicit weights.
+- **Production Order Prioritization:** Rank jobs transparently using due-time urgency and caller-assigned customer priority.
+- **Work-in-Progress Age Monitoring:** Flag open jobs against expected cycle-time ratios using caller-defined thresholds.
+- **Cost Sensitivity Grid:** Compare price and cost movement scenarios with variable and fixed selling fees.
+- **Cost of Poor Quality:** Estimate scrap, rework, internal failure labor, returns, and warranty costs separately.
+- **Idle Energy Costing:** Estimate standby electricity cost and emissions separately from active printing energy.
+- **Payment Milestone Planning:** Split an order total into dated deposit and balance percentages that must sum to 100%.
+- **Delivery Service-Level Analysis:** Compare actual versus promised order durations and summarize on-time delivery and delays.
+- **Economic Order Quantity:** Calculate classical EOQ and the associated annual ordering/holding-cost balance.
+
 - **Preventive Maintenance Planning:** Identify service tasks due/overdue from printer print-hour meter readings and estimate immediate service cost/downtime.
 - **Downtime Impact:** Estimate output and contribution at risk and the recovery possible through overtime.
 - **Production Yield Analysis:** Calculate first-pass yield, final yield, rework, scrap, unclassified units, and quality-loss cost.

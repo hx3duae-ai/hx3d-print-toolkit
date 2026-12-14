@@ -6,6 +6,28 @@ All notable project changes are documented here.
 
 ### Added
 
+- Dimensional inspection against caller-defined asymmetric tolerances, plus directional shrink compensation estimates.
+- Axis-wise calibration offset summaries from supplied commanded and measured dimensions.
+- Worst-case and root-sum-square tolerance stack-up for assembled parts.
+- Exact finite-lot random-sampling probability of detecting at least one known defective unit.
+- Spool sufficiency checks including purge and reserve grams, plus exact-material spool allocation across jobs.
+- Material substitution cost comparisons that intentionally avoid declaring technical compatibility.
+- Material and electricity carbon-footprint estimates from explicitly supplied emission factors.
+- Shelf-heuristic rectangular part placement and area-only build-plate utilization estimates, with limitations stated.
+- Assembly bill-of-materials costing including labor, setup, and other costs.
+- Sequential process bottleneck analysis using available hours, parallel resources, uptime, yield, and cycle time.
+- Production batch splitting under maximum quantity and optional available-time constraints.
+- Historical delivery-buffer estimation using a selected nearest-rank percentile.
+- Supplier performance scoring from on-time orders, received quantities, accepted units, and explicit weights.
+- Production order priority ranking using due-time urgency and caller-defined customer priority.
+- Work-in-progress age monitoring against expected cycle-time ratios.
+- Price/cost sensitivity grids with selling fees and profit-margin outputs.
+- Cost-of-poor-quality summaries separating internal and external failure costs.
+- Standby printer energy cost and emissions estimates.
+- Order payment milestone planning with validated 100% allocation.
+- Order service-level reporting for promised versus actual fulfillment duration.
+- Classical economic order quantity calculations with annual ordering and holding-cost estimates.
+
 - Return disposition cost analysis for refunds, shipping, inspection, restocking, rework, scrap, and salvage credits.
 - Warranty reserve estimation using supplied claim frequency, parts/labor/shipping costs, and contingency.
 - Product portfolio profitability ranking by contribution and operating profit.
