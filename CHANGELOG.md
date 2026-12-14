@@ -6,6 +6,9 @@ All notable project changes are documented here.
 
 ### Added
 
+- Advanced 3MF geometry inspection for core mesh resources, nested component transforms, build instances, world-space bounds, unit normalization, topology diagnostics, and mesh statistics.
+- Added build-volume fit checks, geometry report comparisons, and aggregate mesh-quality summaries for 3MF files.
+- Added 24 focused 3MF geometry tests covering transforms, units, nested components, topology findings, invalid references, and build-volume checks.
 - JSON and CSV report serialization now recursively supports dataclass instances, including nested dataclasses and sequences, while retaining custom to_dict() support.
 - A PEP 561 py.typed marker is included in built distributions for inline type information.
 - Continuous integration now builds and installs the wheel, verifies the typing marker, compiles source/tests, and then runs the full test suite.

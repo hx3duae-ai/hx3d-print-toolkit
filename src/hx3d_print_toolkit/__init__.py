@@ -151,6 +151,13 @@ from .threemf import (
     analyze_3mf,
     analyze_3mf_file,
 )
+from .threemf_geometry import (
+    ThreeMFObjectGeometry, ThreeMFBuildInstance, ThreeMFGeometryReport,
+    analyze_3mf_geometry, analyze_3mf_geometry_file,
+    ThreeMFBuildVolumeFit, check_3mf_build_volume,
+    ThreeMFGeometryComparison, compare_3mf_geometry,
+    ThreeMFMeshQualitySummary, summarize_3mf_mesh_quality,
+)
 
 __all__ = [
     "DimensionMeasurement",
@@ -295,7 +302,13 @@ __all__ = [
     "calculate_multi_material_print_cost_from_gcode",
     "calculate_print_cost_from_gcode", "GCodeToolUsage", "analyze_gcode",
     "analyze_gcode_file", "ThreeMFAnalysis", "ThreeMFObjectSummary",
-    "analyze_3mf", "analyze_3mf_file", "calculate_filament_spool_usage",
+    "analyze_3mf", "analyze_3mf_file",
+    "ThreeMFObjectGeometry", "ThreeMFBuildInstance", "ThreeMFGeometryReport",
+    "analyze_3mf_geometry", "analyze_3mf_geometry_file",
+    "ThreeMFBuildVolumeFit", "check_3mf_build_volume",
+    "ThreeMFGeometryComparison", "compare_3mf_geometry",
+    "ThreeMFMeshQualitySummary", "summarize_3mf_mesh_quality",
+    "calculate_filament_spool_usage",
     "calculate_multi_material_cost", "calculate_machine_hourly_cost",
     "calculate_print_cost",
 ]
