@@ -150,7 +150,10 @@ def compare_material_supplier_offers(
         free_shipping = offer.free_shipping_minimum_spools
         if free_shipping is not None:
             _positive_integer(f"offers[{index}].free_shipping_minimum_spools", free_shipping)
-        quantity_needed = math.ceil(required / spool_weight)
+        coverage_ratio = required / spool_weight
+        if not math.isfinite(coverage_ratio) or coverage_ratio > 10**9:
+            raise ValueError("required spool count is too large.")
+        quantity_needed = math.ceil(coverage_ratio)
         spools = max(quantity_needed, minimum)
         if spools > 10**9:
             raise ValueError("required spool count is too large.")
@@ -185,10 +188,13 @@ def compare_material_supplier_offers(
         allocated = total * required / purchased
         if not all(math.isfinite(v) for v in (landed_per_kg, allocated)):
             raise ValueError("landed cost result exceeds the finite numeric range.")
+        coverage_percent = purchased / required * 100
+        if not math.isfinite(coverage_percent):
+            raise ValueError("purchase coverage percentage exceeds the finite numeric range.")
         prepared.append(SupplierOfferResult(
             supplier, material, currency, spools, purchased, required,
             purchased - required, merchandise, discount, actual_shipping, total,
-            landed_per_kg, allocated, purchased / required * 100,
+            landed_per_kg, allocated, coverage_percent,
         ))
 
     prepared.sort(key=lambda item: (
