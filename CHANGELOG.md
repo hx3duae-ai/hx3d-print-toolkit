@@ -6,6 +6,27 @@ All notable project changes are documented here.
 
 ### Added
 
+- Return disposition cost analysis for refunds, shipping, inspection, restocking, rework, scrap, and salvage credits.
+- Warranty reserve estimation using supplied claim frequency, parts/labor/shipping costs, and contingency.
+- Product portfolio profitability ranking by contribution and operating profit.
+- Weighted-moving-average demand forecasts with optional explicit trend adjustment.
+- Lead-time reorder policy with reservations, safety stock, whole-spool ordering, and minimum order quantity.
+- Material inventory valuation with weighted-average costing and FIFO issue estimates.
+- Planned-versus-actual material usage variance by material and price.
+- Material waste-source aggregation and cost-based Pareto ranking.
+- Auxiliary production-process energy and electricity costing.
+- Printer reliability metrics for MTBF, MTTR, availability, repair costs, and failure rates.
+- Multi-printer greedy dispatch by compatibility tags, priority, release time, and due date.
+- Material/color changeover cost estimation for purge waste and operator time.
+- Sequential production lead-time estimation including queue and non-working delays.
+- Dimensional and billable shipping weight calculation using explicit carrier divisor and rounding.
+- Shipping provider quote comparison from caller-entered cost and delivery inputs.
+- Activity-based allocation of shared overhead across products.
+- Stacked payment gateway and marketplace fee calculation.
+- Minimum selling-price solver after fixed fees, percentage fees, target margin, and tax presentation.
+- Sales-period trend reporting for revenue, costs, profit, margins, and growth.
+- Quality-inspection sample size, labor cost, and illustrative defect-detection probability planning.
+
 - Preventive maintenance planning by cumulative print hours with due/overdue status, estimated service cost, and downtime.
 - Downtime impact estimates for production at risk, contribution margin impact, and overtime recovery.
 - Production yield metrics for first-pass success, rework, scrap, unclassified output, and quality loss costs.
