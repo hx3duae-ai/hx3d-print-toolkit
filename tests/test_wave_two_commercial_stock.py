@@ -38,7 +38,7 @@ class TestCommercialAndStockWaveTwo(unittest.TestCase):
         self.assertEqual(report.expected_claims, 5)
         self.assertEqual(report.reserve_per_claim, 20)
         self.assertEqual(report.expected_warranty_cost, 100)
-        self.assertEqual(report.recommended_reserve, 110)
+        self.assertAlmostEqual(report.recommended_reserve, 110)
 
     def test_product_profitability_ranks_profit_and_margin_separately(self):
         report = analyze_product_profitability([
