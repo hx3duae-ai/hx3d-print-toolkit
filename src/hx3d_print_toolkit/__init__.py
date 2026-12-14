@@ -4,6 +4,16 @@ Open-source utilities for 3D printing developers.
 """
 
 from .batch import BatchPlan, plan_production_batch
+from .maintenance import MaintenanceInterval, MaintenanceDueItem, MaintenancePlan, plan_preventive_maintenance
+from .downtime import DowntimeImpact, calculate_downtime_impact
+from .yield_analysis import ProductionYieldReport, analyze_production_yield
+from .defect_analysis import DefectObservation, DefectParetoItem, DefectParetoReport, analyze_defect_pareto
+from .finishing import FinishingStep, FinishingStepResult, FinishingCostReport, calculate_finishing_cost
+from .packaging import PackagingComponent, PackagingCostLine, PackagingCostReport, calculate_packaging_cost
+from .shift_capacity import ShiftCapacityReport, assess_shift_capacity
+from .queue import PrintQueueJob, ScheduledPrintJob, PrintQueueSchedule, schedule_print_queue
+from .printer_tco import PrinterOwnershipProfile, PrinterOwnershipResult, PrinterOwnershipComparison, compare_printer_ownership_costs
+from .make_or_buy import MakeBuyComparison, compare_make_or_buy
 from .printer_economics import (
     PrinterProfitabilityProfile, PrinterProfitabilityJob,
     PrinterProfitabilityResult, PrinterProfitabilityComparison,
@@ -92,6 +102,16 @@ from .threemf import (
 
 __all__ = [
     "CostBreakdown", "BatchPlan", "plan_production_batch",
+    "MaintenanceInterval", "MaintenanceDueItem", "MaintenancePlan", "plan_preventive_maintenance",
+    "DowntimeImpact", "calculate_downtime_impact",
+    "ProductionYieldReport", "analyze_production_yield",
+    "DefectObservation", "DefectParetoItem", "DefectParetoReport", "analyze_defect_pareto",
+    "FinishingStep", "FinishingStepResult", "FinishingCostReport", "calculate_finishing_cost",
+    "PackagingComponent", "PackagingCostLine", "PackagingCostReport", "calculate_packaging_cost",
+    "ShiftCapacityReport", "assess_shift_capacity",
+    "PrintQueueJob", "ScheduledPrintJob", "PrintQueueSchedule", "schedule_print_queue",
+    "PrinterOwnershipProfile", "PrinterOwnershipResult", "PrinterOwnershipComparison", "compare_printer_ownership_costs",
+    "MakeBuyComparison", "compare_make_or_buy",
     "PrinterProfitabilityProfile", "PrinterProfitabilityJob", "PrinterProfitabilityResult",
     "PrinterProfitabilityComparison", "compare_printer_profitability",
     "SupplierBulkTier", "MaterialSupplierOffer", "SupplierOfferResult",
