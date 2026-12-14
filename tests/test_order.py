@@ -56,5 +56,18 @@ class TestPrintOrder(unittest.TestCase):
             amortize_sample_cost(sample_cost=10, expected_sales_units=5, allocated_sales_units=6)
 
 
+    def test_formats_order_report_in_arabic(self):
+        from hx3d_print_toolkit import format_print_order_report
+        report = calculate_print_order(
+            [PrintOrderItem("Stand", 2, 5, 12)],
+            currency_code="AED", language="ar",
+        )
+        formatted = format_print_order_report(report)
+        self.assertEqual(formatted["title"], "ملخص طلب الطباعة ثلاثية الأبعاد")
+        self.assertIn("الربح التقديري", formatted)
+        self.assertIn("المنتج", formatted["items"][0])
+        self.assertIn("AED", formatted["الإجمالي على العميل"])
+
+
 if __name__ == "__main__":
     unittest.main()
