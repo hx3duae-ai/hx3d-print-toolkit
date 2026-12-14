@@ -7,6 +7,10 @@ HX 3D Print Toolkit is a Python library designed to help makers, developers, and
 ## Features
 
 - **Print Cost Calculator:** Calculate material, electricity, labor, machine usage, and additional costs.
+- **Multi-Product Order Costing:** Calculate orders with multiple product lines, expected failed-print reserve, prototype/sample costs, discounts, packaging, shipping, labor overhead, payment fees, tax, and net profit.
+- **Sample Cost Amortization:** Spread one-off prototype costs over expected sales and track the portion allocated to actual units.
+- **Pricing and Volume Scenarios:** Compare up to 500 price/quantity combinations with payment fees, tax estimates, profit, margin, and break-even quantities.
+- **Printer-Farm Cost Allocation:** Allocate required printer-hours across multiple printer profiles by lowest estimated operating cost, including machine usage and electricity, while exposing capacity shortfalls.
 - **Machine Hourly Cost Helper:** Estimate printer depreciation and maintenance cost per print hour from the printer purchase price and expected useful print hours.
 - **Filament Spool Tracking:** Estimate used filament, remaining grams, and proportional remaining material value.
 - **Multi-Material Costing:** Calculate each material/color line independently, including optional waste allowances.
