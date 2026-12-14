@@ -6,7 +6,7 @@ All notable project changes are documented here.
 
 ### Added
 
-- Offline ISO 4217 currency catalog with Arabic/English names and search by code or name.
+- Offline catalog of all 178 current ISO 4217 List One codes, with Arabic/English names and search by code or name; historical BGN was excluded after Bulgaria's 2026 euro adoption.
 - Arabic RTL and English LTR report presentation, localized currency formatting, and explicit-rate conversion without automatic or guessed rates.
 
 - Read-only validation engine for explicit printer/filament profile conflicts, build-volume limits, temperature ranges, and conservative layer-height heuristics.

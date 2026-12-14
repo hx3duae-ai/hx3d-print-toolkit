@@ -11,11 +11,19 @@ from hx3d_print_toolkit import (
 class TestCurrenciesAndLocalization(unittest.TestCase):
     def test_currency_catalog_has_unique_iso_codes(self):
         codes=[x.code for x in CURRENCIES]
-        self.assertGreaterEqual(len(codes), 150)
+        self.assertEqual(len(codes), 178)
         self.assertEqual(len(codes), len(set(codes)))
         self.assertIn("AED", codes)
         self.assertIn("USD", codes)
         self.assertIn("EUR", codes)
+        self.assertTrue({"XCG","VED","XAU","XDR","XAD"}.issubset(codes))
+
+    def test_withdrawn_currency_not_in_current_catalog(self):
+        with self.assertRaises(ValueError): get_currency("BGN")
+
+    def test_non_payment_iso_codes_have_no_format_precision(self):
+        self.assertEqual(get_currency("XAU").category, "metal")
+        with self.assertRaises(ValueError): format_currency_amount(1, "XAU")
 
     def test_lookup_is_case_insensitive(self):
         self.assertEqual(get_currency("aed").code, "AED")

@@ -19,7 +19,8 @@ class Currency:
     code: str
     name_en: str
     name_ar: str
-    minor_units: int
+    minor_units: int | None
+    category: str = "currency"
 
     def display_name(self, language: str = "en") -> str:
         lang = normalize_language(language)
@@ -37,9 +38,9 @@ AUD|Australian dollar|دولار أسترالي|2
 AWG|Aruban florin|فلورن أروبي|2
 AZN|Azerbaijani manat|مانات أذربيجاني|2
 BAM|Bosnia and Herzegovina convertible mark|مارك بوسني قابل للتحويل|2
+BOV|Bolivian Mvdol|مودول بوليفي|2|funds
 BBD|Barbadian dollar|دولار بربادوسي|2
 BDT|Bangladeshi taka|تاكا بنغلاديشي|2
-BGN|Bulgarian lev|ليف بلغاري|2
 BHD|Bahraini dinar|دينار بحريني|3
 BIF|Burundian franc|فرنك بوروندي|0
 BMD|Bermudian dollar|دولار برمودي|2
@@ -53,10 +54,14 @@ BYN|Belarusian ruble|روبل بيلاروسي|2
 BZD|Belize dollar|دولار بليزي|2
 CAD|Canadian dollar|دولار كندي|2
 CDF|Congolese franc|فرنك كونغولي|2
+CHE|WIR euro|يورو وير|2|funds
 CHF|Swiss franc|فرنك سويسري|2
+CHW|WIR franc|فرنك وير|2|funds
+CLF|Chilean Unidad de Fomento|وحدة التنمية التشيلية|4|funds
 CLP|Chilean peso|بيزو تشيلي|0
 CNY|Chinese yuan|يوان صيني|2
 COP|Colombian peso|بيزو كولومبي|2
+COU|Colombian real value unit|وحدة القيمة الحقيقية الكولومبية|2|funds
 CRC|Costa Rican colon|كولون كوستاريكي|2
 CUP|Cuban peso|بيزو كوبي|2
 CVE|Cape Verdean escudo|إسكودو الرأس الأخضر|2
@@ -119,6 +124,7 @@ MUR|Mauritian rupee|روبية موريشية|2
 MVR|Maldivian rufiyaa|روفية مالديفية|2
 MWK|Malawian kwacha|كواشا ملاوية|2
 MXN|Mexican peso|بيزو مكسيكي|2
+MXV|Mexican Investment Unit|وحدة الاستثمار المكسيكية|2|funds
 MYR|Malaysian ringgit|رينغيت ماليزي|2
 MZN|Mozambican metical|متكال موزمبيقي|2
 NAD|Namibian dollar|دولار ناميبي|2
@@ -167,26 +173,44 @@ TZS|Tanzanian shilling|شلن تنزاني|2
 UAH|Ukrainian hryvnia|هريفنيا أوكرانية|2
 UGX|Ugandan shilling|شلن أوغندي|0
 USD|US dollar|دولار أمريكي|2
+USN|US dollar next day funds|دولار أمريكي لأموال اليوم التالي|2|funds
+UYI|Uruguay indexed unit|وحدة أوروغواي المفهرسة|0|funds
 UYU|Uruguayan peso|بيزو أوروغواي|2
+UYW|Uruguay prepaid unit|وحدة أوروغواي المسبقة|4|funds
 UZS|Uzbekistani sum|سوم أوزبكستاني|2
 VED|Digital bolivar|بوليفار رقمي|2
 VES|Venezuelan bolivar|بوليفار فنزويلي|2
 VND|Vietnamese dong|دونغ فيتنامي|0
 VUV|Vanuatu vatu|فاتو فانواتي|0
 WST|Samoan tala|تالا ساموي|2
+XAD|Arab Accounting Dinar|دينار الحساب العربي|2|funds
 XAF|Central African CFA franc|فرنك وسط أفريقيا|0
+XAG|Silver (troy ounce)|فضة (أونصة تروي)|-|metal
+XAU|Gold (troy ounce)|ذهب (أونصة تروي)|-|metal
+XBA|European Composite Unit|وحدة أوروبية مركبة|-|special
+XBB|European Monetary Unit|وحدة نقدية أوروبية|-|special
+XBC|European Unit of Account 9|وحدة الحساب الأوروبية 9|-|special
+XBD|European Unit of Account 17|وحدة الحساب الأوروبية 17|-|special
 XCD|East Caribbean dollar|دولار شرق الكاريبي|2
+XDR|Special Drawing Rights|حقوق السحب الخاصة|-|special
 XOF|West African CFA franc|فرنك غرب أفريقيا|0
+XPD|Palladium (troy ounce)|بلاديوم (أونصة تروي)|-|metal
 XPF|CFP franc|فرنك سي إف بي|0
+XPT|Platinum (troy ounce)|بلاتين (أونصة تروي)|-|metal
+XSU|SUCRE|سوكري|-|special
+XTS|Reserved for testing|رمز مخصص للاختبار|-|special
+XUA|African Development Bank Unit of Account|وحدة حساب بنك التنمية الأفريقي|-|special
+XXX|No currency|بدون عملة|-|special
 YER|Yemeni rial|ريال يمني|2
 ZAR|South African rand|راند جنوب أفريقي|2
 ZMW|Zambian kwacha|كواشا زامبية|2
 ZWG|Zimbabwe Gold|زيغ زيمبابوي|2
 """
 CURRENCIES: tuple[Currency, ...] = tuple(
-    Currency(code, name_en, name_ar, int(minor))
+    Currency(code, name_en, name_ar, None if minor == "-" else int(minor),
+             category[0] if category else "currency")
     for line in _CURRENCY_ROWS.strip().splitlines()
-    for code, name_en, name_ar, minor in (line.split("|"),)
+    for code, name_en, name_ar, minor, *category in (line.split("|"),)
 )
 _CURRENCY_BY_CODE = {item.code: item for item in CURRENCIES}
 
@@ -282,6 +306,8 @@ def format_currency_amount(amount: Any, currency_code: str, *,
         raise ValueError("native_digits must be True, False, or None.")
     use_native = lang == "ar" if native_digits is None else native_digits
     value = _decimal_amount(amount)
+    if currency.minor_units is None:
+        raise ValueError(f"{currency.code} has no minor-unit precision for monetary formatting.")
     quantum = Decimal(1).scaleb(-currency.minor_units)
     rounded = value.quantize(quantum, rounding=ROUND_HALF_UP)
     fixed = f"{rounded:,.{currency.minor_units}f}"

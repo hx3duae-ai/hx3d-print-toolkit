@@ -1,6 +1,6 @@
 # Currencies and Arabic/English localization
 
-The toolkit includes an offline catalog of currently assigned ISO 4217 currency codes with English and Arabic names and ISO minor-unit precision. Currency search accepts either language regardless of the selected interface language, and matches ISO codes such as `AED`, `USD`, and `EUR`.
+The toolkit includes an offline catalog of all 178 current ISO 4217 List One codes (currency, funds, metals and special codes), with English and Arabic names. It follows the list published 17 September 2026 and excludes withdrawn historical codes. Codes without an ISO minor-unit precision (such as precious-metal and reserved codes) remain searchable but cannot be formatted as ordinary payment amounts. Bulgaria's BGN was withdrawn in favour of EUR from 1 January 2026; Curaçao and Sint Maarten's ANG was replaced by XCG in 2025. See the [ISO 4217 overview](https://www.iso.org/iso-4217-currency-codes.html) and [current code table](https://en.wikipedia.org/wiki/ISO_4217#Active_codes_(list_one)). Currency search accepts either language regardless of the selected interface language, and matches ISO codes such as `AED`, `USD`, and `EUR`.
 
 ```python
 from hx3d_print_toolkit import search_currencies, format_currency_amount

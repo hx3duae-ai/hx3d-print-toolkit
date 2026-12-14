@@ -22,7 +22,7 @@ HX 3D Print Toolkit is a Python library designed to help makers, developers, and
 - **Slicer Profile Import:** Read-only parsing of JSON and INI-style Bambu Studio, OrcaSlicer, and PrusaSlicer exports.
 - **Printer and Filament Profiles:** Extract common machine dimensions, nozzle/filament diameters, temperatures, and explicitly supplied material density.
 - **Profile Comparison:** Detect changed and missing settings between two exported slicer configurations.
-- **Global Currencies and Localization:** Search an embedded ISO 4217 currency catalog by Arabic or English names and code; format reports in Arabic (RTL) or English (LTR), with explicit-rate conversion support.
+- **Global Currencies and Localization:** Search all 178 current ISO 4217 codes (currencies, funds, metals and special codes) by Arabic or English names and code; format reports in Arabic (RTL) or English (LTR), with explicit-rate conversion support.
 - **Validation Engine:** Check explicit printer/filament profile conflicts, build-volume limits, temperature ranges, and conservative layer-height heuristics.
 - **Cost Diagnostics:** Detect caller-declared duplicate waste/tax/electricity assumptions and verify cost-report arithmetic before relying on a quote.
 - **G-code Analysis:** Inspect common FDM G-code for movement distances, extrusion, retractions, per-tool usage, layer counts, Z height, and slicer-provided time metadata.
