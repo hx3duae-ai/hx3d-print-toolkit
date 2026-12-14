@@ -16,6 +16,26 @@ HX 3D Print Toolkit is a Python library designed to help makers, developers, and
 - **Single-Printer Queue Scheduling:** Dispatch released jobs by priority and due time with waiting and deadline metrics.
 - **Printer Total Cost of Ownership:** Compare purchase, resale value, maintenance, electricity, and fixed costs per productive hour.
 - **Make-or-Buy Analysis:** Compare internal setup/variable costs against outsourced unit pricing, shipping, and inspection.
+- **Returns Impact Calculator:** Estimate refunds, reverse shipping, inspection, restocking, rework, scrap, and salvage credits.
+- **Warranty Reserve:** Estimate expected warranty claims and reserve costs from supplied historical claim rates.
+- **Product Profitability Portfolio:** Rank products by operating profit and contribution margin using supplied sales/cost data.
+- **Demand Forecasting:** Weighted moving-average demand forecasts with an explicit trend factor.
+- **Lead-Time Reorder Policy:** Calculate reorder points and suggested spool purchases from usage, supplier lead time, reservations, and safety stock.
+- **Inventory Valuation:** Report weighted-average stock value and FIFO issue/remaining value across material lots.
+- **Material Consumption Variance:** Compare planned and actual filament grams and cost by material.
+- **Waste Source Analysis:** Rank support, purge, and failure waste by grams and estimated cost.
+- **Auxiliary Process Energy:** Estimate dryer, curing, and other process-stage kWh and electricity cost.
+- **Printer Reliability Metrics:** Calculate MTBF, MTTR, availability, repair cost per operating hour, and failure rates.
+- **Multi-Printer Job Dispatch:** Greedy assignment to compatible printer capabilities with release times and deadline reporting.
+- **Material Changeover Costing:** Estimate transition time, purge filament, and operator costs by material sequence.
+- **Production Lead-Time Estimate:** Combine sequential work stages, queue waits, and non-working delays.
+- **Dimensional Shipping Weight:** Calculate volumetric/billable weight using caller-supplied carrier divisors and rounding.
+- **Shipping Quote Comparison:** Compare entered carrier offers by total cost and delivery estimate.
+- **Activity-Based Overhead Allocation:** Allocate shared costs proportionally by explicit product drivers.
+- **Fee Stack Calculator:** Combine payment-gateway and marketplace percentage/fixed transaction fees.
+- **Minimum Price Floor:** Solve a pre-tax selling price that preserves target margin after variable fee layers.
+- **Sales Trend Analysis:** Summarize period revenue, costs, profit, margin, and first-to-last growth.
+- **Quality Inspection Planning:** Estimate sampling effort/cost and an illustrative defect-detection probability.
 - **Print Cost Calculator:** Calculate material, electricity, labor, machine usage, and additional costs.
 - **Printer Profitability Comparison:** Compare the profit of the same print job across printers using their machine-hour and electricity costs.
 - **Printer Utilization and Energy:** Report fleet utilization, maintenance downtime, idle/over-capacity hours, kWh, and electricity cost.
