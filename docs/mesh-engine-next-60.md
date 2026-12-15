@@ -17,7 +17,7 @@ tests, documentation, and CI evidence exist.
 9. Keep unresolved geometry warnings visible and require manual review when findings remain.
 14. Record package-part manifests before and after repair.
 15. Validate internal package relationship targets and reject unsafe relationship paths before and after writing.
-16. Revalidate the selected model relationship target and content-type declaration after writing.
+16. Revalidate the selected model-part relationship target and content-type declaration after writing.
 17. Verify every output ZIP entry with CRC testing.
 18. Enforce per-part, total uncompressed-size, and compression-ratio limits.
 19. Provide a preview API that returns proposed changes without returning or writing a package.
@@ -30,7 +30,9 @@ tests, documentation, and CI evidence exist.
 10. Add fixture coverage for base-material groups and per-triangle material IDs.
 11. Add fixture coverage for texture-coordinate groups and texture references.
 12. Preserve 3MF production extension data with namespace-aware round-trip tests.
-13. Detect XML extension constructs that cannot be safely round-tripped and refuse mutation.21. Add a deterministic repair policy profile with explicit tolerances.
+13. Detect XML extension constructs that cannot be safely round-tripped and refuse mutation.
+
+21. Add a deterministic repair policy profile with explicit tolerances.
 22. Add an opt-in vertex weld that remaps every supported per-vertex property index.
 23. Reject vertex welding when property groups cannot be mapped losslessly.
 24. Add per-object triangle winding correction while permuting corner properties in lockstep.
