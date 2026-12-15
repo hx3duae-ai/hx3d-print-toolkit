@@ -475,6 +475,8 @@ def repair_stl_file(source: str | Path, destination: str | Path, options: Repair
     try:
         if src.resolve()==dst.resolve():
             raise ValueError("Source and destination must be different files.")
+        if src.stat().st_size>256*1024*1024:
+            raise ValueError("STL input exceeds the safe package-size limit.")
         raw=src.read_bytes()
         encoded,report=repair_stl(raw,options)
         dst.parent.mkdir(parents=True,exist_ok=True)
