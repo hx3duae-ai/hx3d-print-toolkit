@@ -89,3 +89,5 @@ closed-manifold-orientable preconditions hold. Duplicate shell grouping uses
 quantized coordinates, while nested-shell detection uses ray parity and reports
 ambiguous boundary contacts separately. These are floating-point diagnostics,
 not exact CAD predicates.
+
+Shell topology results are reported per connected face component, not inferred from visual appearance.
