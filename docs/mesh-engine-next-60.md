@@ -48,6 +48,9 @@ tests, documentation, and CI evidence exist.
 53. Search deterministic arbitrary Euler orientations against the supplied build volume.
 54. Rank orientation candidates by fit, support-area estimate, height, and footprint.
 55. Place multiple mesh footprints with non-overlapping AABBs and report unplaced instances.
+56. Add face-centre inward ray samples for a wall-thickness field on eligible closed shells.
+57. Report sample coverage and a clearly labelled confidence proxy.
+58. Compare estimated thickness with an explicit user-supplied minimum-wall threshold.
 37. Detect duplicate coincident shells using coordinate-based face signatures.
 38. Detect containment between eligible closed shells with ray-parity tests.
 39. Report per-shell signed volume and orientation independently.
@@ -76,9 +79,6 @@ tests, documentation, and CI evidence exist.
 
 ### Printability, orientation, and QA
 
-56. Add a spatial wall-thickness field rather than a single sampled summary.
-57. Add confidence and coverage metrics to wall-thickness estimates.
-58. Add material/profile-specific minimum-wall checks from user-supplied profiles.
 59. Add a slicer adapter contract with explicit executable/version detection and timeouts.
 60. Run slicer integration tests against generated fixtures and inspect layer/toolpath output.
 61. Export a reproducible QA bundle containing repaired 3MF, GLB preview, JSON report, repair log, and checksums.
