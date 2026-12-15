@@ -496,7 +496,8 @@ def triangulate_planar_boundary_loop(
     if any(isinstance(index, bool) or not isinstance(index, int)
            or index < 0 or index >= len(points) for index in indices):
         raise ValueError("Boundary loop index is outside the vertex array.")
-    diagonal = _norm(_vec_sub(_bounds(points)[1], _bounds(points)[0])) if points else 0.0
+    loop_points = [points[index] for index in indices]
+    diagonal = _norm(_vec_sub(_bounds(loop_points)[1], _bounds(loop_points)[0])) if loop_points else 0.0
     tolerance = max(diagonal * 1e-6, 1e-12) if planarity_tolerance is None else float(planarity_tolerance)
     if not math.isfinite(tolerance) or tolerance < 0:
         raise ValueError("planarity_tolerance must be finite and non-negative.")
