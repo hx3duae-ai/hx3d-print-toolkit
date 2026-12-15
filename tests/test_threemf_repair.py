@@ -2,12 +2,13 @@ from io import BytesIO
 from pathlib import Path
 import tempfile
 import unittest
+import json
 from unittest.mock import patch
 import zipfile
 import xml.etree.ElementTree as ET
 
 from hx3d_print_toolkit import (
-    ThreeMFRepairOptions, repair_3mf, repair_3mf_file, preview_3mf_repair, get_3mf_repair_profile,
+    ThreeMFRepairOptions, repair_3mf, repair_3mf_file, preview_3mf_repair, get_3mf_repair_profile, build_3mf_qa_bundle,
 )
 
 CORE = "http://schemas.microsoft.com/3dmanufacturing/core/2015/02"
@@ -386,6 +387,23 @@ class TestThreeMFRepair(unittest.TestCase):
         self.assertEqual(len(report.output_sha256), 64)
         self.assertTrue(report.requires_manual_review)
         self.assertTrue(report.warnings)
+
+    def test_builds_reproducible_qa_bundle_with_checksums(self):
+        source = make_package(object_with_faces(
+            '<triangle v1="0" v2="0" v3="1"/>'))
+        bundle = build_3mf_qa_bundle(source)
+        with zipfile.ZipFile(BytesIO(bundle)) as archive:
+            names = set(archive.namelist())
+            self.assertEqual(names, {
+                "original.3mf", "repaired.3mf", "repair-report.json",
+                "package-manifest.json", "checksums.sha256",
+            })
+            self.assertEqual(archive.read("original.3mf"), source)
+            report = json.loads(archive.read("repair-report.json"))
+            self.assertTrue(report["changed"])
+            checksums = archive.read("checksums.sha256").decode("ascii")
+            self.assertIn(report["source_sha256"], checksums)
+            self.assertIn(report["output_sha256"], checksums)
 
     def test_file_repair_writes_separate_destination(self):
         with tempfile.TemporaryDirectory() as directory:
