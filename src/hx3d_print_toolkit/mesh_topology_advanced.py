@@ -135,18 +135,20 @@ def _triangles_intersect(left: tuple[Point3, Point3, Point3],
     right_normal = _cross(right_edges[0], _vec_sub(right[2], right[0]))
     axes = [left_normal, right_normal]
     axes.extend(_cross(a, b) for a in left_edges for b in right_edges)
+    left_normal_length = _norm(left_normal)
+    right_normal_length = _norm(right_normal)
     normals_parallel = _norm(_cross(left_normal, right_normal)) <= (
-        tolerance * max(_norm(left_normal), _norm(right_normal), 1.0)
+        1e-9 * left_normal_length * right_normal_length
     )
-    coplanar = normals_parallel and abs(_dot(left_normal, _vec_sub(right[0], left[0]))) <= (
-        tolerance * max(_norm(left_normal), 1.0)
-    )
+    coplanar = normals_parallel and abs(
+        _dot(left_normal, _vec_sub(right[0], left[0]))
+    ) <= tolerance * left_normal_length
     if coplanar:
         axes.extend(_cross(left_normal, edge) for edge in left_edges)
         axes.extend(_cross(right_normal, edge) for edge in right_edges)
     for axis in axes:
         axis_length = _norm(axis)
-        if axis_length <= tolerance:
+        if axis_length <= 1e-30:
             continue
         left_projection = [_dot(point, axis) for point in left]
         right_projection = [_dot(point, axis) for point in right]
