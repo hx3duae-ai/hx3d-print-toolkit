@@ -1,0 +1,63 @@
+# Conservative 3MF repair
+
+The first 3MF repair stage operates on a copy of a 3MF package and returns a
+new package plus an audit report. It never edits the source byte sequence.
+The file helper refuses to use the same resolved source and destination path
+and writes through a temporary file followed by an atomic replace.
+
+## In-memory API
+
+```python
+from pathlib import Path
+from hx3d_print_toolkit import ThreeMFRepairOptions, repair_3mf_file
+
+report = repair_3mf_file(
+    Path("part.3mf"),
+    Path("output/part.repaired.3mf"),
+    ThreeMFRepairOptions(
+        remove_degenerate_triangles=True,
+        remove_duplicate_triangles=True,
+        minimum_triangle_area_mm2=1e-12,
+    ),
+)
+
+print(report.changes)
+print(report.before.warnings)
+print(report.after.warnings)
+print(report.requires_manual_review)
+print(report.source_sha256, report.output_sha256)
+```
+
+For byte-oriented workflows, use `repair_3mf(data, options)`; it returns
+`(repaired_bytes, report)`.
+
+## What is repaired
+
+- Triangles with repeated vertex indices.
+- Triangles whose computed area in normalized millimetres is at or below the
+  configured threshold.
+- Exact duplicate triangles, including reversed winding, only when their
+  material/property assignment at each corresponding vertex is identical.
+
+## What is deliberately preserved
+
+- All vertex coordinates and vertex indices.
+- Per-triangle `pid`, `p1`, `p2`, and `p3` property assignments.
+- Component object references and transforms.
+- Build items and their transforms.
+- Core model metadata.
+- Package entries other than the selected model XML, copied byte-for-byte.
+- Extension-bearing triangle elements and unknown child elements in the
+  triangle container; such triangles are retained and flagged instead of
+  being removed speculatively.
+
+## Not yet implemented
+
+This stage does not weld vertices, remap per-vertex property indices, reorient
+faces, fill arbitrary holes, remesh, smooth, decimate, or validate every
+vendor-specific 3MF extension. Those operations require additional metadata
+and topology proofs. See [the next 70-task backlog](mesh-engine-next-60.md).
+
+A repaired package is reopened and passed through the existing 3MF geometry
+analyzer. Remaining warnings set `requires_manual_review`. A clean geometry
+report does not guarantee slicer acceptance or a successful physical print.
