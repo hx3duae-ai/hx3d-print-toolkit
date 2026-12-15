@@ -792,3 +792,128 @@ def surface_area_centroid(mesh: TriangleMesh) -> Vector | None:
         for axis in range(3): weighted[axis]+=center[axis]*area
     if total==0: return None
     return tuple(value/total for value in weighted)  # type: ignore[return-value]
+
+
+@dataclass(frozen=True)
+class MeshComparison:
+    reference_vertex_count: int
+    candidate_vertex_count: int
+    reference_face_count: int
+    candidate_face_count: int
+    dimension_delta: Vector | None
+    surface_area_delta: float
+    signed_volume_delta: float
+    volume_delta: float
+    bounds_match: bool | None
+    topology_warning_delta: tuple[str, ...]
+
+
+@dataclass(frozen=True)
+class MeshEdgeSummary:
+    unique_edge_count: int
+    boundary_edge_count: int
+    manifold_edge_count: int
+    non_manifold_edge_count: int
+    minimum_length: float | None
+    maximum_length: float | None
+    mean_length: float | None
+
+
+def compare_meshes(reference: TriangleMesh, candidate: TriangleMesh) -> MeshComparison:
+    """Compare aggregate geometry and topology warnings without assuming vertex correspondence."""
+    left=analyze_mesh(reference); right=analyze_mesh(candidate)
+    delta=None
+    if reference.bounds is not None and candidate.bounds is not None:
+        delta=tuple(candidate.dimensions[i]-reference.dimensions[i] for i in range(3))
+    return MeshComparison(
+        left.vertex_count,right.vertex_count,left.face_count,right.face_count,delta,
+        right.surface_area-left.surface_area,right.signed_volume-left.signed_volume,
+        right.volume-left.volume,
+        None if left.bounds is None or right.bounds is None else left.bounds==right.bounds,
+        tuple(sorted(set(right.warnings)-set(left.warnings))))
+
+
+def mesh_edge_summary(mesh: TriangleMesh) -> MeshEdgeSummary:
+    """Summarize unique indexed edges and their lengths/incidence."""
+    uses=defaultdict(int); lengths={}
+    for face in mesh.faces:
+        for u,v in ((face[0],face[1]),(face[1],face[2]),(face[2],face[0])):
+            key=(min(u,v),max(u,v)); uses[key]+=1
+            if key not in lengths:
+                lengths[key]=_length(_vsub(mesh.vertices[u],mesh.vertices[v]))
+    values=list(lengths.values())
+    return MeshEdgeSummary(
+        len(values),sum(count==1 for count in uses.values()),
+        sum(count==2 for count in uses.values()),sum(count>2 for count in uses.values()),
+        min(values) if values else None,max(values) if values else None,
+        math.fsum(values)/len(values) if values else None)
+
+
+def vertex_valences(mesh: TriangleMesh) -> tuple[int, ...]:
+    """Return unique neighboring-vertex counts for every vertex."""
+    neighbors=[set() for _ in mesh.vertices]
+    for a,b,c in mesh.faces:
+        neighbors[a].update((b,c)); neighbors[b].update((a,c)); neighbors[c].update((a,b))
+    return tuple(len(items) for items in neighbors)
+
+
+def translate_mesh(mesh: TriangleMesh, offset: Vector) -> TriangleMesh:
+    if len(offset)!=3 or not all(math.isfinite(v) for v in offset):
+        raise ValueError("offset must contain three finite values.")
+    return TriangleMesh(tuple(tuple(p[i]+offset[i] for i in range(3)) for p in mesh.vertices),mesh.faces)  # type: ignore[arg-type]
+
+
+def scale_mesh(mesh: TriangleMesh, factors: Vector) -> TriangleMesh:
+    if len(factors)!=3 or not all(math.isfinite(v) and v>0 for v in factors):
+        raise ValueError("scale factors must be three finite positive values.")
+    return TriangleMesh(tuple(tuple(p[i]*factors[i] for i in range(3)) for p in mesh.vertices),mesh.faces)  # type: ignore[arg-type]
+
+
+def rotate_mesh(mesh: TriangleMesh, angles_degrees: Vector) -> TriangleMesh:
+    """Rotate around the origin using X, then Y, then Z Euler rotations."""
+    if len(angles_degrees)!=3 or not all(math.isfinite(v) for v in angles_degrees):
+        raise ValueError("rotation angles must be three finite values.")
+    ax,ay,az=(math.radians(v) for v in angles_degrees)
+    cx,sx=math.cos(ax),math.sin(ax); cy,sy=math.cos(ay),math.sin(ay); cz,sz=math.cos(az),math.sin(az)
+    result=[]
+    for x,y,z in mesh.vertices:
+        y,z= y*cx-z*sx, y*sx+z*cx
+        x,z= x*cy+z*sy, -x*sy+z*cy
+        x,y= x*cz-y*sz, x*sz+y*cz
+        result.append((x,y,z))
+    return TriangleMesh(tuple(result),mesh.faces)
+
+
+def center_mesh_at_origin(mesh: TriangleMesh) -> TriangleMesh:
+    """Translate the bounding-box center to the origin."""
+    bounds=mesh.bounds
+    if bounds is None: return mesh
+    center=tuple((bounds[0][i]+bounds[1][i])/2 for i in range(3))
+    return translate_mesh(mesh,tuple(-v for v in center))  # type: ignore[arg-type]
+
+
+def place_mesh_on_build_plate(mesh: TriangleMesh, *, plate_z: float=0.0) -> TriangleMesh:
+    """Translate the mesh so its lowest Z bound rests on the requested plate plane."""
+    if not math.isfinite(plate_z): raise ValueError("plate_z must be finite.")
+    bounds=mesh.bounds
+    if bounds is None: return mesh
+    return translate_mesh(mesh,(0.0,0.0,plate_z-bounds[0][2]))
+
+
+def flip_mesh_normals(mesh: TriangleMesh) -> TriangleMesh:
+    """Reverse every triangle winding while preserving all vertex coordinates."""
+    return TriangleMesh(mesh.vertices,tuple((a,c,b) for a,b,c in mesh.faces))
+
+
+def mesh_volume_centroid(mesh: TriangleMesh) -> Vector | None:
+    """Calculate the signed tetrahedral volume centroid for a closed oriented mesh."""
+    analysis=analyze_mesh(mesh)
+    if not analysis.watertight or abs(analysis.signed_volume)<=1e-15:
+        return None
+    weighted=[0.0,0.0,0.0]
+    for face in mesh.faces:
+        a,b,c=(mesh.vertices[i] for i in face)
+        tetra=_dot(a,_cross(b,c))/6.0
+        center=tuple((a[i]+b[i]+c[i])/4.0 for i in range(3))
+        for axis in range(3): weighted[axis]+=center[axis]*tetra
+    return tuple(value/analysis.signed_volume for value in weighted)  # type: ignore[return-value]
