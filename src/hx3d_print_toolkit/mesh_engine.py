@@ -421,13 +421,15 @@ def find_axis_aligned_build_orientation(dimensions_mm: Vector, bed_mm: Vector, *
         raise ValueError("margin_mm must be finite and non-negative.")
     usable=tuple(v-2*margin_mm for v in bed_mm)
     if any(v<=0 for v in usable): raise ValueError("Margin leaves no usable build volume.")
-    permutations=((0,1,2),(0,2,1),(1,0,2),(1,2,0),(2,0,1),(2,1,0))
+    rotations={
+        (0,1,2):(0,0,0), (0,2,1):(90,0,0), (1,0,2):(0,0,90),
+        (1,2,0):(0,90,90), (2,0,1):(0,90,0), (2,1,0):(90,0,90),
+    }
     candidates=[]
-    for perm in permutations:
+    for perm, rotation in rotations.items():
         dims=tuple(dimensions_mm[i] for i in perm)
-        for flips in ((0,0,0),(0,0,90),(0,90,0),(90,0,0)):
-            clearance=tuple(usable[i]-dims[i] for i in range(3))
-            candidates.append(BuildOrientation(flips,dims,all(v>=0 for v in clearance),clearance))
+        clearance=tuple(usable[i]-dims[i] for i in range(3))
+        candidates.append(BuildOrientation(rotation,dims,all(v>=0 for v in clearance),clearance))
     return tuple(sorted(candidates,key=lambda x:(not x.fits,-min(x.clearance_mm),sum(max(0,-v) for v in x.clearance_mm))))
 
 
@@ -457,20 +459,24 @@ def estimate_wall_thickness(mesh: TriangleMesh, *, sample_limit: int=500, max_di
         n=_normal(a,b,c)
         if n==(0.0,0.0,0.0): continue
         origin=tuple((a[i]+b[i]+c[i])/3 for i in range(3))
-        nearest=None
-        for fj,(u,v,w) in enumerate(mesh.faces):
-            if fj==fi: continue
-            p,q,r=(mesh.vertices[i] for i in (u,v,w))
-            e1=_vsub(q,p); e2=_vsub(r,p)
-            h=_cross(n,e2); det=_dot(e1,h)
-            if abs(det)<1e-12: continue
-            inv=1.0/det; s=_vsub(origin,p); uu=inv*_dot(s,h)
-            if uu<0 or uu>1: continue
-            qv=_cross(s,e1); vv=inv*_dot(n,qv)
-            if vv<0 or uu+vv>1: continue
-            distance=inv*_dot(e2,qv)
-            if 1e-6<distance<=max_distance_mm and (nearest is None or distance<nearest): nearest=distance
-        if nearest is not None: samples.append(nearest)
+        hits=[]
+        for sign in (-1.0, 1.0):
+            direction=(n[0]*sign,n[1]*sign,n[2]*sign)
+            nearest=None
+            for fj,(u,v,w) in enumerate(mesh.faces):
+                if fj==fi: continue
+                p,q,r=(mesh.vertices[i] for i in (u,v,w))
+                e1=_vsub(q,p); e2=_vsub(r,p)
+                h=_cross(direction,e2); det=_dot(e1,h)
+                if abs(det)<1e-12: continue
+                inv=1.0/det; s=_vsub(origin,p); uu=inv*_dot(s,h)
+                if uu<0 or uu>1: continue
+                qv=_cross(s,e1); vv=inv*_dot(direction,qv)
+                if vv<0 or uu+vv>1: continue
+                distance=inv*_dot(e2,qv)
+                if 1e-6<distance<=max_distance_mm and (nearest is None or distance<nearest): nearest=distance
+            if nearest is not None: hits.append(nearest)
+        if hits: samples.append(min(hits))
     if not samples:
         return WallThicknessEstimate(None,None,None,0,"sampled_ray_cast",("no_opposing_surface_hits",))
     return WallThicknessEstimate(min(samples),math.fsum(samples)/len(samples),max(samples),len(samples),
