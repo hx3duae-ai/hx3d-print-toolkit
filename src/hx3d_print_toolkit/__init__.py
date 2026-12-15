@@ -334,7 +334,9 @@ __all__ = [
     "find_self_intersections", "analyze_vertex_links",
     "BoundaryGraphComponent", "BoundaryLoopMetrics", "BoundaryTopologyReport",
     "HoleFillReport", "extract_boundary_graph", "analyze_boundary_loops",
-    "triangulate_planar_boundary_loop",
+    "triangulate_planar_boundary_loop", "ShellMetrics", "ShellAnalysisReport",
+    "DuplicateShellReport", "NestedShellReport", "analyze_shells",
+    "find_duplicate_coincident_shells", "find_nested_shells",
 ]
 
 from .mesh_engine import (
@@ -373,4 +375,10 @@ from .mesh_topology_advanced import (
     BoundaryGraphComponent, BoundaryLoopMetrics, BoundaryTopologyReport,
     HoleFillReport, extract_boundary_graph, analyze_boundary_loops,
     triangulate_planar_boundary_loop,
+)
+
+
+from .mesh_topology_advanced import (
+    ShellMetrics, ShellAnalysisReport, DuplicateShellReport, NestedShellReport,
+    analyze_shells, find_duplicate_coincident_shells, find_nested_shells,
 )
