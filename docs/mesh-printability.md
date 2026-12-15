@@ -32,3 +32,5 @@ print(report.placements, report.unplaced_indices, report.footprint_utilization)
 The packer uses conservative non-overlapping axis-aligned rectangles and
 considers 90-degree footprint rotation. It does not perform polygon nesting or
 3D collision detection between non-axis-aligned meshes.
+
+Orientation search and shelf packing are planning heuristics; the final model must still be validated in a slicer.
