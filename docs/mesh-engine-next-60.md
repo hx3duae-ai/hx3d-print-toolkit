@@ -28,6 +28,8 @@ tests, documentation, and CI evidence exist.
 20. Support per-object include and exclude filters with conflict validation.
 24. Correct face winding per mesh component while swapping per-corner property indices in lockstep.
 25. Prove manifold adjacency and orientability before changing face winding; skip unsafe components.
+22. Add opt-in welding for core XYZ-only vertices and remap every triangle reference.
+23. Reject welding when vertex extensions or property-bearing vertices cannot be preserved losslessly.
 28. Verify supported repair operations are idempotent on a second run.
 
 ## Remaining engineering tasks
@@ -36,8 +38,6 @@ tests, documentation, and CI evidence exist.
 
 
 21. Add a deterministic repair policy profile with explicit tolerances.
-22. Add an opt-in vertex weld that remaps every supported per-vertex property index.
-23. Reject vertex welding when property groups cannot be mapped losslessly.
 26. Preserve object IDs, names, types, part numbers, and build-item order.
 27. Add atomic 3MF file repair tests for interrupted writes and existing destinations.
 
