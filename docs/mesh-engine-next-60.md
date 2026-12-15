@@ -32,6 +32,14 @@ tests, documentation, and CI evidence exist.
 22. Add opt-in welding for core XYZ-only vertices and remap every triangle reference.
 23. Reject welding when vertex extensions or property-bearing vertices cannot be preserved losslessly.
 28. Verify supported repair operations are idempotent on a second run.
+29. Build a BVH broad phase for triangle-pair candidates.
+30. Add triangle separating-axis narrow-phase intersection tests.
+31. Detect coplanar triangle overlap using in-plane separating axes.
+32. Exclude adjacent faces by shared vertex index unless explicitly requested.
+33. Return reproducible intersecting face-index pairs and degenerate-face skips.
+34. Derive default geometric tolerance from mesh scale.
+35. Analyze per-vertex link graphs for manifoldness.
+36. Detect disconnected bow-tie vertex links.
 
 ## Remaining engineering tasks
 
@@ -43,14 +51,6 @@ tests, documentation, and CI evidence exist.
 
 ### Mesh topology and intersection
 
-29. Add a BVH broad phase for triangle-pair candidates.
-30. Add robust triangle-triangle intersection tests for non-coplanar pairs.
-31. Add coplanar triangle overlap tests.
-32. Exclude adjacent faces and shared-edge contacts from self-intersection findings.
-33. Return intersecting face-index pairs with reproducible witnesses.
-34. Add scale-aware geometric tolerances.
-35. Add non-manifold vertex link analysis.
-36. Distinguish bow-tie vertices from valid boundary vertices.
 37. Diagnose duplicate coincident shells.
 38. Diagnose nested shells using containment tests.
 39. Report shell orientation and signed volume independently.
