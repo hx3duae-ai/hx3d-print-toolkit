@@ -31,12 +31,16 @@ from .threemf_geometry import ThreeMFGeometryReport, analyze_3mf_geometry
 class ThreeMFRepairOptions:
     remove_degenerate_triangles: bool = True
     remove_duplicate_triangles: bool = True
+    orient_triangle_winding: bool = False
     minimum_triangle_area_mm2: float = 1e-15
     include_object_ids: tuple[str, ...] | None = None
     exclude_object_ids: tuple[str, ...] = ()
 
     def __post_init__(self) -> None:
-        if not isinstance(self.remove_degenerate_triangles, bool) or not isinstance(self.remove_duplicate_triangles, bool):
+        if not all(isinstance(value, bool) for value in (
+            self.remove_degenerate_triangles, self.remove_duplicate_triangles,
+            self.orient_triangle_winding,
+        )):
             raise ValueError("repair toggles must be boolean.")
         for label, values in (("include_object_ids", self.include_object_ids),
                               ("exclude_object_ids", self.exclude_object_ids)):
@@ -238,6 +242,94 @@ def _duplicate_key(triangle):
     return pid, tuple(sorted(properties)), extras
 
 
+def _orient_triangles_preserving_properties(vertices, triangles):
+    """Orient manifold face components consistently without losing corner properties."""
+    edge_uses = {}
+    faces = []
+    for index, triangle in enumerate(triangles):
+        if len(triangle) or any(
+            key not in {"v1", "v2", "v3", "pid", "p1", "p2", "p3"}
+            for key in triangle.attrib
+        ):
+            return 0, "orientation_skipped_extension_triangle"
+        property_keys = {key for key in ("p1", "p2", "p3") if key in triangle.attrib}
+        if property_keys and property_keys != {"p1", "p2", "p3"}:
+            return 0, "orientation_skipped_incomplete_corner_properties"
+        face = tuple(int(triangle.attrib[f"v{i}"]) for i in (1, 2, 3))
+        faces.append(face)
+        for a, b in ((face[0], face[1]), (face[1], face[2]), (face[2], face[0])):
+            key = (min(a, b), max(a, b))
+            edge_uses.setdefault(key, []).append((index, 1 if a < b else -1))
+    if any(len(uses) > 2 for uses in edge_uses.values()):
+        return 0, "orientation_skipped_non_manifold_edges"
+    links = [[] for _ in faces]
+    for uses in edge_uses.values():
+        if len(uses) == 2:
+            (left, left_direction), (right, right_direction) = uses
+            must_flip = left_direction == right_direction
+            links[left].append((right, must_flip))
+            links[right].append((left, must_flip))
+    flips = {}
+    components = []
+    for start in range(len(faces)):
+        if start in flips:
+            continue
+        flips[start] = False
+        component = []
+        queue = [start]
+        while queue:
+            current = queue.pop()
+            component.append(current)
+            for neighbor, must_flip in links[current]:
+                expected = flips[current] ^ must_flip
+                if neighbor in flips:
+                    if flips[neighbor] != expected:
+                        return 0, "orientation_skipped_non_orientable_component"
+                else:
+                    flips[neighbor] = expected
+                    queue.append(neighbor)
+        components.append(component)
+    for component in components:
+        component_edges = {
+            (min(a, b), max(a, b))
+            for face_index in component
+            for a, b in ((faces[face_index][0], faces[face_index][1]),
+                         (faces[face_index][1], faces[face_index][2]),
+                         (faces[face_index][2], faces[face_index][0]))
+        }
+        if component_edges and all(len(edge_uses[edge]) == 2 for edge in component_edges):
+            signed_volume = 0.0
+            for face_index in component:
+                a, b, c = faces[face_index]
+                if flips[face_index]:
+                    b, c = c, b
+                p, q, r = (vertices[item] for item in (a, b, c))
+                signed_volume += (
+                    p[0] * (q[1]*r[2]-q[2]*r[1])
+                    + p[1] * (q[2]*r[0]-q[0]*r[2])
+                    + p[2] * (q[0]*r[1]-q[1]*r[0])
+                ) / 6.0
+            if signed_volume < 0:
+                for face_index in component:
+                    flips[face_index] = not flips[face_index]
+    flipped_count = 0
+    for index, should_flip in flips.items():
+        if not should_flip:
+            continue
+        triangle = triangles[index]
+        triangle.set("v2", triangle.get("v3"))
+        triangle.set("v3", faces[index][1] if False else triangle.get("v2"))
+        # Reassign from the original indexed face to avoid depending on mutation order.
+        triangle.set("v2", str(faces[index][2]))
+        triangle.set("v3", str(faces[index][1]))
+        if "p2" in triangle.attrib:
+            old_p2, old_p3 = triangle.get("p2"), triangle.get("p3")
+            triangle.set("p2", old_p3)
+            triangle.set("p3", old_p2)
+        flipped_count += 1
+    return flipped_count, None
+
+
 def _repair_model(root, scale, options):
     changes = []
     warnings = []
@@ -290,6 +382,22 @@ def _repair_model(root, scale, options):
             if key is not None:
                 seen[key] = True
             kept.append(triangle)
+        flipped_count = 0
+        if options.orient_triangle_winding:
+            source_vertices = [
+                tuple(float(vertex.get(axis, "")) for axis in ("x", "y", "z"))
+                for vertex in vertices
+            ]
+            flipped_count, orientation_warning = _orient_triangles_preserving_properties(
+                source_vertices, kept
+            )
+            if orientation_warning:
+                warnings.append(f"object:{object_id}:{orientation_warning}")
+            if flipped_count:
+                changes.append(ThreeMFRepairChange(
+                    object_id, "orient_triangle_winding", flipped_count,
+                    "Corrected face winding across manifold components and oriented closed shells outward.",
+                ))
         if degenerate_count:
             changes.append(ThreeMFRepairChange(
                 object_id, "remove_degenerate_triangles", degenerate_count,
