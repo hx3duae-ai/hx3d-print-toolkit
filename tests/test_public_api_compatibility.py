@@ -13,7 +13,7 @@ class TestPublicAPICompatibility(unittest.TestCase):
         for name in (
             "calculate_print_cost", "analyze_stl", "analyze_3mf",
             "analyze_3mf_geometry", "repair_3mf", "repair_3mf_file",
-            "calculate_order_cost", "compare_materials",
+            "calculate_print_cost_from_gcode", "compare_material_costs",
         ):
             with self.subTest(symbol=name):
                 self.assertTrue(hasattr(toolkit, name))
