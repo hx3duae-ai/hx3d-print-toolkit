@@ -599,3 +599,176 @@ def export_glb(mesh: TriangleMesh) -> bytes:
     while len(encoded)%4: encoded+=b" "
     total=12+8+len(encoded)+8+len(binary)
     return struct.pack("<4sII",b"glTF",2,total)+struct.pack("<I4s",len(encoded),b"JSON")+encoded+struct.pack("<I4s",len(binary),b"BIN\\0")+binary
+
+
+@dataclass(frozen=True)
+class TriangleQualityReport:
+    face_count: int
+    minimum_aspect_ratio: float | None
+    mean_aspect_ratio: float | None
+    maximum_aspect_ratio: float | None
+    minimum_angle_degrees: float | None
+    mean_minimum_angle_degrees: float | None
+    maximum_angle_degrees: float | None
+    skinny_face_count: int
+    degenerate_face_count: int
+    warnings: tuple[str, ...]
+
+
+@dataclass(frozen=True)
+class MeshComponentReport:
+    face_indices: tuple[int, ...]
+    vertex_count: int
+    face_count: int
+    surface_area: float
+    signed_volume: float
+    bounds: tuple[Vector, Vector] | None
+    boundary_edge_count: int
+    non_manifold_edge_count: int
+    watertight: bool
+
+
+def face_normals(mesh: TriangleMesh) -> tuple[Vector, ...]:
+    """Return one unit normal per face; degenerate faces receive a zero vector."""
+    return tuple(_normal(*(mesh.vertices[i] for i in face)) for face in mesh.faces)
+
+
+def vertex_normals(mesh: TriangleMesh) -> tuple[Vector, ...]:
+    """Return area-weighted averaged vertex normals."""
+    accum=[[0.0,0.0,0.0] for _ in mesh.vertices]
+    for face in mesh.faces:
+        a,b,c=(mesh.vertices[i] for i in face)
+        raw=_cross(_vsub(b,a),_vsub(c,a))
+        for index in face:
+            for axis in range(3):
+                accum[index][axis]+=raw[axis]
+    result=[]
+    for value in accum:
+        size=math.sqrt(sum(v*v for v in value))
+        result.append((0.0,0.0,0.0) if size==0 else tuple(v/size for v in value))
+    return tuple(result)  # type: ignore[return-value]
+
+
+def analyze_triangle_quality(mesh: TriangleMesh, *, skinny_aspect_ratio: float=10.0) -> TriangleQualityReport:
+    """Measure triangle edge-ratio and smallest-angle quality indicators."""
+    if not math.isfinite(skinny_aspect_ratio) or skinny_aspect_ratio<=1:
+        raise ValueError("skinny_aspect_ratio must be finite and greater than one.")
+    ratios=[]; minima=[]; degenerate=0
+    for face in mesh.faces:
+        a,b,c=(mesh.vertices[i] for i in face)
+        lengths=(_length(_vsub(a,b)),_length(_vsub(b,c)),_length(_vsub(c,a)))
+        area=_area(a,b,c)
+        if area<=1e-15 or min(lengths)<=0:
+            degenerate+=1
+            continue
+        ratios.append(max(lengths)/min(lengths))
+        angles=[]
+        for opposite,side1,side2 in ((lengths[1],lengths[0],lengths[2]),
+                                     (lengths[2],lengths[0],lengths[1]),
+                                     (lengths[0],lengths[1],lengths[2])):
+            cosine=(side1*side1+side2*side2-opposite*opposite)/(2*side1*side2)
+            angles.append(math.degrees(math.acos(max(-1.0,min(1.0,cosine)))))
+        minima.append(min(angles))
+    skinny=sum(value>skinny_aspect_ratio for value in ratios)
+    warnings=[]
+    if degenerate: warnings.append("degenerate_faces")
+    if skinny: warnings.append("high_edge_ratio_faces")
+    if minima and min(minima)<10: warnings.append("very_small_triangle_angles")
+    return TriangleQualityReport(
+        len(mesh.faces),min(ratios) if ratios else None,
+        math.fsum(ratios)/len(ratios) if ratios else None,
+        max(ratios) if ratios else None,min(minima) if minima else None,
+        math.fsum(minima)/len(minima) if minima else None,
+        max(minima) if minima else None,skinny,degenerate,tuple(warnings))
+
+
+def connected_face_components(mesh: TriangleMesh) -> tuple[tuple[int, ...], ...]:
+    """Return face-index components connected through shared indexed edges."""
+    edge_faces: dict[tuple[int,int],list[int]]=defaultdict(list)
+    for fi,face in enumerate(mesh.faces):
+        for u,v in ((face[0],face[1]),(face[1],face[2]),(face[2],face[0])):
+            edge_faces[(min(u,v),max(u,v))].append(fi)
+    adjacency=[set() for _ in mesh.faces]
+    for attached in edge_faces.values():
+        for fi in attached:
+            adjacency[fi].update(other for other in attached if other!=fi)
+    seen=set(); result=[]
+    for start in range(len(mesh.faces)):
+        if start in seen: continue
+        seen.add(start); queue=[start]; component=[]
+        while queue:
+            current=queue.pop(); component.append(current)
+            for other in adjacency[current]:
+                if other not in seen:
+                    seen.add(other); queue.append(other)
+        result.append(tuple(sorted(component)))
+    return tuple(result)
+
+
+def analyze_mesh_components(mesh: TriangleMesh) -> tuple[MeshComponentReport, ...]:
+    """Analyze each edge-connected shell independently without deleting any shell."""
+    reports=[]
+    for component in connected_face_components(mesh):
+        faces=[mesh.faces[i] for i in component]
+        used=sorted({v for face in faces for v in face})
+        remap={old:new for new,old in enumerate(used)}
+        submesh=TriangleMesh(tuple(mesh.vertices[i] for i in used),
+                             tuple(tuple(remap[i] for i in face) for face in faces))  # type: ignore[arg-type]
+        edges=defaultdict(int)
+        for face in submesh.faces:
+            for u,v in ((face[0],face[1]),(face[1],face[2]),(face[2],face[0])):
+                edges[(min(u,v),max(u,v))]+=1
+        boundary=sum(count==1 for count in edges.values())
+        nonmanifold=sum(count>2 for count in edges.values())
+        reports.append(MeshComponentReport(
+            component,len(used),len(faces),
+            math.fsum(_area(*(submesh.vertices[i] for i in face)) for face in submesh.faces),
+            _volume(list(submesh.vertices),list(submesh.faces)),submesh.bounds,
+            boundary,nonmanifold,bool(faces) and boundary==0 and nonmanifold==0))
+    return tuple(reports)
+
+
+def extract_boundary_loops(mesh: TriangleMesh) -> tuple[tuple[int, ...], ...]:
+    """Extract unbranched closed boundary loops; branched/open chains are omitted."""
+    uses=defaultdict(list)
+    for face in mesh.faces:
+        for u,v in ((face[0],face[1]),(face[1],face[2]),(face[2],face[0])):
+            uses[(min(u,v),max(u,v))].append((u,v))
+    boundary=[items[0] for items in uses.values() if len(items)==1]
+    outgoing=defaultdict(list); incoming=defaultdict(int)
+    for u,v in boundary:
+        outgoing[u].append(v); incoming[v]+=1
+    if any(len(v)!=1 for v in outgoing.values()) or any(incoming[v]!=1 for v in outgoing):
+        return ()
+    remaining=set(boundary); loops=[]
+    while remaining:
+        start=next(iter(remaining))[0]; current=start; loop=[start]; used=[]; valid=True
+        for _ in range(len(boundary)+1):
+            options=outgoing.get(current,())
+            if len(options)!=1: valid=False; break
+            nxt=options[0]; edge=(current,nxt)
+            if edge not in remaining: 
+                if nxt==start: break
+                valid=False; break
+            used.append(edge); current=nxt
+            if current==start: break
+            loop.append(current)
+        if valid and current==start and len(loop)>=3:
+            loops.append(tuple(loop)); remaining.difference_update(used)
+        else:
+            remaining.discard(next(iter(remaining)))
+    return tuple(loops)
+
+
+def surface_area_centroid(mesh: TriangleMesh) -> Vector | None:
+    """Return the area-weighted centroid of all non-degenerate triangles."""
+    total=0.0; weighted=[0.0,0.0,0.0]
+    for face in mesh.faces:
+        a,b,c=(mesh.vertices[i] for i in face)
+        area=_area(a,b,c)
+        if area==0: continue
+        center=((a[0]+b[0]+c[0])/3,(a[1]+b[1]+c[1])/3,(a[2]+b[2]+c[2])/3)
+        total+=area
+        for axis in range(3): weighted[axis]+=center[axis]*area
+    if total==0: return None
+    return tuple(value/total for value in weighted)  # type: ignore[return-value]
