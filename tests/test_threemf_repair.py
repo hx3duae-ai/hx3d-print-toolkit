@@ -82,6 +82,17 @@ class TestThreeMFRepair(unittest.TestCase):
         self.assertEqual(len(model_triangles(repaired)), 1)
         self.assertIn("extension_triangle_not_modified", report.warnings[0])
 
+    def test_preserves_unknown_children_in_triangle_container(self):
+        faces = ('<triangle v1="0" v2="0" v3="1"/>'
+                 '<vendor:note xmlns:vendor="urn:vendor">keep</vendor:note>')
+        repaired, report = repair_3mf(make_package(object_with_faces(faces)))
+        with zipfile.ZipFile(BytesIO(repaired)) as archive:
+            root = ET.fromstring(archive.read("3D/model.model"))
+        triangles = root.find(f".//{{{CORE}}}triangles")
+        self.assertEqual(len(triangles.findall(f"{{{CORE}}}triangle")), 0)
+        self.assertEqual(len(triangles), 1)
+        self.assertTrue(report.changed)
+
     def test_preserves_triangle_property_attributes(self):
         faces = '<triangle v1="0" v2="1" v3="2" pid="9" p1="4" p2="5" p3="6"/>'
         repaired, _ = repair_3mf(make_package(object_with_faces(faces)))
