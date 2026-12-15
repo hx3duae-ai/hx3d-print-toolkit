@@ -45,6 +45,10 @@ tests, documentation, and CI evidence exist.
 43. Measure loop perimeter, projected area, and maximum planarity residual.
 44. Triangulate simple planar boundary loops with deterministic ear clipping.
 45. Report projected fill area and maximum planarity deviation before accepting fill faces.
+37. Detect duplicate coincident shells using coordinate-based face signatures.
+38. Detect containment between eligible closed shells with ray-parity tests.
+39. Report per-shell signed volume and orientation independently.
+40. Estimate genus only for closed, manifold, orientable components.
 
 ## Remaining engineering tasks
 
@@ -56,10 +60,6 @@ tests, documentation, and CI evidence exist.
 
 ### Mesh topology and intersection
 
-37. Diagnose duplicate coincident shells.
-38. Diagnose nested shells using containment tests.
-39. Report shell orientation and signed volume independently.
-40. Add genus estimates only when manifold and orientability preconditions hold.
 
 ### Boundary reconstruction and remeshing
 
