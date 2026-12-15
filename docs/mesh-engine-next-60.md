@@ -18,6 +18,7 @@ tests, documentation, and CI evidence exist.
 10. Preserve core base-material groups and per-triangle material assignments in fixtures.
 11. Preserve texture-coordinate groups and referenced texture package parts in fixtures.
 12. Exercise namespace-aware round trips for 3MF texture extension data.
+13. Reject DTD and entity declarations before any 3MF model mutation.
 14. Record package-part manifests before and after repair.
 15. Validate internal package relationship targets and reject unsafe relationship paths before and after writing.
 16. Revalidate the selected model-part relationship target and content-type declaration after writing.
@@ -31,7 +32,6 @@ tests, documentation, and CI evidence exist.
 
 ### 3MF correctness and repair
 
-13. Detect XML extension constructs that cannot be safely round-tripped and refuse mutation.
 
 21. Add a deterministic repair policy profile with explicit tolerances.
 22. Add an opt-in vertex weld that remaps every supported per-vertex property index.
