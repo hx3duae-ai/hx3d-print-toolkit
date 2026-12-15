@@ -290,3 +290,258 @@ def analyze_vertex_links(
                 vertex_index, kind, incident_counts[vertex_index], components, max_degree
             ))
     return VertexLinkReport(point_count, tuple(bow_ties), tuple(non_manifold), tuple(issues))
+
+
+@dataclass(frozen=True)
+class BoundaryGraphComponent:
+    vertices: tuple[int, ...]
+    edges: tuple[tuple[int, int], ...]
+    is_closed_loop: bool
+    branch_vertices: tuple[int, ...]
+
+
+@dataclass(frozen=True)
+class BoundaryLoopMetrics:
+    vertex_indices: tuple[int, ...]
+    perimeter: float
+    projected_area: float
+    normal: Point3
+    maximum_planarity_deviation: float
+    is_planar: bool
+
+
+@dataclass(frozen=True)
+class BoundaryTopologyReport:
+    components: tuple[BoundaryGraphComponent, ...]
+    loops: tuple[BoundaryLoopMetrics, ...]
+    effective_tolerance: float
+
+
+@dataclass(frozen=True)
+class HoleFillReport:
+    triangles: tuple[Face3, ...]
+    projected_area: float
+    maximum_planarity_deviation: float
+    effective_tolerance: float
+
+
+def _validate_topology_input(vertices, triangles):
+    points = []
+    for point in vertices:
+        if len(point) != 3:
+            raise ValueError("Every vertex must have exactly three coordinates.")
+        converted = tuple(float(value) for value in point)
+        if not all(math.isfinite(value) for value in converted):
+            raise ValueError("Vertex coordinates must be finite.")
+        points.append(converted)
+    faces = []
+    for face in triangles:
+        if len(face) != 3 or any(isinstance(index, bool) or not isinstance(index, int) for index in face):
+            raise ValueError("Every triangle must contain exactly three integer indices.")
+        if len(set(face)) != 3 or any(index < 0 or index >= len(points) for index in face):
+            raise ValueError("Triangle indices must be distinct and inside the vertex array.")
+        faces.append((face[0], face[1], face[2]))
+    return points, faces
+
+
+def _boundary_components(faces):
+    edge_uses = {}
+    for face in faces:
+        for first, second in ((face[0], face[1]), (face[1], face[2]), (face[2], face[0])):
+            edge = (min(first, second), max(first, second))
+            edge_uses[edge] = edge_uses.get(edge, 0) + 1
+    boundary_edges = {edge for edge, count in edge_uses.items() if count == 1}
+    adjacency = {}
+    for first, second in boundary_edges:
+        adjacency.setdefault(first, set()).add(second)
+        adjacency.setdefault(second, set()).add(first)
+    components = []
+    remaining = set(adjacency)
+    while remaining:
+        start = min(remaining)
+        stack = [start]
+        component_vertices = set()
+        while stack:
+            current = stack.pop()
+            if current in component_vertices:
+                continue
+            component_vertices.add(current)
+            remaining.discard(current)
+            stack.extend(adjacency[current] - component_vertices)
+        edges = tuple(sorted(
+            edge for edge in boundary_edges
+            if edge[0] in component_vertices and edge[1] in component_vertices
+        ))
+        branches = tuple(sorted(vertex for vertex in component_vertices
+                                if len(adjacency[vertex]) > 2))
+        closed = bool(component_vertices) and all(
+            len(adjacency[vertex]) == 2 for vertex in component_vertices
+        )
+        components.append(BoundaryGraphComponent(
+            tuple(sorted(component_vertices)), edges, closed, branches
+        ))
+    return tuple(components), adjacency
+
+
+def extract_boundary_graph(
+    vertices: Sequence[Sequence[float]],
+    triangles: Sequence[Sequence[int]],
+) -> tuple[BoundaryGraphComponent, ...]:
+    """Return boundary graph components without forcing branched components into loops."""
+    points, faces = _validate_topology_input(vertices, triangles)
+    components, _ = _boundary_components(faces)
+    return components
+
+
+def _ordered_loop(component, adjacency):
+    start = min(component.vertices)
+    ordered = [start]
+    previous = None
+    current = start
+    for _ in range(len(component.vertices) + 1):
+        choices = sorted(neighbor for neighbor in adjacency[current] if neighbor != previous)
+        if not choices:
+            return ()
+        following = choices[0]
+        if following == start:
+            return tuple(ordered) if len(ordered) == len(component.vertices) else ()
+        if following in ordered:
+            return ()
+        ordered.append(following)
+        previous, current = current, following
+    return ()
+
+
+def _loop_geometry(points, indices):
+    selected = [points[index] for index in indices]
+    nx = ny = nz = 0.0
+    perimeter = 0.0
+    for index, point in enumerate(selected):
+        following = selected[(index + 1) % len(selected)]
+        nx += (point[1] - following[1]) * (point[2] + following[2])
+        ny += (point[2] - following[2]) * (point[0] + following[0])
+        nz += (point[0] - following[0]) * (point[1] + following[1])
+        perimeter += _norm(_vec_sub(following, point))
+    normal_vector = (nx, ny, nz)
+    normal_length = _norm(normal_vector)
+    if normal_length <= 1e-30:
+        return perimeter, 0.0, (0.0, 0.0, 0.0), math.inf
+    normal = tuple(value / normal_length for value in normal_vector)
+    centroid = tuple(sum(point[axis] for point in selected) / len(selected) for axis in range(3))
+    deviation = max(abs(_dot(_vec_sub(point, centroid), normal)) for point in selected)
+    return perimeter, normal_length / 2.0, normal, deviation
+
+
+def analyze_boundary_loops(
+    vertices: Sequence[Sequence[float]],
+    triangles: Sequence[Sequence[int]],
+    *,
+    planarity_tolerance: float | None = None,
+) -> BoundaryTopologyReport:
+    """Measure closed boundary loops and separately retain branched boundary graphs."""
+    points, faces = _validate_topology_input(vertices, triangles)
+    components, adjacency = _boundary_components(faces)
+    if planarity_tolerance is None:
+        diagonal = _norm(_vec_sub(_bounds(points)[1], _bounds(points)[0])) if points else 0.0
+        tolerance = max(diagonal * 1e-6, 1e-12)
+    else:
+        tolerance = float(planarity_tolerance)
+        if not math.isfinite(tolerance) or tolerance < 0:
+            raise ValueError("planarity_tolerance must be finite and non-negative.")
+    loops = []
+    for component in components:
+        if not component.is_closed_loop:
+            continue
+        ordered = _ordered_loop(component, adjacency)
+        if not ordered:
+            continue
+        perimeter, area, normal, deviation = _loop_geometry(points, ordered)
+        loops.append(BoundaryLoopMetrics(
+            ordered, perimeter, area, normal, deviation, deviation <= tolerance
+        ))
+    return BoundaryTopologyReport(components, tuple(loops), tolerance)
+
+
+def _cross2(a, b, c):
+    return (b[0]-a[0])*(c[1]-a[1]) - (b[1]-a[1])*(c[0]-a[0])
+
+
+def _point_in_triangle_2d(point, a, b, c, orientation, epsilon):
+    values = (
+        _cross2(a, b, point) * orientation,
+        _cross2(b, c, point) * orientation,
+        _cross2(c, a, point) * orientation,
+    )
+    return all(value >= -epsilon for value in values)
+
+
+def triangulate_planar_boundary_loop(
+    vertices: Sequence[Sequence[float]],
+    loop_indices: Sequence[int],
+    *,
+    planarity_tolerance: float | None = None,
+) -> HoleFillReport:
+    """Triangulate a simple planar boundary loop using deterministic ear clipping."""
+    points = []
+    for point in vertices:
+        if len(point) != 3:
+            raise ValueError("Every vertex must have exactly three coordinates.")
+        converted = tuple(float(value) for value in point)
+        if not all(math.isfinite(value) for value in converted):
+            raise ValueError("Vertex coordinates must be finite.")
+        points.append(converted)
+    indices = tuple(loop_indices)
+    if len(indices) < 3 or len(set(indices)) != len(indices):
+        raise ValueError("A boundary loop requires at least three unique vertex indices.")
+    if any(isinstance(index, bool) or not isinstance(index, int)
+           or index < 0 or index >= len(points) for index in indices):
+        raise ValueError("Boundary loop index is outside the vertex array.")
+    diagonal = _norm(_vec_sub(_bounds(points)[1], _bounds(points)[0])) if points else 0.0
+    tolerance = max(diagonal * 1e-6, 1e-12) if planarity_tolerance is None else float(planarity_tolerance)
+    if not math.isfinite(tolerance) or tolerance < 0:
+        raise ValueError("planarity_tolerance must be finite and non-negative.")
+    perimeter, area3d, normal, deviation = _loop_geometry(points, indices)
+    if not math.isfinite(deviation) or deviation > tolerance:
+        raise ValueError("Boundary loop is degenerate or exceeds the planarity tolerance.")
+    reference = (1.0, 0.0, 0.0) if abs(normal[0]) < 0.8 else (0.0, 1.0, 0.0)
+    axis_u_raw = _cross(normal, reference)
+    axis_u_length = _norm(axis_u_raw)
+    axis_u = tuple(value / axis_u_length for value in axis_u_raw)
+    axis_v = _cross(normal, axis_u)
+    origin = points[indices[0]]
+    projected = []
+    for index in indices:
+        relative = _vec_sub(points[index], origin)
+        projected.append((_dot(relative, axis_u), _dot(relative, axis_v)))
+    signed_area = sum(
+        projected[index][0] * projected[(index+1) % len(indices)][1]
+        - projected[(index+1) % len(indices)][0] * projected[index][1]
+        for index in range(len(indices))
+    ) / 2.0
+    if abs(signed_area) <= tolerance * tolerance:
+        raise ValueError("Boundary loop projected area is too small to triangulate.")
+    orientation = 1.0 if signed_area > 0 else -1.0
+    remaining = list(range(len(indices)))
+    output = []
+    epsilon = tolerance * tolerance
+    while len(remaining) > 3:
+        ear_found = False
+        for position, current in enumerate(remaining):
+            previous = remaining[position - 1]
+            following = remaining[(position + 1) % len(remaining)]
+            a, b, c = projected[previous], projected[current], projected[following]
+            if _cross2(a, b, c) * orientation <= epsilon:
+                continue
+            if any(
+                _point_in_triangle_2d(projected[other], a, b, c, orientation, epsilon)
+                for other in remaining if other not in (previous, current, following)
+            ):
+                continue
+            output.append((indices[previous], indices[current], indices[following]))
+            remaining.pop(position)
+            ear_found = True
+            break
+        if not ear_found:
+            raise ValueError("Boundary loop is self-intersecting or cannot be triangulated safely.")
+    output.append(tuple(indices[item] for item in remaining))
+    return HoleFillReport(tuple(output), abs(signed_area), deviation, tolerance)
