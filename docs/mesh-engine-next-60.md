@@ -45,6 +45,7 @@ tests, documentation, and CI evidence exist.
 43. Measure loop perimeter, projected area, and maximum planarity residual.
 44. Triangulate simple planar boundary loops with deterministic ear clipping.
 45. Report projected fill area and maximum planarity deviation before accepting fill faces.
+46. Bridge equal-sized boundary loops with explicit distance and normal-angle limits.
 53. Search deterministic arbitrary Euler orientations against the supplied build volume.
 54. Rank orientation candidates by fit, support-area estimate, height, and footprint.
 55. Place multiple mesh footprints with non-overlapping AABBs and report unplaced instances.
@@ -69,7 +70,6 @@ tests, documentation, and CI evidence exist.
 
 ### Boundary reconstruction and remeshing
 
-46. Bridge boundary loops only under explicit distance and tangent-angle limits.
 47. Add local remeshing with a maximum Hausdorff-style deviation target.
 48. Add adaptive triangle sizing from curvature and edge length.
 49. Add feature-edge preservation during remeshing.
