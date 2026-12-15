@@ -137,6 +137,45 @@ class TestMeshEngine(unittest.TestCase):
         self.assertEqual(extract_boundary_loops(mesh), ((0,1,2),))
         self.assertEqual(surface_area_centroid(mesh), (1/3,1/3,0.0))
 
+    def test_mesh_transforms_preserve_topology(self):
+        from hx3d_print_toolkit import rotate_mesh, scale_mesh, translate_mesh, place_mesh_on_build_plate
+        mesh = TriangleMesh(((1,0,2),(2,0,2),(1,1,2)), ((0,1,2),))
+        rotated = rotate_mesh(mesh,(0,0,90))
+        self.assertAlmostEqual(rotated.vertices[0][1],1.0)
+        scaled = scale_mesh(mesh,(2,2,2))
+        self.assertEqual(scaled.dimensions,(2,2,0))
+        moved = translate_mesh(mesh,(1,2,3))
+        self.assertEqual(moved.bounds[0],(2,2,5))
+        grounded = place_mesh_on_build_plate(mesh,plate_z=0)
+        self.assertEqual(grounded.bounds[0][2],0)
+
+    def test_center_and_flip_operations(self):
+        from hx3d_print_toolkit import center_mesh_at_origin, flip_mesh_normals
+        mesh = TriangleMesh(((0,0,0),(2,0,0),(0,2,0)), ((0,1,2),))
+        centered = center_mesh_at_origin(mesh)
+        self.assertEqual(centered.bounds,((-1.0,-1.0,0.0),(1.0,1.0,0.0)))
+        self.assertEqual(flip_mesh_normals(mesh).faces,((0,2,1),))
+
+    def test_edge_summary_valence_and_mesh_comparison(self):
+        from hx3d_print_toolkit import mesh_edge_summary, vertex_valences, compare_meshes
+        mesh = TriangleMesh(((0,0,0),(1,0,0),(0,1,0)), ((0,1,2),))
+        edges = mesh_edge_summary(mesh)
+        self.assertEqual(edges.unique_edge_count,3)
+        self.assertEqual(edges.boundary_edge_count,3)
+        self.assertEqual(vertex_valences(mesh),(2,2,2))
+        comparison = compare_meshes(mesh,scale_mesh(mesh,(2,2,2)))
+        self.assertEqual(comparison.dimension_delta,(1,1,0))
+
+    def test_closed_mesh_volume_centroid(self):
+        from hx3d_print_toolkit import mesh_volume_centroid
+        vertices=((0,0,0),(1,0,0),(0,1,0),(0,0,1))
+        faces=((0,2,1),(0,1,3),(1,2,3),(2,0,3))
+        mesh=repair_mesh(TriangleMesh(vertices,faces)).mesh
+        centroid=mesh_volume_centroid(mesh)
+        self.assertAlmostEqual(centroid[0],0.25)
+        self.assertAlmostEqual(centroid[1],0.25)
+        self.assertAlmostEqual(centroid[2],0.25)
+
     def test_glb_has_valid_container_header(self):
         mesh = TriangleMesh(((0,0,0),(1,0,0),(0,1,0)), ((0,1,2),))
         glb = export_glb(mesh)
