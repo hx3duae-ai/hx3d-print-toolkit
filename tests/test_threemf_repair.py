@@ -379,6 +379,14 @@ class TestThreeMFRepair(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "valid 3MF ZIP"):
             repair_3mf(b"not a zip")
 
+    def test_repair_warnings_have_stable_structured_codes(self):
+        source = make_package(object_with_faces(
+            '<triangle v1="0" v2="1" v3="2"/>'))
+        _, report = repair_3mf(source)
+        self.assertEqual(len(report.warning_details), len(report.warnings))
+        self.assertTrue(all(item.code for item in report.warning_details))
+        self.assertTrue(all(item.message in report.warnings for item in report.warning_details))
+
     def test_reports_hashes_and_remaining_manual_review(self):
         source = make_package(object_with_faces(
             '<triangle v1="0" v2="1" v3="2"/>'))
