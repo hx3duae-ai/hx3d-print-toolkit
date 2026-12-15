@@ -217,6 +217,8 @@ def find_self_intersections(
         for other in found:
             if other <= index:
                 continue
+            if not _boxes_overlap(triangle_bounds[index], triangle_bounds[other], effective_tolerance):
+                continue
             if not include_adjacent and set(faces[index]).intersection(faces[other]):
                 continue
             candidates.add((index, other))
