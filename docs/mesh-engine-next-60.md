@@ -15,6 +15,9 @@ tests, documentation, and CI evidence exist.
 7. Keep source bytes untouched and refuse source/destination path equality for file repair.
 8. Write file output through a same-directory temporary file and atomic replacement.
 9. Keep unresolved geometry warnings visible and require manual review when findings remain.
+10. Preserve core base-material groups and per-triangle material assignments in fixtures.
+11. Preserve texture-coordinate groups and referenced texture package parts in fixtures.
+12. Exercise namespace-aware round trips for 3MF texture extension data.
 14. Record package-part manifests before and after repair.
 15. Validate internal package relationship targets and reject unsafe relationship paths before and after writing.
 16. Revalidate the selected model-part relationship target and content-type declaration after writing.
@@ -22,14 +25,12 @@ tests, documentation, and CI evidence exist.
 18. Enforce per-part, total uncompressed-size, and compression-ratio limits.
 19. Provide a preview API that returns proposed changes without returning or writing a package.
 20. Support per-object include and exclude filters with conflict validation.
+28. Verify supported repair operations are idempotent on a second run.
 
 ## Remaining engineering tasks
 
 ### 3MF correctness and repair
 
-10. Add fixture coverage for base-material groups and per-triangle material IDs.
-11. Add fixture coverage for texture-coordinate groups and texture references.
-12. Preserve 3MF production extension data with namespace-aware round-trip tests.
 13. Detect XML extension constructs that cannot be safely round-tripped and refuse mutation.
 
 21. Add a deterministic repair policy profile with explicit tolerances.
@@ -39,7 +40,6 @@ tests, documentation, and CI evidence exist.
 25. Add a topology proof before applying winding changes.
 26. Preserve object IDs, names, types, part numbers, and build-item order.
 27. Add atomic 3MF file repair tests for interrupted writes and existing destinations.
-28. Add repair idempotence tests: a second run must not change geometry again.
 
 ### Mesh topology and intersection
 
