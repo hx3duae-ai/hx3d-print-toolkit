@@ -129,6 +129,13 @@ class ThreeMFPackagePart:
 
 
 @dataclass(frozen=True)
+class ThreeMFRepairWarning:
+    code: str
+    object_id: str | None
+    message: str
+
+
+@dataclass(frozen=True)
 class ThreeMFRepairReport:
     before: ThreeMFGeometryReport
     after: ThreeMFGeometryReport
@@ -140,6 +147,7 @@ class ThreeMFRepairReport:
     changed: bool
     requires_manual_review: bool
     warnings: tuple[str, ...]
+    warning_details: tuple[ThreeMFRepairWarning, ...]
 
 
 _MAX_TOTAL_UNCOMPRESSED_BYTES = 512 * 1024 * 1024
@@ -533,6 +541,18 @@ def _repair_model(root, scale, options):
     return tuple(changes), tuple(warnings)
 
 
+def _structured_repair_warnings(warnings):
+    details = []
+    for message in warnings:
+        parts = message.split(":", 2)
+        if len(parts) == 3 and parts[0] == "object":
+            object_id, code = parts[1], parts[2]
+        else:
+            object_id, code = None, parts[-1].strip().lower().replace(" ", "_")
+        details.append(ThreeMFRepairWarning(code, object_id, message))
+    return tuple(details)
+
+
 def repair_3mf(data: bytes | bytearray | memoryview,
                options: ThreeMFRepairOptions | None = None
                ) -> tuple[bytes, ThreeMFRepairReport]:
@@ -597,6 +617,7 @@ def repair_3mf(data: bytes | bytearray | memoryview,
         changed=bool(changes),
         requires_manual_review=bool(warnings),
         warnings=warnings,
+        warning_details=_structured_repair_warnings(warnings),
     )
     return repaired, report
 
