@@ -52,6 +52,16 @@ overwrites its source.
 43. Flag non-watertight meshes as a printability risk.
 44. Flag sampled thin-wall estimates against a caller-supplied threshold.
 45. Export a minimal glTF 2.0 binary (GLB) preview.
+46. Calculate one face normal per triangle.
+47. Calculate area-weighted vertex normals.
+48. Calculate triangle longest-to-shortest edge ratios.
+49. Calculate each triangle's minimum corner angle.
+50. Flag skinny triangles using a configurable edge-ratio threshold.
+51. Extract edge-connected face components.
+52. Analyze each shell independently.
+53. Report per-shell vertex/face counts, area, signed volume, bounds, and boundary edges.
+54. Extract closed, unbranched boundary loops when edge winding is coherent.
+55. Calculate the surface-area-weighted mesh centroid.
 
 ## Public API
 
@@ -62,6 +72,9 @@ overwrites its source.
 - `encode_binary_stl`, `repair_stl`, `repair_stl_file`
 - `find_axis_aligned_build_orientation`
 - `estimate_wall_thickness`, `detect_print_risks`
+- `face_normals`, `vertex_normals`, `analyze_triangle_quality`
+- `connected_face_components`, `analyze_mesh_components`, `extract_boundary_loops`
+- `surface_area_centroid`
 - `export_glb`
 
 Example:
