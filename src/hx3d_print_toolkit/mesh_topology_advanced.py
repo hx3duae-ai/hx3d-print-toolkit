@@ -881,6 +881,7 @@ def estimate_wall_thickness_field(
     *,
     minimum_wall_thickness: float | None = None,
     tolerance: float | None = None,
+    max_faces: int = 5000,
 ) -> WallThicknessReport:
     """Estimate face-centre wall thickness by inward ray casting on closed shells.
 
@@ -889,6 +890,8 @@ def estimate_wall_thickness_field(
     a confidence proxy, not a statistical guarantee.
     """
     points, faces = _validate_topology_input(vertices, triangles)
+    if isinstance(max_faces, bool) or not isinstance(max_faces, int) or max_faces < 1:
+        raise ValueError("max_faces must be a positive integer.")
     diagonal = _norm(_vec_sub(_bounds(points)[1], _bounds(points)[0])) if points else 0.0
     effective = max(diagonal * 1e-9, 1e-12) if tolerance is None else float(tolerance)
     if not math.isfinite(effective) or effective < 0:
@@ -901,6 +904,9 @@ def estimate_wall_thickness_field(
     eligible_count = 0
     skipped = []
     for shell in shell_analysis.shells:
+        if len(shell.face_indices) > max_faces:
+            skipped.append(shell.component_index)
+            continue
         if not shell.is_closed or not shell.is_manifold or not shell.is_orientable:
             skipped.append(shell.component_index)
             continue
