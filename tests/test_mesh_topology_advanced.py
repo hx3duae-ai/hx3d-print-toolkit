@@ -83,6 +83,55 @@ class TestAdvancedMeshTopology(unittest.TestCase):
         self.assertEqual(report.intersection_pairs, ((0,1),))
         self.assertGreater(report.candidate_pair_count, 0)
 
+    def test_extracts_closed_boundary_graph_component(self):
+        vertices = [(0,0,0),(1,0,0),(0,1,0)]
+        components = extract_boundary_graph(vertices, [(0,1,2)])
+        self.assertEqual(len(components), 1)
+        self.assertTrue(components[0].is_closed_loop)
+        self.assertEqual(components[0].vertices, (0,1,2))
+
+    def test_preserves_branched_boundary_graph_without_forcing_loop(self):
+        vertices = [(0,0,0),(1,0,0),(0,1,0),(-1,0,0),(0,-1,0)]
+        components = extract_boundary_graph(vertices, [(0,1,2),(0,3,4)])
+        self.assertEqual(len(components), 1)
+        self.assertFalse(components[0].is_closed_loop)
+        self.assertEqual(components[0].branch_vertices, (0,))
+
+    def test_measures_planar_boundary_loop(self):
+        vertices = [(0,0,0),(1,0,0),(1,1,0),(0,1,0),(0.5,0.5,0)]
+        faces = [(0,1,4),(1,2,4),(2,3,4),(3,0,4)]
+        report = analyze_boundary_loops(vertices, faces)
+        self.assertEqual(len(report.loops), 1)
+        self.assertTrue(report.loops[0].is_planar)
+        self.assertAlmostEqual(report.loops[0].perimeter, 4.0)
+        self.assertAlmostEqual(report.loops[0].projected_area, 1.0)
+
+    def test_classifies_non_planar_boundary_loop(self):
+        vertices = [(0,0,0),(1,0,0),(1,1,0),(0,1,0.1),(0.5,0.5,0)]
+        faces = [(0,1,4),(1,2,4),(2,3,4),(3,0,4)]
+        report = analyze_boundary_loops(vertices, faces, planarity_tolerance=1e-4)
+        self.assertEqual(len(report.loops), 1)
+        self.assertFalse(report.loops[0].is_planar)
+        self.assertGreater(report.loops[0].maximum_planarity_deviation, 1e-4)
+
+    def test_triangulates_planar_square_hole(self):
+        vertices = [(0,0,0),(1,0,0),(1,1,0),(0,1,0)]
+        report = triangulate_planar_boundary_loop(vertices, (0,1,2,3))
+        self.assertEqual(len(report.triangles), 2)
+        self.assertAlmostEqual(report.projected_area, 1.0)
+        self.assertAlmostEqual(report.maximum_planarity_deviation, 0.0)
+
+    def test_triangulates_concave_planar_hole(self):
+        vertices = [(0,0,0),(2,0,0),(2,2,0),(1,1,0),(0,2,0)]
+        report = triangulate_planar_boundary_loop(vertices, (0,1,2,3,4))
+        self.assertEqual(len(report.triangles), 3)
+        self.assertAlmostEqual(report.projected_area, 3.0)
+
+    def test_refuses_non_planar_hole_fill(self):
+        vertices = [(0,0,0),(1,0,0),(1,1,0),(0,1,0.1)]
+        with self.assertRaisesRegex(ValueError, "planarity tolerance"):
+            triangulate_planar_boundary_loop(vertices, (0,1,2,3), planarity_tolerance=1e-4)
+
     def test_rejects_invalid_triangle_indices(self):
         with self.assertRaisesRegex(ValueError, "outside the vertex array"):
             find_self_intersections([(0,0,0)], [(0,1,2)])
