@@ -219,6 +219,39 @@ class TestAdvancedMeshTopology(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "finite and positive"):
             estimate_wall_thickness_field([], [], minimum_wall_thickness=0)
 
+    def test_bridges_equal_boundary_loops_within_limits(self):
+        vertices = [
+            (0,0,0),(1,0,0),(1,1,0),(0,1,0),
+            (0,0,1),(1,0,1),(1,1,1),(0,1,1),
+        ]
+        report = bridge_boundary_loops(
+            vertices, (0,1,2,3), (4,5,6,7), maximum_bridge_distance=1.1
+        )
+        self.assertEqual(len(report.triangles), 8)
+        self.assertAlmostEqual(report.maximum_bridge_distance, 1.0)
+        self.assertAlmostEqual(report.normal_angle_degrees, 0.0)
+
+    def test_refuses_boundary_bridge_exceeding_distance(self):
+        vertices = [
+            (0,0,0),(1,0,0),(1,1,0),(0,1,0),
+            (0,0,3),(1,0,3),(1,1,3),(0,1,3),
+        ]
+        with self.assertRaisesRegex(ValueError, "maximum bridge distance"):
+            bridge_boundary_loops(
+                vertices, (0,1,2,3), (4,5,6,7), maximum_bridge_distance=1.0
+            )
+
+    def test_refuses_boundary_bridge_with_incompatible_normals(self):
+        vertices = [
+            (0,0,0),(1,0,0),(1,1,0),(0,1,0),
+            (0,0,0),(0,1,0),(0,1,1),(0,0,1),
+        ]
+        with self.assertRaisesRegex(ValueError, "normal angle"):
+            bridge_boundary_loops(
+                vertices, (0,1,2,3), (4,5,6,7),
+                maximum_bridge_distance=2.0, maximum_normal_angle_degrees=30,
+            )
+
     def test_rejects_invalid_triangle_indices(self):
         with self.assertRaisesRegex(ValueError, "outside the vertex array"):
             find_self_intersections([(0,0,0)], [(0,1,2)])
