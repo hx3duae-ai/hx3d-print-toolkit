@@ -94,8 +94,15 @@ def search_build_orientations(
     volume = _validated_volume(build_volume)
     if isinstance(angular_step_degrees, bool) or not isinstance(angular_step_degrees, int) or not 1 <= angular_step_degrees <= 90:
         raise ValueError("angular_step_degrees must be an integer from 1 to 90.")
-    if isinstance(top_n, bool) or not isinstance(top_n, int) or top_n < 1:
-        raise ValueError("top_n must be a positive integer.")
+    if isinstance(top_n, bool) or not isinstance(top_n, int) or not 1 <= top_n <= 1000:
+        raise ValueError("top_n must be an integer from 1 to 1000.")
+    sample_count = (
+        len(range(0, 360, angular_step_degrees))
+        * len(range(0, 181, angular_step_degrees))
+        * len(range(0, 360, angular_step_degrees))
+    )
+    if sample_count > 25000:
+        raise ValueError("angular_step_degrees produces too many samples; use a coarser step.")
     overhang = float(overhang_angle_degrees)
     if not math.isfinite(overhang) or not 0 <= overhang < 90:
         raise ValueError("overhang_angle_degrees must be finite and in [0, 90).")
