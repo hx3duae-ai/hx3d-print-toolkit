@@ -311,4 +311,19 @@ __all__ = [
     "calculate_filament_spool_usage",
     "calculate_multi_material_cost", "calculate_machine_hourly_cost",
     "calculate_print_cost",
+    "TriangleMesh", "MeshAnalysis", "RepairOptions", "RepairChange", "MeshRepairReport",
+    "BuildOrientation", "WallThicknessEstimate", "PrintRiskFinding",
+    "analyze_mesh", "repair_mesh", "load_stl", "load_binary_stl", "load_ascii_stl",
+    "encode_binary_stl", "repair_stl", "repair_stl_file",
+    "find_axis_aligned_build_orientation", "estimate_wall_thickness",
+    "detect_print_risks", "export_glb",
 ]
+
+from .mesh_engine import (
+    TriangleMesh, MeshAnalysis, RepairOptions, RepairChange, MeshRepairReport,
+    BuildOrientation, WallThicknessEstimate, PrintRiskFinding,
+    analyze_mesh, repair_mesh, load_stl, load_binary_stl, load_ascii_stl,
+    encode_binary_stl, repair_stl, repair_stl_file,
+    find_axis_aligned_build_orientation, estimate_wall_thickness,
+    detect_print_risks, export_glb,
+)
