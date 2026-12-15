@@ -1,0 +1,111 @@
+# Mesh repair, printability analysis, and 3D preview
+
+The `mesh_engine` module adds a dependency-free triangle-mesh pipeline for STL
+workflows. All repair functions create a new mesh and return a before/after
+report. `repair_stl_file` requires a different destination path and never
+overwrites its source.
+
+## Current implemented capabilities
+
+1. Load binary STL into indexed triangle geometry.
+2. Load ASCII STL into indexed triangle geometry.
+3. Detect malformed binary STL record lengths.
+4. Detect incomplete ASCII facets.
+5. Reject non-finite vertex coordinates.
+6. Validate every triangle index.
+7. Calculate mesh bounds.
+8. Calculate X/Y/Z dimensions.
+9. Calculate total surface area.
+10. Calculate signed tetrahedral volume.
+11. Calculate absolute signed-volume magnitude.
+12. Count boundary edges.
+13. Count non-manifold edges.
+14. Detect inconsistent shared-edge winding.
+15. Detect duplicate faces regardless of winding.
+16. Detect degenerate/zero-area faces.
+17. Count disconnected face components.
+18. Count unused vertices.
+19. Calculate Euler characteristic for the indexed mesh.
+20. Report edge-length minimum, maximum, and mean.
+21. Report triangle-area minimum, maximum, and mean.
+22. Determine a conservative closed-manifold flag.
+23. Weld vertices within an explicit tolerance.
+24. Remove collapsed triangles after welding.
+25. Remove duplicate triangles.
+26. Propagate consistent face winding across manifold adjacency.
+27. Reverse a consistently oriented closed mesh when signed volume indicates inward winding.
+28. Remove unused vertices and remap indices.
+29. Optionally fill small triangular boundary loops with at least three neighboring faces.
+30. Refuse to infer-fill a lone open triangle sheet.
+31. Produce structured repair-change records.
+32. Compare before/after mesh analysis.
+33. Mark repairs that still require manual review.
+34. Export repaired geometry as binary STL.
+35. Write repaired STL to a separate destination.
+36. Refuse source/destination path equality.
+37. Evaluate six unique axis-aligned dimension permutations against a supplied build volume.
+38. Rank candidate axis-aligned orientations by fit and remaining clearance.
+39. Estimate wall thickness using sampled bidirectional ray/triangle intersections.
+40. Report wall-thickness minimum, mean, maximum, sample count, and limitations.
+41. Flag steep downward-facing surfaces as possible support/overhang risks.
+42. Flag very small triangle areas.
+43. Flag non-watertight meshes as a printability risk.
+44. Flag sampled thin-wall estimates against a caller-supplied threshold.
+45. Export a minimal glTF 2.0 binary (GLB) preview.
+
+## Public API
+
+- `TriangleMesh`, `MeshAnalysis`
+- `RepairOptions`, `RepairChange`, `MeshRepairReport`
+- `load_stl`, `load_binary_stl`, `load_ascii_stl`
+- `analyze_mesh`, `repair_mesh`
+- `encode_binary_stl`, `repair_stl`, `repair_stl_file`
+- `find_axis_aligned_build_orientation`
+- `estimate_wall_thickness`, `detect_print_risks`
+- `export_glb`
+
+Example:
+
+```python
+from hx3d_print_toolkit import RepairOptions, repair_stl
+
+repaired_bytes, report = repair_stl(
+    open("part.stl", "rb").read(),
+    RepairOptions(
+        weld_tolerance=0.0001,
+        remove_degenerate=True,
+        remove_duplicate_faces=True,
+        orient_faces=True,
+        fill_triangular_holes=False,
+    ),
+)
+
+with open("part.repaired.stl", "wb") as output:
+    output.write(repaired_bytes)
+
+print(report.before.warnings)
+print(report.after.warnings)
+print(report.requires_manual_review)
+```
+
+## Safety and limitations
+
+- Repair is opt-in. The default repair removes degenerate and duplicate faces,
+  welds only within the configured tolerance, repairs consistent winding where
+  topology permits, and removes unused vertices.
+- Triangular hole filling is disabled by default. When enabled, only small
+  three-edge loops supported by at least three neighboring faces are considered.
+  This heuristic still cannot know the intended CAD surface; inspect the result.
+- The implementation does not automatically delete disconnected components,
+  bridge arbitrary holes, remesh, smooth, decimate, or alter dimensions.
+- Wall thickness is a sampled ray-cast estimate, not a certified minimum
+  thickness calculation. Concave geometry, self-intersections, open surfaces,
+  thin features, and coarse sampling can produce missed or misleading results.
+- Overhang and small-feature findings are geometry heuristics. They do not
+  replace slicer simulation or material-specific process validation.
+- Build orientation tests only six axis-aligned permutations. It does not search
+  arbitrary-angle rotations, optimize support material, or perform plate packing.
+- GLB output is a visualization preview, not a manufacturing source file.
+- A successful repair does not prove watertightness, correct dimensions,
+  slicer acceptance, or print success. Always inspect and slice the repaired
+  copy before manufacturing.
