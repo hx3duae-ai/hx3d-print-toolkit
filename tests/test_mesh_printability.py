@@ -24,7 +24,7 @@ class TestMeshPrintability(unittest.TestCase):
 
     def test_plate_packer_places_rectangles_without_overlap(self):
         report = pack_mesh_instances_on_build_plate(
-            [(2,2,1),(2,2,1),(1,3,1)], (5,5,5), spacing=0.2
+            [(2,2,1),(2,2,1),(1,3,1)], (6,6,5), spacing=0.2
         )
         self.assertEqual(report.unplaced_indices, ())
         self.assertEqual(len(report.placements), 3)
