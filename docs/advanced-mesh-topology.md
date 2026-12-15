@@ -70,3 +70,22 @@ The returned faces are a proposal; callers must append them to a copy of the
 mesh and independently validate the resulting topology.
 
 Planar hole-fill faces are returned as proposals and must be validated after insertion into a mesh copy.
+
+## Shell analysis
+
+```python
+from hx3d_print_toolkit import (
+    analyze_shells, find_duplicate_coincident_shells, find_nested_shells,
+)
+
+shells = analyze_shells(vertices, triangles)
+duplicates = find_duplicate_coincident_shells(vertices, triangles)
+containment = find_nested_shells(vertices, triangles)
+```
+
+Per-shell reports include closure, manifoldness, orientability, Euler
+characteristic, signed volume, surface area, orientation, and genus when the
+closed-manifold-orientable preconditions hold. Duplicate shell grouping uses
+quantized coordinates, while nested-shell detection uses ray parity and reports
+ambiguous boundary contacts separately. These are floating-point diagnostics,
+not exact CAD predicates.
