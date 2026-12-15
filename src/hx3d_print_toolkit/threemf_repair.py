@@ -32,6 +32,7 @@ class ThreeMFRepairOptions:
     remove_degenerate_triangles: bool = True
     remove_duplicate_triangles: bool = True
     orient_triangle_winding: bool = False
+    weld_tolerance_mm: float = 0.0
     minimum_triangle_area_mm2: float = 1e-15
     include_object_ids: tuple[str, ...] | None = None
     exclude_object_ids: tuple[str, ...] = ()
@@ -61,6 +62,13 @@ class ThreeMFRepairOptions:
         if not math.isfinite(value) or value < 0:
             raise ValueError("minimum_triangle_area_mm2 must be finite and non-negative.")
         object.__setattr__(self, "minimum_triangle_area_mm2", value)
+        try:
+            weld_tolerance = float(self.weld_tolerance_mm)
+        except (TypeError, ValueError, OverflowError):
+            raise ValueError("weld_tolerance_mm must be finite and non-negative.") from None
+        if isinstance(self.weld_tolerance_mm, bool) or not math.isfinite(weld_tolerance) or weld_tolerance < 0:
+            raise ValueError("weld_tolerance_mm must be finite and non-negative.")
+        object.__setattr__(self, "weld_tolerance_mm", weld_tolerance)
 
 
 @dataclass(frozen=True)
@@ -242,6 +250,65 @@ def _duplicate_key(triangle):
     return pid, tuple(sorted(properties)), extras
 
 
+def _weld_core_vertices(vertices_node, triangles, scale, tolerance_mm):
+    """Weld XYZ-only vertices; reject unknown per-vertex semantics rather than losing them."""
+    if tolerance_mm <= 0:
+        return 0
+    vertex_nodes = vertices_node.findall(_tag("vertex"))
+    if len(vertex_nodes) != len(vertices_node):
+        raise ValueError("Vertex welding is unsafe when the vertex table contains extension children.")
+    points = []
+    for vertex in vertex_nodes:
+        if set(vertex.attrib) != {"x", "y", "z"} or len(vertex):
+            raise ValueError("Vertex welding supports only core XYZ vertices; extension properties are not remapped.")
+        point = tuple(float(vertex.get(axis, "")) * scale for axis in ("x", "y", "z"))
+        if not all(math.isfinite(value) for value in point):
+            raise ValueError("Vertex coordinates exceed safe limits for welding.")
+        points.append(point)
+    buckets = {}
+    kept_nodes = []
+    kept_points = []
+    remap = []
+    tolerance_squared = tolerance_mm * tolerance_mm
+    for point in points:
+        try:
+            cell = tuple(math.floor(value / tolerance_mm) for value in point)
+        except (OverflowError, ValueError):
+            raise ValueError("weld_tolerance_mm is too small for the model coordinate range.") from None
+        match = None
+        for dx in (-1, 0, 1):
+            for dy in (-1, 0, 1):
+                for dz in (-1, 0, 1):
+                    for candidate in buckets.get((cell[0]+dx, cell[1]+dy, cell[2]+dz), ()):
+                        distance_squared = sum((point[axis]-kept_points[candidate][axis])**2 for axis in range(3))
+                        if distance_squared <= tolerance_squared:
+                            match = candidate
+                            break
+                    if match is not None:
+                        break
+                if match is not None:
+                    break
+            if match is not None:
+                break
+        if match is None:
+            match = len(kept_nodes)
+            kept_nodes.append(vertex_nodes[len(remap)])
+            kept_points.append(point)
+            buckets.setdefault(cell, []).append(match)
+        remap.append(match)
+    welded_count = len(vertex_nodes) - len(kept_nodes)
+    if not welded_count:
+        return 0
+    for triangle in triangles:
+        for corner in (1, 2, 3):
+            key = f"v{corner}"
+            triangle.set(key, str(remap[int(triangle.get(key, ""))]))
+    for child in list(vertices_node):
+        vertices_node.remove(child)
+    vertices_node.extend(kept_nodes)
+    return welded_count
+
+
 def _orient_triangles_preserving_properties(vertices, triangles):
     """Orient manifold face components consistently without losing corner properties."""
     edge_uses = {}
@@ -382,6 +449,11 @@ def _repair_model(root, scale, options):
             if key is not None:
                 seen[key] = True
             kept.append(triangle)
+        if welded_count:
+            changes.append(ThreeMFRepairChange(
+                object_id, "weld_core_vertices", welded_count,
+                "Merged XYZ-only vertices within the configured millimetre tolerance; unsupported vertex extensions are rejected.",
+            ))
         flipped_count = 0
         if options.orient_triangle_winding:
             source_vertices = [
