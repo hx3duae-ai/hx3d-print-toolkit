@@ -442,7 +442,9 @@ def analyze_boundary_loops(
     points, faces = _validate_topology_input(vertices, triangles)
     components, adjacency = _boundary_components(faces)
     if planarity_tolerance is None:
-        diagonal = _norm(_vec_sub(_bounds(points)[1], _bounds(points)[0])) if points else 0.0
+        boundary_vertex_ids = {vertex for component in components for vertex in component.vertices}
+        boundary_points = [points[index] for index in boundary_vertex_ids]
+        diagonal = _norm(_vec_sub(_bounds(boundary_points)[1], _bounds(boundary_points)[0])) if boundary_points else 0.0
         tolerance = max(diagonal * 1e-6, 1e-12)
     else:
         tolerance = float(planarity_tolerance)
@@ -464,6 +466,26 @@ def analyze_boundary_loops(
 
 def _cross2(a, b, c):
     return (b[0]-a[0])*(c[1]-a[1]) - (b[1]-a[1])*(c[0]-a[0])
+
+
+def _segments_intersect_2d(a, b, c, d, epsilon):
+    o1, o2 = _cross2(a, b, c), _cross2(a, b, d)
+    o3, o4 = _cross2(c, d, a), _cross2(c, d, b)
+    if ((o1 > epsilon and o2 < -epsilon) or (o1 < -epsilon and o2 > epsilon)) and (
+        (o3 > epsilon and o4 < -epsilon) or (o3 < -epsilon and o4 > epsilon)
+    ):
+        return True
+    def on_segment(first, second, point):
+        return (
+            min(first[0], second[0]) - epsilon <= point[0] <= max(first[0], second[0]) + epsilon
+            and min(first[1], second[1]) - epsilon <= point[1] <= max(first[1], second[1]) + epsilon
+        )
+    return (
+        (abs(o1) <= epsilon and on_segment(a, b, c))
+        or (abs(o2) <= epsilon and on_segment(a, b, d))
+        or (abs(o3) <= epsilon and on_segment(c, d, a))
+        or (abs(o4) <= epsilon and on_segment(c, d, b))
+    )
 
 
 def _point_in_triangle_2d(point, a, b, c, orientation, epsilon):
@@ -522,6 +544,17 @@ def triangulate_planar_boundary_loop(
     if abs(signed_area) <= tolerance * tolerance:
         raise ValueError("Boundary loop projected area is too small to triangulate.")
     orientation = 1.0 if signed_area > 0 else -1.0
+    for first in range(len(projected)):
+        first_next = (first + 1) % len(projected)
+        for second in range(first + 1, len(projected)):
+            second_next = (second + 1) % len(projected)
+            if first == second or first_next == second or second_next == first:
+                continue
+            if _segments_intersect_2d(
+                projected[first], projected[first_next],
+                projected[second], projected[second_next], tolerance * tolerance,
+            ):
+                raise ValueError("Boundary loop is self-intersecting.")
     remaining = list(range(len(indices)))
     output = []
     epsilon = tolerance * tolerance
