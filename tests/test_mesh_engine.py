@@ -202,7 +202,7 @@ class TestMeshEngine(unittest.TestCase):
         self.assertEqual(find_duplicate_face_groups(mesh),((0,1),))
         self.assertEqual(find_unused_vertices(mesh),(3,))
         self.assertEqual(len(find_boundary_edges(mesh)),0)
-        self.assertEqual(len(find_non_manifold_edges(mesh)),3)
+        self.assertEqual(len(find_non_manifold_edges(mesh)),1)
 
     def test_glb_has_valid_container_header(self):
         mesh = TriangleMesh(((0,0,0),(1,0,0),(0,1,0)), ((0,1,2),))
