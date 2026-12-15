@@ -1,0 +1,103 @@
+import struct
+import tempfile
+import unittest
+from pathlib import Path
+
+from hx3d_print_toolkit import (
+    TriangleMesh, RepairOptions, analyze_mesh, repair_mesh, load_stl,
+    encode_binary_stl, repair_stl, find_axis_aligned_build_orientation,
+    estimate_wall_thickness, detect_print_risks, export_glb,
+)
+
+
+class TestMeshEngine(unittest.TestCase):
+    def test_topology_report_detects_open_single_triangle(self):
+        mesh = TriangleMesh(((0,0,0),(1,0,0),(0,1,0)), ((0,1,2),))
+        report = analyze_mesh(mesh)
+        self.assertEqual(report.boundary_edges, 3)
+        self.assertFalse(report.watertight)
+        self.assertEqual(report.connected_components, 1)
+        self.assertAlmostEqual(report.surface_area, 0.5)
+
+    def test_repair_welds_duplicate_coordinates_and_removes_degenerate(self):
+        mesh = TriangleMesh(
+            ((0,0,0),(1,0,0),(0,1,0),(0,0,0),(9,9,9)),
+            ((0,1,2),(3,1,2),(0,0,3)),
+        )
+        result = repair_mesh(mesh)
+        self.assertEqual(len(result.mesh.vertices), 3)
+        self.assertEqual(len(result.mesh.faces), 1)
+        self.assertEqual(result.before.face_count, 3)
+        self.assertEqual(result.after.face_count, 1)
+        self.assertTrue(result.changed)
+        self.assertTrue(any(item.code == "weld_vertices" for item in result.changes))
+        self.assertTrue(any(item.code == "remove_degenerate_faces" for item in result.changes))
+
+    def test_repair_does_not_mutate_source(self):
+        mesh = TriangleMesh(((0,0,0),(1,0,0),(0,1,0),(0,0,0)), ((0,1,2),(3,1,2)))
+        original = (mesh.vertices, mesh.faces)
+        repair_mesh(mesh)
+        self.assertEqual((mesh.vertices, mesh.faces), original)
+
+    def test_duplicate_faces_removed_regardless_of_winding(self):
+        mesh = TriangleMesh(((0,0,0),(1,0,0),(0,1,0)), ((0,1,2),(2,1,0)))
+        result = repair_mesh(mesh)
+        self.assertEqual(len(result.mesh.faces), 1)
+
+    def test_binary_stl_round_trip_and_repair(self):
+        mesh = TriangleMesh(((0,0,0),(1,0,0),(0,1,0)), ((0,1,2),))
+        raw = encode_binary_stl(mesh)
+        loaded = load_stl(raw)
+        self.assertEqual(loaded.faces, ((0,1,2),))
+        repaired, report = repair_stl(raw)
+        self.assertTrue(repaired.startswith(b"HX3D repaired mesh"))
+        self.assertEqual(report.after.face_count, 1)
+        self.assertEqual(struct.unpack_from("<I", repaired, 80)[0], 1)
+
+    def test_build_orientation_checks_axis_permutations(self):
+        candidates = find_axis_aligned_build_orientation((200,100,50),(100,200,60))
+        self.assertEqual(len(candidates), 6)
+        self.assertTrue(candidates[0].fits)
+        self.assertEqual(candidates[0].oriented_dimensions_mm, (100,200,50))
+
+    def test_wall_thickness_is_sampled_not_claimed_exact(self):
+        vertices = (
+            (0,0,0),(1,0,0),(1,1,0),(0,1,0),
+            (0,0,1),(1,0,1),(1,1,1),(0,1,1),
+        )
+        faces = (
+            (0,2,1),(0,3,2),(4,5,6),(4,6,7),
+            (0,1,5),(0,5,4),(1,2,6),(1,6,5),
+            (2,3,7),(2,7,6),(3,0,4),(3,4,7),
+        )
+        result = estimate_wall_thickness(TriangleMesh(vertices,faces), sample_limit=20)
+        self.assertGreater(result.sample_count, 0)
+        self.assertGreater(result.minimum_mm, 0)
+        self.assertEqual(result.method, "sampled_ray_cast")
+
+    def test_print_risk_flags_open_mesh(self):
+        mesh = TriangleMesh(((0,0,0),(1,0,0),(0,1,0)), ((0,1,2),))
+        findings = detect_print_risks(mesh)
+        self.assertIn("mesh_not_watertight", {item.code for item in findings})
+
+    def test_glb_has_valid_container_header(self):
+        mesh = TriangleMesh(((0,0,0),(1,0,0),(0,1,0)), ((0,1,2),))
+        glb = export_glb(mesh)
+        magic, version, total = struct.unpack_from("<4sII", glb, 0)
+        self.assertEqual(magic, b"glTF")
+        self.assertEqual(version, 2)
+        self.assertEqual(total, len(glb))
+
+    def test_file_repair_refuses_source_overwrite(self):
+        with tempfile.TemporaryDirectory() as folder:
+            source = Path(folder) / "source.stl"
+            source.write_bytes(encode_binary_stl(TriangleMesh(
+                ((0,0,0),(1,0,0),(0,1,0)), ((0,1,2),)
+            )))
+            from hx3d_print_toolkit import repair_stl_file
+            with self.assertRaisesRegex(ValueError, "different files"):
+                repair_stl_file(source, source)
+
+
+if __name__ == "__main__":
+    unittest.main()
