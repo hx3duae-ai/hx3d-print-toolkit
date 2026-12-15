@@ -33,6 +33,18 @@ class TestMeshEngine(unittest.TestCase):
         self.assertTrue(any(item.code == "weld_vertices" for item in result.changes))
         self.assertTrue(any(item.code == "remove_degenerate_faces" for item in result.changes))
 
+    def test_closed_disconnected_shells_are_oriented_outward_independently(self):
+        base = ((0,2,1),(0,1,3),(1,2,3),(2,0,3))
+        vertices = (
+            (0,0,0),(1,0,0),(0,1,0),(0,0,1),
+            (4,0,0),(5,0,0),(4,1,0),(4,0,1),
+        )
+        faces = base + tuple((a+4,c+4,b+4) for a,b,c in base)
+        repaired = repair_mesh(TriangleMesh(vertices,faces))
+        components = __import__("hx3d_print_toolkit").analyze_mesh_components(repaired.mesh)
+        self.assertEqual(len(components), 2)
+        self.assertTrue(all(item.signed_volume > 0 for item in components))
+
     def test_repair_does_not_mutate_source(self):
         mesh = TriangleMesh(((0,0,0),(1,0,0),(0,1,0),(0,0,0)), ((0,1,2),(3,1,2)))
         original = (mesh.vertices, mesh.faces)
