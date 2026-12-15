@@ -30,10 +30,22 @@ class ThreeMFRepairOptions:
     remove_degenerate_triangles: bool = True
     remove_duplicate_triangles: bool = True
     minimum_triangle_area_mm2: float = 1e-15
+    include_object_ids: tuple[str, ...] | None = None
+    exclude_object_ids: tuple[str, ...] = ()
 
     def __post_init__(self) -> None:
         if not isinstance(self.remove_degenerate_triangles, bool) or not isinstance(self.remove_duplicate_triangles, bool):
             raise ValueError("repair toggles must be boolean.")
+        for label, values in (("include_object_ids", self.include_object_ids),
+                              ("exclude_object_ids", self.exclude_object_ids)):
+            if values is None and label == "include_object_ids":
+                continue
+            if not isinstance(values, tuple) or any(not isinstance(value, str) or not value for value in values):
+                raise ValueError(f"{label} must be a tuple of non-empty object IDs.")
+            if len(values) != len(set(values)):
+                raise ValueError(f"{label} must not contain duplicate object IDs.")
+        if self.include_object_ids is not None and set(self.include_object_ids) & set(self.exclude_object_ids):
+            raise ValueError("an object ID cannot be both included and excluded.")
         if isinstance(self.minimum_triangle_area_mm2, bool):
             raise ValueError("minimum_triangle_area_mm2 must be finite and non-negative.")
         try:
@@ -187,6 +199,10 @@ def _repair_model(root, scale, options):
         vertices = vertices_node.findall(_tag("vertex"))
         triangles = triangles_node.findall(_tag("triangle"))
         object_id = obj.get("id", "")
+        if options.include_object_ids is not None and object_id not in options.include_object_ids:
+            continue
+        if object_id in options.exclude_object_ids:
+            continue
         kept = []
         removed_triangles = []
         seen = {}
@@ -298,6 +314,14 @@ def repair_3mf(data: bytes | bytearray | memoryview,
         warnings=warnings,
     )
     return repaired, report
+
+
+def preview_3mf_repair(data: bytes | bytearray | memoryview,
+                       options: ThreeMFRepairOptions | None = None
+                       ) -> ThreeMFRepairReport:
+    """Calculate proposed 3MF repair changes without returning or writing a package."""
+    _, report = repair_3mf(data, options)
+    return report
 
 
 def repair_3mf_file(source_path: str | Path, destination_path: str | Path,
