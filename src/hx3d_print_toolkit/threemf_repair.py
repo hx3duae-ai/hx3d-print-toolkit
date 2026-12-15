@@ -72,6 +72,46 @@ class ThreeMFRepairOptions:
 
 
 @dataclass(frozen=True)
+class ThreeMFRepairProfile:
+    profile_id: str
+    options: ThreeMFRepairOptions
+    description: str
+
+    def __post_init__(self) -> None:
+        if not self.profile_id or not isinstance(self.options, ThreeMFRepairOptions):
+            raise ValueError("A repair profile requires an ID and valid repair options.")
+
+
+def get_3mf_repair_profile(profile_id: str = "safe-default") -> ThreeMFRepairProfile:
+    """Return a deterministic built-in 3MF repair policy by stable ID."""
+    if profile_id == "safe-default":
+        return ThreeMFRepairProfile(
+            "safe-default",
+            ThreeMFRepairOptions(
+                remove_degenerate_triangles=True,
+                remove_duplicate_triangles=True,
+                orient_triangle_winding=False,
+                weld_tolerance_mm=0.0,
+                minimum_triangle_area_mm2=1e-15,
+            ),
+            "Remove only degenerate and exact duplicate faces; do not weld or reorient.",
+        )
+    if profile_id == "manifold-orientation":
+        return ThreeMFRepairProfile(
+            "manifold-orientation",
+            ThreeMFRepairOptions(
+                remove_degenerate_triangles=True,
+                remove_duplicate_triangles=True,
+                orient_triangle_winding=True,
+                weld_tolerance_mm=0.0,
+                minimum_triangle_area_mm2=1e-15,
+            ),
+            "Safe cleanup plus winding correction on proven manifold components.",
+        )
+    raise ValueError(f"Unknown 3MF repair profile: {profile_id}")
+
+
+@dataclass(frozen=True)
 class ThreeMFRepairChange:
     object_id: str
     code: str
