@@ -352,6 +352,7 @@ from .mesh_engine import (
 
 
 from .threemf_repair import (
-    ThreeMFPackagePart, ThreeMFRepairOptions, ThreeMFRepairProfile, get_3mf_repair_profile,\n    ThreeMFRepairChange, ThreeMFRepairReport,
+    ThreeMFPackagePart, ThreeMFRepairOptions, ThreeMFRepairProfile, get_3mf_repair_profile,
+    ThreeMFRepairChange, ThreeMFRepairReport,
     repair_3mf, repair_3mf_file, preview_3mf_repair,
 )
