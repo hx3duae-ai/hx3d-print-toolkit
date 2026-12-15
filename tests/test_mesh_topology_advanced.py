@@ -1,0 +1,98 @@
+import unittest
+
+from hx3d_print_toolkit import analyze_vertex_links, find_self_intersections
+
+
+class TestAdvancedMeshTopology(unittest.TestCase):
+    def test_finds_non_adjacent_intersecting_triangles(self):
+        vertices = [
+            (0, 0, 0), (2, 0, 0), (0, 2, 0),
+            (0.5, 0.5, -1), (0.5, 0.5, 1), (1.5, 0.5, 0),
+        ]
+        report = find_self_intersections(vertices, [(0, 1, 2), (3, 4, 5)])
+        self.assertEqual(report.intersection_pairs, ((0, 1),))
+        self.assertEqual(report.candidate_pair_count, 1)
+
+    def test_finds_coplanar_triangle_overlap(self):
+        vertices = [
+            (0, 0, 0), (2, 0, 0), (0, 2, 0),
+            (0.5, 0.5, 0), (2, 0.5, 0), (0.5, 2, 0),
+        ]
+        report = find_self_intersections(vertices, [(0, 1, 2), (3, 4, 5)])
+        self.assertEqual(report.intersection_pairs, ((0, 1),))
+
+    def test_does_not_report_disjoint_coplanar_triangles(self):
+        vertices = [
+            (0, 0, 0), (1, 0, 0), (0, 1, 0),
+            (3, 3, 0), (4, 3, 0), (3, 4, 0),
+        ]
+        report = find_self_intersections(vertices, [(0, 1, 2), (3, 4, 5)])
+        self.assertEqual(report.intersection_pairs, ())
+        self.assertEqual(report.candidate_pair_count, 0)
+
+    def test_excludes_adjacent_faces_by_default(self):
+        vertices = [(0, 0, 0), (1, 0, 0), (0, 1, 0), (0, -1, 0)]
+        faces = [(0, 1, 2), (1, 0, 3)]
+        self.assertEqual(find_self_intersections(vertices, faces).intersection_pairs, ())
+        self.assertEqual(
+            find_self_intersections(vertices, faces, include_adjacent=True).intersection_pairs,
+            ((0, 1),),
+        )
+
+    def test_skips_degenerate_triangles(self):
+        vertices = [(0, 0, 0), (1, 0, 0), (0, 1, 0), (2, 0, 0)]
+        report = find_self_intersections(vertices, [(0, 0, 1), (0, 1, 2)])
+        self.assertEqual(report.skipped_degenerate_triangles, (0,))
+        self.assertEqual(report.intersection_pairs, ())
+
+    def test_uses_scale_aware_default_tolerance(self):
+        small = [(x * 1e-4, y * 1e-4, z * 1e-4)
+                 for x, y, z in [(0,0,0),(2,0,0),(0,2,0),(0.5,0.5,-1),(0.5,0.5,1),(1.5,0.5,0)]]
+        large = [(x * 1e4, y * 1e4, z * 1e4)
+                 for x, y, z in [(0,0,0),(2,0,0),(0,2,0),(0.5,0.5,-1),(0.5,0.5,1),(1.5,0.5,0)]]
+        small_report = find_self_intersections(small, [(0,1,2),(3,4,5)])
+        large_report = find_self_intersections(large, [(0,1,2),(3,4,5)])
+        self.assertEqual(small_report.intersection_pairs, ((0, 1),))
+        self.assertEqual(large_report.intersection_pairs, ((0, 1),))
+        self.assertGreater(large_report.effective_tolerance, small_report.effective_tolerance)
+
+    def test_rejects_invalid_triangle_indices(self):
+        with self.assertRaisesRegex(ValueError, "outside the vertex array"):
+            find_self_intersections([(0,0,0)], [(0,1,2)])
+
+    def test_rejects_invalid_tolerance(self):
+        with self.assertRaisesRegex(ValueError, "finite and non-negative"):
+            find_self_intersections([], [], tolerance=float("nan"))
+
+    def test_detects_bow_tie_vertex(self):
+        vertices = [(0,0,0),(1,0,0),(0,1,0),(-1,0,0),(0,-1,0)]
+        report = analyze_vertex_links(vertices, [(0,1,2),(0,3,4)])
+        self.assertEqual(report.bow_tie_vertices, (0,))
+        self.assertEqual(report.non_manifold_vertices, (0,))
+        self.assertEqual(report.issues[0].kind, "bow_tie")
+
+    def test_accepts_single_triangle_boundary_links(self):
+        vertices = [(0,0,0),(1,0,0),(0,1,0)]
+        report = analyze_vertex_links(vertices, [(0,1,2)])
+        self.assertEqual(report.issues, ())
+        self.assertEqual(report.non_manifold_vertices, ())
+
+    def test_accepts_closed_tetrahedron_vertex_links(self):
+        vertices = [(0,0,0),(1,0,0),(0,1,0),(0,0,1)]
+        faces = [(0,2,1),(0,1,3),(1,2,3),(2,0,3)]
+        report = analyze_vertex_links(vertices, faces)
+        self.assertEqual(report.issues, ())
+
+    def test_detects_branching_vertex_link(self):
+        vertices = [(0,0,0),(1,0,0),(0,1,0),(-1,0,0),(0,-1,0),(0,0,1)]
+        faces = [(0,1,2),(0,3,1),(0,4,1),(0,1,5)]
+        report = analyze_vertex_links(vertices, faces)
+        self.assertIn(0, report.non_manifold_vertices)
+
+    def test_rejects_repeated_indices_in_vertex_link_analysis(self):
+        with self.assertRaisesRegex(ValueError, "distinct"):
+            analyze_vertex_links([(0,0,0),(1,0,0)], [(0,0,1)])
+
+
+if __name__ == "__main__":
+    unittest.main()
