@@ -830,3 +830,134 @@ def find_nested_shells(
             elif left_inside_right and right_inside_left:
                 uncertain.append((left.component_index, right.component_index))
     return NestedShellReport(tuple(nested), tuple(uncertain), tested)
+
+
+@dataclass(frozen=True)
+class WallThicknessSample:
+    face_index: int
+    component_index: int
+    thickness: float | None
+    opposing_face_index: int | None
+
+
+@dataclass(frozen=True)
+class WallThicknessReport:
+    samples: tuple[WallThicknessSample, ...]
+    eligible_face_count: int
+    hit_count: int
+    coverage: float
+    confidence: float
+    minimum_thickness: float | None
+    median_thickness: float | None
+    maximum_thickness: float | None
+    thin_face_indices: tuple[int, ...]
+    skipped_components: tuple[int, ...]
+    effective_tolerance: float
+
+
+def _ray_triangle_distance(origin, direction, triangle, tolerance):
+    edge1 = _vec_sub(triangle[1], triangle[0])
+    edge2 = _vec_sub(triangle[2], triangle[0])
+    h = _cross(direction, edge2)
+    determinant = _dot(edge1, h)
+    if abs(determinant) <= 1e-15:
+        return None
+    inverse = 1.0 / determinant
+    offset = _vec_sub(origin, triangle[0])
+    u = inverse * _dot(offset, h)
+    if u < -tolerance or u > 1.0 + tolerance:
+        return None
+    q = _cross(offset, edge1)
+    v = inverse * _dot(direction, q)
+    if v < -tolerance or u + v > 1.0 + tolerance:
+        return None
+    distance = inverse * _dot(edge2, q)
+    return distance if distance > tolerance else None
+
+
+def estimate_wall_thickness_field(
+    vertices: Sequence[Sequence[float]],
+    triangles: Sequence[Sequence[int]],
+    *,
+    minimum_wall_thickness: float | None = None,
+    tolerance: float | None = None,
+) -> WallThicknessReport:
+    """Estimate face-centre wall thickness by inward ray casting on closed shells.
+
+    Only closed, manifold, consistently wound components are sampled. Coverage
+    is the fraction of eligible faces with a valid opposing-surface hit; it is
+    a confidence proxy, not a statistical guarantee.
+    """
+    points, faces = _validate_topology_input(vertices, triangles)
+    diagonal = _norm(_vec_sub(_bounds(points)[1], _bounds(points)[0])) if points else 0.0
+    effective = max(diagonal * 1e-9, 1e-12) if tolerance is None else float(tolerance)
+    if not math.isfinite(effective) or effective < 0:
+        raise ValueError("tolerance must be finite and non-negative.")
+    threshold = None if minimum_wall_thickness is None else float(minimum_wall_thickness)
+    if threshold is not None and (not math.isfinite(threshold) or threshold <= 0):
+        raise ValueError("minimum_wall_thickness must be finite and positive.")
+    shell_analysis = analyze_shells(points, faces)
+    samples = []
+    eligible_count = 0
+    skipped = []
+    for shell in shell_analysis.shells:
+        if not shell.is_closed or not shell.is_manifold or not shell.is_orientable:
+            skipped.append(shell.component_index)
+            continue
+        edge_directions = {}
+        for face_index in shell.face_indices:
+            face = faces[face_index]
+            for first, second in ((face[0], face[1]), (face[1], face[2]), (face[2], face[0])):
+                edge = (min(first, second), max(first, second))
+                edge_directions.setdefault(edge, []).append(1 if first < second else -1)
+        if any(len(directions) != 2 or directions[0] == directions[1]
+               for directions in edge_directions.values()):
+            skipped.append(shell.component_index)
+            continue
+        for face_index in shell.face_indices:
+            face = faces[face_index]
+            a, b, c = (points[index] for index in face)
+            normal_raw = _cross(_vec_sub(b, a), _vec_sub(c, a))
+            normal_length = _norm(normal_raw)
+            if normal_length <= 1e-30:
+                continue
+            normal = tuple(value / normal_length for value in normal_raw)
+            if shell.signed_volume < 0:
+                normal = tuple(-value for value in normal)
+            inward = tuple(-value for value in normal)
+            origin = tuple((a[axis] + b[axis] + c[axis]) / 3.0
+                           + inward[axis] * max(effective, diagonal * 1e-9, 1e-10)
+                           for axis in range(3))
+            eligible_count += 1
+            adjacent_vertices = set(face)
+            best_distance = None
+            best_face = None
+            for other_index in shell.face_indices:
+                if other_index == face_index or adjacent_vertices.intersection(faces[other_index]):
+                    continue
+                other_triangle = tuple(points[index] for index in faces[other_index])
+                distance = _ray_triangle_distance(origin, inward, other_triangle, effective)
+                if distance is not None and (best_distance is None or distance < best_distance):
+                    best_distance = distance
+                    best_face = other_index
+            samples.append(WallThicknessSample(
+                face_index, shell.component_index, best_distance, best_face
+            ))
+    hits = [sample.thickness for sample in samples if sample.thickness is not None]
+    ordered_hits = sorted(hits)
+    median = None
+    if ordered_hits:
+        middle = len(ordered_hits) // 2
+        median = (ordered_hits[middle] if len(ordered_hits) % 2
+                  else (ordered_hits[middle-1] + ordered_hits[middle]) / 2.0)
+    coverage = len(hits) / eligible_count if eligible_count else 0.0
+    thin = tuple(sorted(
+        sample.face_index for sample in samples
+        if threshold is not None and sample.thickness is not None
+        and sample.thickness < threshold
+    ))
+    return WallThicknessReport(
+        tuple(samples), eligible_count, len(hits), coverage, coverage,
+        min(hits) if hits else None, median, max(hits) if hits else None,
+        thin, tuple(sorted(set(skipped))), effective,
+    )
