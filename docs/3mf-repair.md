@@ -46,7 +46,7 @@ For byte-oriented workflows, use `repair_3mf(data, options)`; it returns
 - Component object references and transforms.
 - Build items and their transforms.
 - Core model metadata.
-- Package entries other than the selected model XML, copied byte-for-byte.
+- Package entries other than the selected model XML, preserved by uncompressed content and ZIP compression method.
 - Extension-bearing triangle elements and unknown child elements in the
   triangle container; such triangles are retained and flagged instead of
   being removed speculatively.
