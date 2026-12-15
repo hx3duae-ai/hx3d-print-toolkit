@@ -195,6 +195,25 @@ class TestThreeMFRepair(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "finite and non-negative"):
             ThreeMFRepairOptions(minimum_triangle_area_mm2=float("nan"))
 
+    def test_validates_internal_relationship_targets(self):
+        relationships = (f'<Relationships xmlns="{REL}">'
+                         '<Relationship Id="texture" Type="urn:vendor:texture" '
+                         'Target="Textures/texture.png"/></Relationships>')
+        extra = {"3D/_rels/model.model.rels": relationships,
+                 "3D/Textures/texture.png": b"texture-data"}
+        repaired, report = repair_3mf(make_package(object_with_faces(
+            '<triangle v1="0" v2="1" v3="2"/>'), extra_parts=extra))
+        self.assertFalse(report.changed)
+
+    def test_rejects_missing_internal_relationship_target(self):
+        relationships = (f'<Relationships xmlns="{REL}">'
+                         '<Relationship Id="missing" Type="urn:vendor:missing" '
+                         'Target="missing.bin"/></Relationships>')
+        extra = {"3D/_rels/model.model.rels": relationships}
+        with self.assertRaisesRegex(ValueError, "target is missing"):
+            repair_3mf(make_package(object_with_faces(
+                '<triangle v1="0" v2="1" v3="2"/>'), extra_parts=extra))
+
     def test_reports_package_manifests_and_preserves_other_part_crc(self):
         extra = {"Metadata/custom.xml": b"<custom>retained</custom>"}
         source = make_package(object_with_faces(
