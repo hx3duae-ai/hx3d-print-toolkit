@@ -531,6 +531,10 @@ def estimate_wall_thickness(mesh: TriangleMesh, *, sample_limit: int=500, max_di
     """
     if sample_limit<1 or not math.isfinite(max_distance_mm) or max_distance_mm<=0:
         raise ValueError("sample_limit and max_distance_mm must be positive.")
+    if len(mesh.faces)>MAX_WALL_THICKNESS_FACES:
+        return WallThicknessEstimate(None,None,None,0,"sampled_ray_cast",
+                                     ("mesh_exceeds_wall_thickness_face_limit",))
+    sample_limit=min(sample_limit,MAX_WALL_THICKNESS_SAMPLES)
     if not mesh.faces: return WallThicknessEstimate(None,None,None,0,"sampled_ray_cast",("empty_mesh",))
     stride=max(1,math.ceil(len(mesh.faces)/sample_limit))
     samples=[]
@@ -605,6 +609,8 @@ def export_glb(mesh: TriangleMesh) -> bytes:
     if not mesh.vertices or not mesh.faces:
         raise ValueError("A preview requires at least one vertex and one face.")
     positions=[component for p in mesh.vertices for component in p]
+    if any(abs(value)>3.4028234e38 for value in positions):
+        raise ValueError("Mesh coordinates exceed glTF float32 limits.")
     indices=[i for f in mesh.faces for i in f]
     if max(indices)>65535:
         index_format="<I"; component_type=5125
