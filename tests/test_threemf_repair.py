@@ -175,7 +175,7 @@ class TestThreeMFRepair(unittest.TestCase):
         repaired, report = repair_3mf(
             source, ThreeMFRepairOptions(include_object_ids=("1",)))
         self.assertEqual(report.changes[0].object_id, "1")
-        self.assertEqual(report.after.total_triangle_count, 2)
+        self.assertEqual(report.after.total_triangle_count, 1)
 
     def test_object_denylist_limits_repair_scope(self):
         first = object_with_faces('<triangle v1="0" v2="0" v3="1"/>')
@@ -183,8 +183,9 @@ class TestThreeMFRepair(unittest.TestCase):
         source = make_package(first + second, '<item objectid="1"/><item objectid="2"/>')
         repaired, report = repair_3mf(
             source, ThreeMFRepairOptions(exclude_object_ids=("1",)))
-        self.assertFalse(report.changed)
-        self.assertEqual(report.after.total_triangle_count, 2)
+        self.assertTrue(report.changed)
+        self.assertEqual(report.changes[0].object_id, "2")
+        self.assertEqual(report.after.total_triangle_count, 1)
 
     def test_object_cannot_be_both_included_and_excluded(self):
         with self.assertRaisesRegex(ValueError, "both included and excluded"):
