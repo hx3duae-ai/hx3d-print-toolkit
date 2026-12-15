@@ -7,6 +7,11 @@ All notable project changes are documented here.
 ### Added
 
 - Advanced 3MF geometry inspection for core mesh resources, nested component transforms, build instances, world-space bounds, unit normalization, topology diagnostics, and mesh statistics.
+- Added a conservative STL mesh-repair engine with copy-only repairs, configurable vertex welding, degenerate/duplicate face removal, component-wise winding correction, optional guarded triangular-hole filling, and before/after repair reports.
+- Added sampled wall-thickness estimation, overhang/thin-feature risk flags, six axis-aligned build-orientation checks, and minimal GLB preview export.
+- Added per-shell topology analysis, face/vertex normals, triangle edge-ratio and angle metrics, boundary-loop extraction, vertex valence, edge-incidence summaries, surface/volume centroids, and safe mesh transforms.
+- Added 20 focused mesh-engine tests covering repair safety, STL round trips, guarded hole filling, shell orientation, topology metrics, transforms, wall-thickness estimates, risk flags, and GLB container structure.
+
 - Added build-volume fit checks, geometry report comparisons, and aggregate mesh-quality summaries for 3MF files.
 - Added 24 focused 3MF geometry tests covering transforms, units, nested components, topology findings, invalid references, and build-volume checks.
 - JSON and CSV report serialization now recursively supports dataclass instances, including nested dataclasses and sequences, while retaining custom to_dict() support.
