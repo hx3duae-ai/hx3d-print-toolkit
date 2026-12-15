@@ -135,6 +135,34 @@ class TestThreeMFRepair(unittest.TestCase):
         self.assertFalse(second_report.changed)
         self.assertEqual(second_report.after.total_triangle_count, 1)
 
+    def test_welds_core_xyz_vertices_and_removes_collapsed_duplicates(self):
+        resources = ('<object id="1"><mesh><vertices>'
+                     '<vertex x="0" y="0" z="0"/><vertex x="1" y="0" z="0"/>'
+                     '<vertex x="0" y="1" z="0"/><vertex x="0" y="0" z="0"/>'
+                     '</vertices><triangles>'
+                     '<triangle v1="0" v2="1" v3="2"/>'
+                     '<triangle v1="3" v2="1" v3="2"/>'
+                     '</triangles></mesh></object>')
+        repaired, report = repair_3mf(
+            make_package(resources), ThreeMFRepairOptions(weld_tolerance_mm=0.001))
+        with zipfile.ZipFile(BytesIO(repaired)) as archive:
+            root = ET.fromstring(archive.read("3D/model.model"))
+        vertices = root.findall(f".//{{{CORE}}}vertex")
+        triangles = root.findall(f".//{{{CORE}}}triangle")
+        self.assertEqual(len(vertices), 3)
+        self.assertEqual(len(triangles), 1)
+        self.assertIn("weld_core_vertices", {change.code for change in report.changes})
+
+    def test_welding_refuses_unknown_vertex_properties(self):
+        resources = ('<object id="1"><mesh><vertices>'
+                     '<vertex x="0" y="0" z="0" vendor="keep"/>'
+                     '<vertex x="1" y="0" z="0"/><vertex x="0" y="1" z="0"/>'
+                     '</vertices><triangles><triangle v1="0" v2="1" v3="2"/>'
+                     '</triangles></mesh></object>')
+        with self.assertRaisesRegex(ValueError, "XYZ vertices"):
+            repair_3mf(make_package(resources),
+                       ThreeMFRepairOptions(weld_tolerance_mm=0.01))
+
     def test_orients_shared_faces_and_swaps_corner_properties(self):
         resources = ('<object id="1"><mesh><vertices>'
                      '<vertex x="0" y="0" z="0"/><vertex x="1" y="0" z="0"/>'
