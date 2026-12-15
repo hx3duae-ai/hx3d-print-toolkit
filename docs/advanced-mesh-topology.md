@@ -47,3 +47,24 @@ a model will slice or print successfully.
 The BVH broad phase bounds pair generation; the SAT stage remains a floating-point tolerance-based predicate.
 
 The BVH regression fixtures include both large separated meshes and a known intersecting pair.
+
+## Boundary graphs and planar hole fills
+
+```python
+from hx3d_print_toolkit import (
+    extract_boundary_graph, analyze_boundary_loops,
+    triangulate_planar_boundary_loop,
+)
+
+components = extract_boundary_graph(vertices, triangles)
+boundary_report = analyze_boundary_loops(vertices, triangles)
+fill = triangulate_planar_boundary_loop(vertices, boundary_report.loops[0].vertex_indices)
+print(fill.triangles, fill.projected_area, fill.maximum_planarity_deviation)
+```
+
+Boundary graph components retain branch vertices rather than being forced into
+closed loops. Closed loops receive perimeter, projected area, normal, and
+maximum planarity-deviation measurements. Hole triangulation uses deterministic
+ear clipping and rejects loops outside the requested planarity tolerance.
+The returned faces are a proposal; callers must append them to a copy of the
+mesh and independently validate the resulting topology.
