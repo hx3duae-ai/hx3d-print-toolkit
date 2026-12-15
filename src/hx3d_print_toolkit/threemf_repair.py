@@ -54,15 +54,80 @@ class ThreeMFRepairChange:
 
 
 @dataclass(frozen=True)
+class ThreeMFPackagePart:
+    name: str
+    uncompressed_size: int
+    compressed_size: int
+    crc32: int
+    compression_method: int
+
+
+@dataclass(frozen=True)
 class ThreeMFRepairReport:
     before: ThreeMFGeometryReport
     after: ThreeMFGeometryReport
     changes: tuple[ThreeMFRepairChange, ...]
+    package_manifest_before: tuple[ThreeMFPackagePart, ...]
+    package_manifest_after: tuple[ThreeMFPackagePart, ...]
     source_sha256: str
     output_sha256: str
     changed: bool
     requires_manual_review: bool
     warnings: tuple[str, ...]
+
+
+_MAX_TOTAL_UNCOMPRESSED_BYTES = 512 * 1024 * 1024
+_MAX_SINGLE_PART_BYTES = 256 * 1024 * 1024
+_MAX_COMPRESSION_RATIO = 250.0
+
+
+def _package_manifest(data):
+    try:
+        with zipfile.ZipFile(BytesIO(data), "r") as archive:
+            entries = archive.infolist()
+            names = [entry.filename for entry in entries]
+            if len(names) != len(set(names)):
+                raise ValueError("3MF package contains duplicate part names.")
+            total_size = sum(entry.file_size for entry in entries)
+            if total_size > _MAX_TOTAL_UNCOMPRESSED_BYTES:
+                raise ValueError("3MF package expands beyond the safe uncompressed-size limit.")
+            manifest = []
+            for entry in entries:
+                if entry.file_size > _MAX_SINGLE_PART_BYTES:
+                    raise ValueError(f"3MF package part is too large: {entry.filename}")
+                ratio = entry.file_size / max(entry.compress_size, 1)
+                if entry.file_size > 1024 * 1024 and ratio > _MAX_COMPRESSION_RATIO:
+                    raise ValueError(f"3MF package part has an unsafe compression ratio: {entry.filename}")
+                manifest.append(ThreeMFPackagePart(
+                    entry.filename, entry.file_size, entry.compress_size,
+                    entry.CRC, entry.compress_type,
+                ))
+            return tuple(manifest)
+    except zipfile.BadZipFile:
+        raise ValueError("Input is not a valid 3MF ZIP package.") from None
+
+
+def _verify_written_package(data, expected_model_part, before_manifest):
+    try:
+        with zipfile.ZipFile(BytesIO(data), "r") as archive:
+            corrupt = archive.testzip()
+            if corrupt is not None:
+                raise ValueError(f"Repaired 3MF package failed CRC verification: {corrupt}")
+            model_part = _find_model_part(archive)
+            if model_part != expected_model_part:
+                raise ValueError("Repaired 3MF package changed its model relationship target.")
+            _validate_content_types(archive, model_part)
+        after_manifest = _package_manifest(data)
+    except zipfile.BadZipFile:
+        raise ValueError("Repaired 3MF package is not a valid ZIP archive.") from None
+    before_by_name = {item.name: item for item in before_manifest}
+    after_by_name = {item.name: item for item in after_manifest}
+    if before_by_name.keys() != after_by_name.keys():
+        raise ValueError("Repaired 3MF package changed its package-part manifest.")
+    for name, before_part in before_by_name.items():
+        if name != expected_model_part and before_part != after_by_name[name]:
+            raise ValueError(f"Repaired 3MF package unexpectedly changed part: {name}")
+    return after_manifest
 
 
 def _triangle_area_mm(vertices, triangle, scale):
@@ -182,6 +247,7 @@ def repair_3mf(data: bytes | bytearray | memoryview,
     opts = options or ThreeMFRepairOptions()
     if not isinstance(opts, ThreeMFRepairOptions):
         raise ValueError("options must be a ThreeMFRepairOptions instance.")
+    manifest_before = _package_manifest(source)
     before = analyze_3mf_geometry(source)
     try:
         with zipfile.ZipFile(BytesIO(source), "r") as archive:
@@ -205,8 +271,11 @@ def repair_3mf(data: bytes | bytearray | memoryview,
             repaired = output_stream.getvalue()
     except zipfile.BadZipFile:
         raise ValueError("Input is not a valid 3MF ZIP package.") from None
+    except (OSError, RuntimeError, NotImplementedError):
+        raise ValueError("Unable to safely read every 3MF package part.") from None
     if len(repaired) > MAX_PACKAGE_BYTES:
         raise ValueError("Repaired 3MF package exceeds the supported size limit.")
+    manifest_after = _verify_written_package(repaired, model_part, manifest_before)
     after = analyze_3mf_geometry(repaired)
     remaining = tuple(after.warnings)
     warnings = tuple(dict.fromkeys((*repair_warnings, *remaining)))
@@ -214,6 +283,8 @@ def repair_3mf(data: bytes | bytearray | memoryview,
         before=before,
         after=after,
         changes=changes,
+        package_manifest_before=manifest_before,
+        package_manifest_after=manifest_after,
         source_sha256=sha256(source).hexdigest(),
         output_sha256=sha256(repaired).hexdigest(),
         changed=bool(changes),
