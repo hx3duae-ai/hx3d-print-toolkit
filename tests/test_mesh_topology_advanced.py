@@ -135,6 +135,17 @@ class TestAdvancedMeshTopology(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "planarity tolerance"):
             triangulate_planar_boundary_loop(vertices, (0,1,2,3), planarity_tolerance=1e-4)
 
+    def test_ignores_unrelated_far_vertices_when_scaling_loop_tolerance(self):
+        vertices = [(0,0,0),(1,0,0),(1,1,0),(0,1,0),(1e9,1e9,1e9),(0.5,0.5,0)]
+        faces = [(0,1,5),(1,2,5),(2,3,5),(3,0,5)]
+        report = analyze_boundary_loops(vertices, faces)
+        self.assertTrue(report.loops[0].is_planar)
+
+    def test_refuses_self_intersecting_boundary_polygon(self):
+        vertices = [(0,0,0),(1,1,0),(0,1,0),(1,0,0)]
+        with self.assertRaises(ValueError):
+            triangulate_planar_boundary_loop(vertices, (0,1,2,3))
+
     def test_rejects_invalid_triangle_indices(self):
         with self.assertRaisesRegex(ValueError, "outside the vertex array"):
             find_self_intersections([(0,0,0)], [(0,1,2)])
