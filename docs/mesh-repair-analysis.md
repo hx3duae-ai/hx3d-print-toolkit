@@ -74,6 +74,16 @@ overwrites its source.
 65. Place the mesh's lowest Z coordinate on a chosen build-plate plane.
 66. Reverse all triangle winding without changing vertex coordinates.
 67. Calculate a signed-volume centroid only for consistently oriented closed shells.
+68. Report bounding-box center, diagonal, and dimension ratios.
+69. Classify upward-, downward-, and near-vertical face orientations.
+70. Calculate overhang face area and its fraction of total surface area.
+71. Count isolated, boundary, and non-manifold vertices.
+72. Report vertex-valence histograms.
+73. Return exact degenerate face indices.
+74. Group duplicate faces by their unordered vertex indices.
+75. Return exact unused vertex indices.
+76. Return exact boundary-edge index pairs.
+77. Return exact non-manifold-edge index pairs.
 
 ## Public API
 
@@ -90,6 +100,9 @@ overwrites its source.
 - `compare_meshes`, `mesh_edge_summary`, `vertex_valences`
 - `translate_mesh`, `scale_mesh`, `rotate_mesh`, `center_mesh_at_origin`
 - `place_mesh_on_build_plate`, `flip_mesh_normals`, `mesh_volume_centroid`
+- `mesh_geometry_metrics`, `analyze_face_orientations`, `analyze_vertex_topology`
+- `find_degenerate_faces`, `find_duplicate_face_groups`, `find_unused_vertices`
+- `find_boundary_edges`, `find_non_manifold_edges`
 - `export_glb`
 
 Example:
