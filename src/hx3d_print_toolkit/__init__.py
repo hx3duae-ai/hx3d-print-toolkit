@@ -320,6 +320,10 @@ __all__ = [
     "TriangleQualityReport", "MeshComponentReport", "face_normals", "vertex_normals",
     "analyze_triangle_quality", "connected_face_components", "analyze_mesh_components",
     "extract_boundary_loops", "surface_area_centroid",
+    "MeshComparison", "MeshEdgeSummary", "compare_meshes", "mesh_edge_summary",
+    "vertex_valences", "translate_mesh", "scale_mesh", "rotate_mesh",
+    "center_mesh_at_origin", "place_mesh_on_build_plate", "flip_mesh_normals",
+    "mesh_volume_centroid",
 ]
 
 from .mesh_engine import (
@@ -331,5 +335,8 @@ from .mesh_engine import (
     detect_print_risks, export_glb, TriangleQualityReport, MeshComponentReport,
     face_normals, vertex_normals, analyze_triangle_quality,
     connected_face_components, analyze_mesh_components, extract_boundary_loops,
-    surface_area_centroid,
+    surface_area_centroid, MeshComparison, MeshEdgeSummary, compare_meshes,
+    mesh_edge_summary, vertex_valences, translate_mesh, scale_mesh, rotate_mesh,
+    center_mesh_at_origin, place_mesh_on_build_plate, flip_mesh_normals,
+    mesh_volume_centroid,
 )
