@@ -426,6 +426,8 @@ def load_ascii_stl(data: bytes | bytearray | memoryview) -> TriangleMesh:
         if not all(math.isfinite(x) for x in point):
             raise ValueError("STL coordinates must be finite.")
         pending.append(point)  # type: ignore[arg-type]
+        if len(vertices)//3 >= MAX_STL_TRIANGLES:
+            raise ValueError("ASCII STL exceeds the safe triangle inspection limit.")
         if len(pending)==3:
             base=len(vertices); vertices.extend(pending); faces.append((base,base+1,base+2)); pending=[]
     if pending or not faces:
@@ -435,6 +437,8 @@ def load_ascii_stl(data: bytes | bytearray | memoryview) -> TriangleMesh:
 
 def load_stl(data: bytes | bytearray | memoryview) -> TriangleMesh:
     raw=bytes(data)
+    if len(raw)>256*1024*1024:
+        raise ValueError("STL input exceeds the safe package-size limit.")
     if len(raw)>=84:
         count=struct.unpack_from("<I",raw,80)[0]
         if 84+count*50==len(raw):
