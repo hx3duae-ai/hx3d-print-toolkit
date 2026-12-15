@@ -194,7 +194,7 @@ def repair_3mf(data: bytes | bytearray | memoryview,
         changes=changes,
         source_sha256=sha256(source).hexdigest(),
         output_sha256=sha256(repaired).hexdigest(),
-        changed=repaired != source,
+        changed=bool(changes),
         requires_manual_review=bool(warnings),
         warnings=warnings,
     )
