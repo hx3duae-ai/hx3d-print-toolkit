@@ -291,7 +291,7 @@ class TestThreeMFRepair(unittest.TestCase):
                 for info in original.infolist():
                     payload = original.read(info.filename)
                     if info.filename == "3D/model.model":
-                        payload = b'<!DOCTYPE model [<!ENTITY test "value">]>\\n' + payload
+                        payload = b'<!DOCTYPE model [<!ENTITY test "value">]>\n' + payload
                     rewritten.writestr(info, payload)
         with self.assertRaisesRegex(ValueError, "DTD and entity declarations"):
             repair_3mf(stream.getvalue())
