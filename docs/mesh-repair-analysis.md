@@ -139,6 +139,7 @@ print(report.requires_manual_review)
   This heuristic still cannot know the intended CAD surface; inspect the result.
 - The implementation does not automatically delete disconnected components,
   bridge arbitrary holes, remesh, smooth, decimate, or alter dimensions.
+- STL parsing is capped at 500,000 triangles and 256 MiB input size. Wall-thickness sampling is capped at 200 rays and skipped above 50,000 faces to bound worst-case quadratic work.
 - Wall thickness is a sampled ray-cast estimate, not a certified minimum
   thickness calculation. Concave geometry, self-intersections, open surfaces,
   thin features, and coarse sampling can produce missed or misleading results.
