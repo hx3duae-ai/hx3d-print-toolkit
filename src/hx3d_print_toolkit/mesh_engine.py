@@ -908,7 +908,13 @@ def flip_mesh_normals(mesh: TriangleMesh) -> TriangleMesh:
 def mesh_volume_centroid(mesh: TriangleMesh) -> Vector | None:
     """Calculate the signed tetrahedral volume centroid for a closed oriented mesh."""
     analysis=analyze_mesh(mesh)
-    if not analysis.watertight or abs(analysis.signed_volume)<=1e-15:
+    if (not analysis.watertight or analysis.inconsistent_winding_edges
+            or abs(analysis.signed_volume)<=1e-15):
+        return None
+    shell_signs={1 if item.signed_volume>0 else -1
+                 for item in analyze_mesh_components(mesh)
+                 if abs(item.signed_volume)>1e-15}
+    if len(shell_signs)>1:
         return None
     weighted=[0.0,0.0,0.0]
     for face in mesh.faces:
