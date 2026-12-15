@@ -334,7 +334,7 @@ __all__ = [
     "find_self_intersections", "analyze_vertex_links",
     "BoundaryGraphComponent", "BoundaryLoopMetrics", "BoundaryTopologyReport",
     "HoleFillReport", "extract_boundary_graph", "analyze_boundary_loops",
-    "triangulate_planar_boundary_loop", "ShellMetrics", "ShellAnalysisReport",
+    "triangulate_planar_boundary_loop", "WallThicknessSample", "WallThicknessReport", "estimate_wall_thickness_field", "ShellMetrics", "ShellAnalysisReport",
     "DuplicateShellReport", "NestedShellReport", "analyze_shells",
     "find_duplicate_coincident_shells", "find_nested_shells",
     "BuildOrientationCandidate", "BuildOrientationSearchReport",
@@ -391,4 +391,9 @@ from .mesh_printability import (
     BuildOrientationCandidate, BuildOrientationSearchReport,
     MeshInstancePlacement, MeshInstancePackingReport,
     search_build_orientations, pack_mesh_instances_on_build_plate,
+)
+
+
+from .mesh_topology_advanced import (
+    WallThicknessSample, WallThicknessReport, estimate_wall_thickness_field,
 )
