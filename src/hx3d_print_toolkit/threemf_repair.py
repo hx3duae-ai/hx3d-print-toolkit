@@ -1,0 +1,236 @@
+"""Metadata-preserving, conservative 3MF mesh repair.
+
+This first 3MF repair stage intentionally avoids vertex welding and remeshing:
+those operations can invalidate per-vertex property indices. It removes only
+provably degenerate triangles and exact duplicate triangles with identical
+property assignments. All package parts other than the selected model XML are
+copied byte-for-byte.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass
+from hashlib import sha256
+from io import BytesIO
+import math
+import os
+from pathlib import Path
+import tempfile
+import xml.etree.ElementTree as ET
+import zipfile
+
+from .threemf import (
+    CORE_NS, MAX_MODEL_XML_BYTES, MAX_PACKAGE_BYTES,
+    _find_model_part, _read_required_part, _tag, _validate_content_types,
+)
+from .threemf_geometry import ThreeMFGeometryReport, analyze_3mf_geometry
+
+
+@dataclass(frozen=True)
+class ThreeMFRepairOptions:
+    remove_degenerate_triangles: bool = True
+    remove_duplicate_triangles: bool = True
+    minimum_triangle_area_mm2: float = 1e-15
+
+    def __post_init__(self) -> None:
+        value = float(self.minimum_triangle_area_mm2)
+        if not math.isfinite(value) or value < 0:
+            raise ValueError("minimum_triangle_area_mm2 must be finite and non-negative.")
+
+
+@dataclass(frozen=True)
+class ThreeMFRepairChange:
+    object_id: str
+    code: str
+    count: int
+    detail: str
+
+
+@dataclass(frozen=True)
+class ThreeMFRepairReport:
+    before: ThreeMFGeometryReport
+    after: ThreeMFGeometryReport
+    changes: tuple[ThreeMFRepairChange, ...]
+    source_sha256: str
+    output_sha256: str
+    changed: bool
+    requires_manual_review: bool
+    warnings: tuple[str, ...]
+
+
+def _triangle_area_mm(vertices, triangle, scale):
+    points = [
+        tuple(float(vertices[int(triangle.get(axis, ""))].get(coord, "")) * scale
+              for coord in ("x", "y", "z"))
+        for axis in ("v1", "v2", "v3")
+    ]
+    ab = tuple(points[1][i] - points[0][i] for i in range(3))
+    ac = tuple(points[2][i] - points[0][i] for i in range(3))
+    cross = (
+        ab[1] * ac[2] - ab[2] * ac[1],
+        ab[2] * ac[0] - ab[0] * ac[2],
+        ab[0] * ac[1] - ab[1] * ac[0],
+    )
+    return 0.5 * math.sqrt(sum(value * value for value in cross))
+
+
+def _duplicate_key(triangle):
+    """Canonicalize a face while retaining the material assigned to each corner."""
+    try:
+        vertices = [int(triangle.attrib[f"v{i}"]) for i in (1, 2, 3)]
+    except (KeyError, ValueError):
+        return None
+    pid = triangle.get("pid")
+    properties = []
+    for corner, vertex in enumerate(vertices, 1):
+        prop = triangle.get(f"p{corner}")
+        properties.append((vertex, prop))
+    return pid, tuple(sorted(properties))
+
+
+def _repair_model(root, scale, options):
+    changes = []
+    warnings = []
+    resources = root.find(_tag("resources"))
+    if resources is None:
+        raise ValueError("3MF model must contain resources.")
+    for obj in resources.findall(_tag("object")):
+        mesh = obj.find(_tag("mesh"))
+        if mesh is None:
+            continue
+        vertices_node = mesh.find(_tag("vertices"))
+        triangles_node = mesh.find(_tag("triangles"))
+        if vertices_node is None or triangles_node is None:
+            raise ValueError(f"3MF mesh object {obj.get('id')} is incomplete.")
+        vertices = vertices_node.findall(_tag("vertex"))
+        triangles = triangles_node.findall(_tag("triangle"))
+        object_id = obj.get("id", "")
+        kept = []
+        seen = {}
+        degenerate_count = duplicate_count = 0
+        for triangle in triangles:
+            area = _triangle_area_mm(vertices, triangle, scale)
+            try:
+                indices = tuple(int(triangle.attrib[f"v{i}"]) for i in (1, 2, 3))
+            except (KeyError, ValueError):
+                raise ValueError(f"Invalid triangle indices in 3MF object {object_id}.") from None
+            if any(index < 0 or index >= len(vertices) for index in indices):
+                raise ValueError(f"Triangle index is outside the vertex list in 3MF object {object_id}.")
+            is_degenerate = len(set(indices)) != 3 or area <= options.minimum_triangle_area_mm2
+            if options.remove_degenerate_triangles and is_degenerate:
+                degenerate_count += 1
+                continue
+            key = _duplicate_key(triangle)
+            if options.remove_duplicate_triangles and key is not None and key in seen:
+                duplicate_count += 1
+                continue
+            if key is not None:
+                seen[key] = True
+            kept.append(triangle)
+        if degenerate_count:
+            changes.append(ThreeMFRepairChange(
+                object_id, "remove_degenerate_triangles", degenerate_count,
+                "Removed zero-area or repeated-index triangles; vertex/property tables were not changed.",
+            ))
+        if duplicate_count:
+            changes.append(ThreeMFRepairChange(
+                object_id, "remove_duplicate_triangles", duplicate_count,
+                "Removed exact duplicate faces with matching per-corner property assignments.",
+            ))
+        if degenerate_count or duplicate_count:
+            for child in list(triangles_node):
+                triangles_node.remove(child)
+            triangles_node.extend(kept)
+        if len(vertices) and not kept:
+            warnings.append(f"object:{object_id}:mesh_has_no_triangles_after_repair")
+    return tuple(changes), tuple(warnings)
+
+
+def repair_3mf(data: bytes | bytearray | memoryview,
+               options: ThreeMFRepairOptions | None = None
+               ) -> tuple[bytes, ThreeMFRepairReport]:
+    """Repair safe 3MF triangle defects and return a new package plus audit report.
+
+    Per-vertex property tables, triangle property assignments, components,
+    build items, transforms, metadata, and non-model package parts are retained.
+    The source byte sequence is never modified.
+    """
+    if not isinstance(data, (bytes, bytearray, memoryview)):
+        raise ValueError("data must be bytes, bytearray, or memoryview.")
+    source = bytes(data)
+    if not source or len(source) > MAX_PACKAGE_BYTES:
+        raise ValueError("3MF package is empty or exceeds the supported size limit.")
+    opts = options or ThreeMFRepairOptions()
+    before = analyze_3mf_geometry(source)
+    try:
+        with zipfile.ZipFile(BytesIO(source), "r") as archive:
+            entries = archive.infolist()
+            names = [entry.filename for entry in entries]
+            if len(names) != len(set(names)):
+                raise ValueError("3MF package contains duplicate part names.")
+            model_part = _find_model_part(archive)
+            _validate_content_types(archive, model_part)
+            model_xml = _read_required_part(archive, model_part, max_bytes=MAX_MODEL_XML_BYTES)
+            root = ET.fromstring(model_xml)
+            changes, repair_warnings = _repair_model(root, before.unit_to_mm, opts)
+            ET.register_namespace("", CORE_NS)
+            repaired_xml = ET.tostring(root, encoding="utf-8", xml_declaration=True)
+            output_stream = BytesIO()
+            with zipfile.ZipFile(output_stream, "w") as output:
+                output.comment = archive.comment
+                for info in entries:
+                    payload = repaired_xml if info.filename == model_part else archive.read(info)
+                    output.writestr(info, payload)
+            repaired = output_stream.getvalue()
+    except zipfile.BadZipFile:
+        raise ValueError("Input is not a valid 3MF ZIP package.") from None
+    if len(repaired) > MAX_PACKAGE_BYTES:
+        raise ValueError("Repaired 3MF package exceeds the supported size limit.")
+    after = analyze_3mf_geometry(repaired)
+    remaining = tuple(after.warnings)
+    warnings = tuple(dict.fromkeys((*repair_warnings, *remaining)))
+    report = ThreeMFRepairReport(
+        before=before,
+        after=after,
+        changes=changes,
+        source_sha256=sha256(source).hexdigest(),
+        output_sha256=sha256(repaired).hexdigest(),
+        changed=repaired != source,
+        requires_manual_review=bool(warnings),
+        warnings=warnings,
+    )
+    return repaired, report
+
+
+def repair_3mf_file(source_path: str | Path, destination_path: str | Path,
+                    options: ThreeMFRepairOptions | None = None
+                    ) -> ThreeMFRepairReport:
+    """Repair a 3MF file to a different path using an atomic destination replace."""
+    source = Path(source_path)
+    destination = Path(destination_path)
+    try:
+        if source.resolve() == destination.resolve():
+            raise ValueError("Source and destination must be different files.")
+        if source.stat().st_size > MAX_PACKAGE_BYTES:
+            raise ValueError("3MF package exceeds the supported size limit.")
+        original = source.read_bytes()
+        repaired, report = repair_3mf(original, options)
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        temporary_name = None
+        try:
+            with tempfile.NamedTemporaryFile(
+                mode="wb", prefix=f".{destination.name}.", suffix=".tmp",
+                dir=destination.parent, delete=False,
+            ) as temporary:
+                temporary_name = temporary.name
+                temporary.write(repaired)
+                temporary.flush()
+                os.fsync(temporary.fileno())
+            os.replace(temporary_name, destination)
+        finally:
+            if temporary_name and os.path.exists(temporary_name):
+                os.unlink(temporary_name)
+        return report
+    except ValueError:
+        raise
+    except (OSError, TypeError):
+        raise ValueError("Unable to repair the requested 3MF file.") from None
