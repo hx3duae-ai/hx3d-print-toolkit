@@ -255,6 +255,8 @@ def _orient_triangles_preserving_properties(vertices, triangles):
         property_keys = {key for key in ("p1", "p2", "p3") if key in triangle.attrib}
         if property_keys and property_keys != {"p1", "p2", "p3"}:
             return 0, "orientation_skipped_incomplete_corner_properties"
+        if ("pid" in triangle.attrib) != bool(property_keys):
+            return 0, "orientation_skipped_incomplete_property_group"
         face = tuple(int(triangle.attrib[f"v{i}"]) for i in (1, 2, 3))
         faces.append(face)
         for a, b in ((face[0], face[1]), (face[1], face[2]), (face[2], face[0])):
@@ -317,8 +319,6 @@ def _orient_triangles_preserving_properties(vertices, triangles):
         if not should_flip:
             continue
         triangle = triangles[index]
-        triangle.set("v2", triangle.get("v3"))
-        triangle.set("v3", faces[index][1] if False else triangle.get("v2"))
         # Reassign from the original indexed face to avoid depending on mutation order.
         triangle.set("v2", str(faces[index][2]))
         triangle.set("v3", str(faces[index][1]))
