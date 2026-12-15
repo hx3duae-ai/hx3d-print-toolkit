@@ -176,6 +176,34 @@ class TestMeshEngine(unittest.TestCase):
         self.assertAlmostEqual(centroid[1],0.25)
         self.assertAlmostEqual(centroid[2],0.25)
 
+    def test_mesh_geometry_and_face_orientation_reports(self):
+        from hx3d_print_toolkit import mesh_geometry_metrics, analyze_face_orientations
+        mesh=TriangleMesh(((0,0,0),(1,0,0),(0,1,0)),((0,1,2),))
+        metrics=mesh_geometry_metrics(mesh)
+        self.assertEqual(metrics.bounds_center,(0.5,0.5,0.0))
+        self.assertAlmostEqual(metrics.bounding_box_diagonal,2**0.5)
+        orientation=analyze_face_orientations(mesh)
+        self.assertEqual(orientation.upward_face_count,1)
+        self.assertEqual(orientation.overhang_face_count,0)
+
+    def test_vertex_topology_and_finding_helpers(self):
+        from hx3d_print_toolkit import (
+            analyze_vertex_topology, find_degenerate_faces,
+            find_duplicate_face_groups, find_unused_vertices,
+            find_boundary_edges, find_non_manifold_edges,
+        )
+        mesh=TriangleMesh(
+            ((0,0,0),(1,0,0),(0,1,0),(9,9,9)),
+            ((0,1,2),(2,1,0),(0,0,0)),
+        )
+        topology=analyze_vertex_topology(mesh)
+        self.assertEqual(topology.isolated_vertex_count,1)
+        self.assertEqual(find_degenerate_faces(mesh),(2,))
+        self.assertEqual(find_duplicate_face_groups(mesh),((0,1),))
+        self.assertEqual(find_unused_vertices(mesh),(3,))
+        self.assertEqual(len(find_boundary_edges(mesh)),0)
+        self.assertEqual(len(find_non_manifold_edges(mesh)),3)
+
     def test_glb_has_valid_container_header(self):
         mesh = TriangleMesh(((0,0,0),(1,0,0),(0,1,0)), ((0,1,2),))
         glb = export_glb(mesh)
