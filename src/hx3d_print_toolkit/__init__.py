@@ -324,6 +324,10 @@ __all__ = [
     "vertex_valences", "translate_mesh", "scale_mesh", "rotate_mesh",
     "center_mesh_at_origin", "place_mesh_on_build_plate", "flip_mesh_normals",
     "mesh_volume_centroid",
+    "MeshGeometryMetrics", "FaceOrientationReport", "VertexTopologyReport",
+    "mesh_geometry_metrics", "analyze_face_orientations", "analyze_vertex_topology",
+    "find_degenerate_faces", "find_duplicate_face_groups", "find_unused_vertices",
+    "find_boundary_edges", "find_non_manifold_edges",
 ]
 
 from .mesh_engine import (
@@ -338,5 +342,8 @@ from .mesh_engine import (
     surface_area_centroid, MeshComparison, MeshEdgeSummary, compare_meshes,
     mesh_edge_summary, vertex_valences, translate_mesh, scale_mesh, rotate_mesh,
     center_mesh_at_origin, place_mesh_on_build_plate, flip_mesh_normals,
-    mesh_volume_centroid,
+    mesh_volume_centroid, MeshGeometryMetrics, FaceOrientationReport,
+    VertexTopologyReport, mesh_geometry_metrics, analyze_face_orientations,
+    analyze_vertex_topology, find_degenerate_faces, find_duplicate_face_groups,
+    find_unused_vertices, find_boundary_edges, find_non_manifold_edges,
 )
