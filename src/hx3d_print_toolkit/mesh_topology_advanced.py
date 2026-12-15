@@ -468,23 +468,23 @@ def _cross2(a, b, c):
     return (b[0]-a[0])*(c[1]-a[1]) - (b[1]-a[1])*(c[0]-a[0])
 
 
-def _segments_intersect_2d(a, b, c, d, epsilon):
+def _segments_intersect_2d(a, b, c, d, area_epsilon, length_epsilon):
     o1, o2 = _cross2(a, b, c), _cross2(a, b, d)
     o3, o4 = _cross2(c, d, a), _cross2(c, d, b)
-    if ((o1 > epsilon and o2 < -epsilon) or (o1 < -epsilon and o2 > epsilon)) and (
-        (o3 > epsilon and o4 < -epsilon) or (o3 < -epsilon and o4 > epsilon)
+    if ((o1 > area_epsilon and o2 < -area_epsilon) or (o1 < -area_epsilon and o2 > area_epsilon)) and (
+        (o3 > area_epsilon and o4 < -area_epsilon) or (o3 < -area_epsilon and o4 > area_epsilon)
     ):
         return True
     def on_segment(first, second, point):
         return (
-            min(first[0], second[0]) - epsilon <= point[0] <= max(first[0], second[0]) + epsilon
-            and min(first[1], second[1]) - epsilon <= point[1] <= max(first[1], second[1]) + epsilon
+            min(first[0], second[0]) - length_epsilon <= point[0] <= max(first[0], second[0]) + length_epsilon
+            and min(first[1], second[1]) - length_epsilon <= point[1] <= max(first[1], second[1]) + length_epsilon
         )
     return (
-        (abs(o1) <= epsilon and on_segment(a, b, c))
-        or (abs(o2) <= epsilon and on_segment(a, b, d))
-        or (abs(o3) <= epsilon and on_segment(c, d, a))
-        or (abs(o4) <= epsilon and on_segment(c, d, b))
+        (abs(o1) <= area_epsilon and on_segment(a, b, c))
+        or (abs(o2) <= area_epsilon and on_segment(a, b, d))
+        or (abs(o3) <= area_epsilon and on_segment(c, d, a))
+        or (abs(o4) <= area_epsilon and on_segment(c, d, b))
     )
 
 
@@ -552,7 +552,7 @@ def triangulate_planar_boundary_loop(
                 continue
             if _segments_intersect_2d(
                 projected[first], projected[first_next],
-                projected[second], projected[second_next], tolerance * tolerance,
+                projected[second], projected[second_next], tolerance * tolerance, tolerance,
             ):
                 raise ValueError("Boundary loop is self-intersecting.")
     remaining = list(range(len(indices)))
