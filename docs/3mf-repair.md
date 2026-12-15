@@ -69,3 +69,6 @@ The regression suite covers base materials, texture-coordinate groups, package r
 A repaired package is reopened and passed through the existing 3MF geometry
 analyzer. Remaining warnings set `requires_manual_review`. A clean geometry
 report does not guarantee slicer acceptance or a successful physical print.
+
+
+This document is versioned with the repair implementation and its regression suite.
