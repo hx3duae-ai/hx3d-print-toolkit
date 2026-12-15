@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 import math
-from typing import Sequence
+from typing import Callable, Sequence
 
 
 Point3 = tuple[float, float, float]
@@ -165,6 +165,8 @@ def find_self_intersections(
     *,
     tolerance: float | None = None,
     include_adjacent: bool = False,
+    progress_callback: Callable[[int, int], object] | None = None,
+    cancel_check: Callable[[], bool] | None = None,
 ) -> TriangleIntersectionReport:
     """Find intersecting non-adjacent triangle pairs using a BVH and SAT narrow phase.
 
@@ -173,6 +175,10 @@ def find_self_intersections(
     """
     if not isinstance(include_adjacent, bool):
         raise ValueError("include_adjacent must be boolean.")
+    if progress_callback is not None and not callable(progress_callback):
+        raise ValueError("progress_callback must be callable.")
+    if cancel_check is not None and not callable(cancel_check):
+        raise ValueError("cancel_check must be callable.")
     points: list[Point3] = []
     for point in vertices:
         if len(point) != 3:
@@ -211,7 +217,10 @@ def find_self_intersections(
     triangle_bounds = [_bounds(face_points) for face_points in triangle_points]
     bvh = _build_bvh(triangle_bounds, valid_indices)
     candidates = set()
-    for index in valid_indices:
+    total = len(valid_indices)
+    for completed, index in enumerate(valid_indices, 1):
+        if cancel_check is not None and cancel_check():
+            raise InterruptedError("Self-intersection analysis was cancelled.")
         found: list[int] = []
         _query_bvh(bvh, triangle_bounds[index], effective_tolerance, found)
         for other in found:
@@ -222,6 +231,9 @@ def find_self_intersections(
             if not include_adjacent and set(faces[index]).intersection(faces[other]):
                 continue
             candidates.add((index, other))
+        if progress_callback is not None:
+            if progress_callback(completed, total) is False:
+                raise InterruptedError("Self-intersection analysis was cancelled by the progress callback.")
     intersections = tuple(
         pair for pair in sorted(candidates)
         if _triangles_intersect(
