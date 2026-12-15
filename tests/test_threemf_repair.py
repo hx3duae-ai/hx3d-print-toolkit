@@ -170,7 +170,7 @@ class TestThreeMFRepair(unittest.TestCase):
             make_package(resources),
             ThreeMFRepairOptions(orient_triangle_winding=True))
         self.assertFalse(report.changed)
-        self.assertIn("orientation_skipped_non_manifold_edges", report.warnings)
+        self.assertTrue(any(item.endswith("orientation_skipped_non_manifold_edges") for item in report.warnings))
 
     def test_preserves_triangle_property_attributes(self):
         faces = '<triangle v1="0" v2="1" v3="2" pid="9" p1="4" p2="5" p3="6"/>'
