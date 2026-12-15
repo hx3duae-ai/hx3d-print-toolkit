@@ -68,3 +68,5 @@ maximum planarity-deviation measurements. Hole triangulation uses deterministic
 ear clipping and rejects loops outside the requested planarity tolerance.
 The returned faces are a proposal; callers must append them to a copy of the
 mesh and independently validate the resulting topology.
+
+Planar hole-fill faces are returned as proposals and must be validated after insertion into a mesh copy.
