@@ -188,6 +188,37 @@ class TestAdvancedMeshTopology(unittest.TestCase):
         self.assertFalse(shell.is_manifold)
         self.assertIsNone(shell.genus)
 
+    def test_estimates_cube_wall_thickness_and_profile_threshold(self):
+        vertices = [
+            (0,0,0),(1,0,0),(1,1,0),(0,1,0),
+            (0,0,1),(1,0,1),(1,1,1),(0,1,1),
+        ]
+        faces = [
+            (0,2,1),(0,3,2),(4,5,6),(4,6,7),
+            (0,1,5),(0,5,4),(3,7,6),(3,6,2),
+            (0,4,7),(0,7,3),(1,2,6),(1,6,5),
+        ]
+        report = estimate_wall_thickness_field(
+            vertices, faces, minimum_wall_thickness=1.1
+        )
+        self.assertEqual(report.eligible_face_count, 12)
+        self.assertEqual(report.hit_count, 12)
+        self.assertAlmostEqual(report.coverage, 1.0)
+        self.assertAlmostEqual(report.confidence, 1.0)
+        self.assertLess(report.minimum_thickness, 1.0)
+        self.assertEqual(len(report.thin_face_indices), 12)
+
+    def test_wall_thickness_skips_open_components(self):
+        vertices = [(0,0,0),(1,0,0),(0,1,0)]
+        report = estimate_wall_thickness_field(vertices, [(0,1,2)])
+        self.assertEqual(report.eligible_face_count, 0)
+        self.assertEqual(report.coverage, 0.0)
+        self.assertEqual(report.skipped_components, (0,))
+
+    def test_wall_thickness_rejects_invalid_profile_threshold(self):
+        with self.assertRaisesRegex(ValueError, "finite and positive"):
+            estimate_wall_thickness_field([], [], minimum_wall_thickness=0)
+
     def test_rejects_invalid_triangle_indices(self):
         with self.assertRaisesRegex(ValueError, "outside the vertex array"):
             find_self_intersections([(0,0,0)], [(0,1,2)])
