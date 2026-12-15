@@ -93,6 +93,48 @@ class TestThreeMFRepair(unittest.TestCase):
         self.assertEqual(len(triangles), 1)
         self.assertTrue(report.changed)
 
+    def test_preserves_core_base_material_group_and_triangle_assignment(self):
+        resources = ('<basematerials id="5"><base name="red" '
+                     'displaycolor="#FF0000"/></basematerials>' +
+                     object_with_faces('<triangle v1="0" v2="1" v3="2" '
+                                       'pid="5" p1="0" p2="0" p3="0"/>'))
+        repaired, _ = repair_3mf(make_package(resources))
+        with zipfile.ZipFile(BytesIO(repaired)) as archive:
+            root = ET.fromstring(archive.read("3D/model.model"))
+        base = root.find(f".//{{{CORE}}}basematerials")
+        triangle = root.find(f".//{{{CORE}}}triangle")
+        self.assertEqual(base.find(f"{{{CORE}}}base").get("displaycolor"), "#FF0000")
+        self.assertEqual(triangle.get("pid"), "5")
+
+    def test_preserves_texture_group_extension_and_relationship(self):
+        texture_ns = "http://schemas.microsoft.com/3dmanufacturing/texture/2017/06"
+        texture_group = (f'<t:texture2dgroup xmlns:t="{texture_ns}" id="8" texid="7">'
+                         '<t:tex2coord u="0" v="0"/><t:tex2coord u="1" v="0"/>'
+                         '<t:tex2coord u="0" v="1"/></t:texture2dgroup>')
+        resources = texture_group + object_with_faces(
+            '<triangle v1="0" v2="1" v3="2" pid="8" p1="0" p2="1" p3="2"/>')
+        rels = (f'<Relationships xmlns="{REL}"><Relationship Id="texture" '
+                'Type="urn:3mf:texture" Target="Textures/texture.png"/></Relationships>')
+        extra = {"3D/_rels/model.model.rels": rels,
+                 "3D/Textures/texture.png": b"texture-payload"}
+        repaired, _ = repair_3mf(make_package(resources, extra_parts=extra))
+        with zipfile.ZipFile(BytesIO(repaired)) as archive:
+            root = ET.fromstring(archive.read("3D/model.model"))
+            self.assertEqual(archive.read("3D/Textures/texture.png"), b"texture-payload")
+        group = root.find(f".//{{{texture_ns}}}texture2dgroup")
+        self.assertEqual(group.get("texid"), "7")
+        self.assertEqual(len(group.findall(f"{{{texture_ns}}}tex2coord")), 3)
+
+    def test_repair_is_idempotent_for_supported_operations(self):
+        source = make_package(object_with_faces(
+            '<triangle v1="0" v2="1" v3="2"/>'
+            '<triangle v1="2" v2="1" v3="0"/>'))
+        first_bytes, first_report = repair_3mf(source)
+        second_bytes, second_report = repair_3mf(first_bytes)
+        self.assertTrue(first_report.changed)
+        self.assertFalse(second_report.changed)
+        self.assertEqual(second_report.after.total_triangle_count, 1)
+
     def test_preserves_triangle_property_attributes(self):
         faces = '<triangle v1="0" v2="1" v3="2" pid="9" p1="4" p2="5" p3="6"/>'
         repaired, _ = repair_3mf(make_package(object_with_faces(faces)))
