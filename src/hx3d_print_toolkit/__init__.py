@@ -332,6 +332,9 @@ __all__ = [
     "repair_3mf", "repair_3mf_file", "preview_3mf_repair",
     "TriangleIntersectionReport", "VertexLinkIssue", "VertexLinkReport",
     "find_self_intersections", "analyze_vertex_links",
+    "BoundaryGraphComponent", "BoundaryLoopMetrics", "BoundaryTopologyReport",
+    "HoleFillReport", "extract_boundary_graph", "analyze_boundary_loops",
+    "triangulate_planar_boundary_loop",
 ]
 
 from .mesh_engine import (
@@ -363,4 +366,11 @@ from .threemf_repair import (
 from .mesh_topology_advanced import (
     TriangleIntersectionReport, VertexLinkIssue, VertexLinkReport,
     find_self_intersections, analyze_vertex_links,
+)
+
+
+from .mesh_topology_advanced import (
+    BoundaryGraphComponent, BoundaryLoopMetrics, BoundaryTopologyReport,
+    HoleFillReport, extract_boundary_graph, analyze_boundary_loops,
+    triangulate_planar_boundary_loop,
 )
