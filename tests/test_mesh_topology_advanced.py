@@ -146,6 +146,47 @@ class TestAdvancedMeshTopology(unittest.TestCase):
         with self.assertRaises(ValueError):
             triangulate_planar_boundary_loop(vertices, (0,1,2,3))
 
+    def test_analyzes_closed_tetrahedron_shell_and_genus(self):
+        vertices = [(0,0,0),(1,0,0),(0,1,0),(0,0,1)]
+        faces = [(0,2,1),(0,1,3),(1,2,3),(2,0,3)]
+        shell = analyze_shells(vertices, faces).shells[0]
+        self.assertTrue(shell.is_closed)
+        self.assertTrue(shell.is_manifold)
+        self.assertTrue(shell.is_orientable)
+        self.assertEqual(shell.genus, 0)
+        self.assertEqual(shell.euler_characteristic, 2)
+        self.assertIn(shell.orientation, ("outward", "inward"))
+
+    def test_open_shell_has_no_genus_estimate(self):
+        vertices = [(0,0,0),(1,0,0),(0,1,0)]
+        shell = analyze_shells(vertices, [(0,1,2)]).shells[0]
+        self.assertFalse(shell.is_closed)
+        self.assertIsNone(shell.genus)
+
+    def test_finds_duplicate_coincident_shells_with_separate_vertex_indices(self):
+        tetra = [(0,2,1),(0,1,3),(1,2,3),(2,0,3)]
+        vertices = [(0,0,0),(1,0,0),(0,1,0),(0,0,1)] * 2
+        faces = tetra + [tuple(index + 4 for index in face) for face in tetra]
+        report = find_duplicate_coincident_shells(vertices, faces)
+        self.assertEqual(report.duplicate_groups, ((0,1),))
+
+    def test_detects_inner_tetrahedron_shell(self):
+        outer = [(0,0,0),(10,0,0),(0,10,0),(0,0,10)]
+        inner = [(1,1,1),(2,1,1),(1,2,1),(1,1,2)]
+        vertices = outer + inner
+        tetra = [(0,2,1),(0,1,3),(1,2,3),(2,0,3)]
+        faces = tetra + [tuple(index + 4 for index in face) for face in tetra]
+        report = find_nested_shells(vertices, faces)
+        self.assertEqual(report.nested_pairs, ((1,0),))
+        self.assertEqual(report.uncertain_pairs, ())
+
+    def test_genus_is_withheld_for_non_manifold_shell(self):
+        vertices = [(0,0,0),(1,0,0),(0,1,0),(0,-1,0),(0,0,1)]
+        faces = [(0,1,2),(1,0,3),(0,1,4)]
+        shell = analyze_shells(vertices, faces).shells[0]
+        self.assertFalse(shell.is_manifold)
+        self.assertIsNone(shell.genus)
+
     def test_rejects_invalid_triangle_indices(self):
         with self.assertRaisesRegex(ValueError, "outside the vertex array"):
             find_self_intersections([(0,0,0)], [(0,1,2)])
