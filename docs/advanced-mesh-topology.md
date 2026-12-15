@@ -1,0 +1,45 @@
+# Advanced mesh topology diagnostics
+
+The advanced topology module adds two independent, read-only analyses.
+
+## Self-intersection detection
+
+```python
+from hx3d_print_toolkit import find_self_intersections
+
+report = find_self_intersections(vertices, triangles)
+print(report.intersection_pairs)
+print(report.candidate_pair_count)
+print(report.skipped_degenerate_triangles)
+print(report.effective_tolerance)
+```
+
+The broad phase uses a bounding-volume hierarchy (BVH). Candidate pairs are
+then tested with triangle separating axes. Coplanar pairs receive in-plane
+edge-normal axes. Contact counts as intersection. By default, face pairs that
+share any vertex index are excluded; pass `include_adjacent=True` to include
+them. A scale-aware tolerance is selected from the mesh bounds unless an
+explicit finite non-negative tolerance is supplied.
+
+The result reports triangle-index pairs, not repaired geometry. Predicates use
+floating-point arithmetic and a tolerance; they are not exact-arithmetic CAD
+predicates. Very close or ill-conditioned configurations should be reviewed.
+
+## Vertex-link topology
+
+```python
+from hx3d_print_toolkit import analyze_vertex_links
+
+report = analyze_vertex_links(vertices, triangles)
+print(report.bow_tie_vertices)
+print(report.non_manifold_vertices)
+print(report.issues)
+```
+
+For each used vertex, the analyzer builds its link graph from incident faces.
+Disconnected links are reported as bow-tie vertices. Branching links and
+invalid boundary-degree patterns are reported as non-manifold. Isolated
+vertices are not classified as non-manifold by this analysis.
+
+Both APIs are diagnostic only. They do not modify the mesh or guarantee that
+a model will slice or print successfully.
