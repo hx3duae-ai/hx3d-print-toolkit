@@ -39,6 +39,22 @@ class TestMeshEngine(unittest.TestCase):
         repair_mesh(mesh)
         self.assertEqual((mesh.vertices, mesh.faces), original)
 
+    def test_opt_in_triangular_hole_fill_requires_neighboring_faces(self):
+        tetra = TriangleMesh(
+            ((0,0,0),(1,0,0),(0,1,0),(0,0,1)),
+            ((0,3,1),(1,3,2),(2,3,0)),
+        )
+        result = repair_mesh(tetra, RepairOptions(fill_triangular_holes=True, max_hole_perimeter=4))
+        self.assertEqual(result.after.boundary_edges, 0)
+        self.assertEqual(result.after.face_count, 4)
+        self.assertTrue(any(item.code == "fill_triangular_holes" for item in result.changes))
+
+    def test_triangular_sheet_is_not_filled_as_a_hole(self):
+        sheet = TriangleMesh(((0,0,0),(1,0,0),(0,1,0)), ((0,1,2),))
+        result = repair_mesh(sheet, RepairOptions(fill_triangular_holes=True, max_hole_perimeter=4))
+        self.assertEqual(result.after.face_count, 1)
+        self.assertEqual(result.after.boundary_edges, 3)
+
     def test_duplicate_faces_removed_regardless_of_winding(self):
         mesh = TriangleMesh(((0,0,0),(1,0,0),(0,1,0)), ((0,1,2),(2,1,0)))
         result = repair_mesh(mesh)
