@@ -259,11 +259,31 @@ def _orient_faces(vertices: list[Vector], faces: list[Face]) -> tuple[list[Face]
                     flips[other] = expected
                     queue.append(other)
     result = [((f[0],f[2],f[1]) if flips.get(i,False) else f) for i,f in enumerate(faces)]
-    # Outward orientation is only inferred for closed, edge-manifold components.
-    if not unsafe and all(len(v)==2 for v in edge_map.values()) and result:
-        if _volume(vertices,result) < 0:
-            result = [(f[0],f[2],f[1]) for f in result]
-    return result, sum(flips.values()), unsafe
+    flipped_count=sum(flips.values())
+    # Infer outward orientation independently for each closed manifold shell.
+    if not unsafe:
+        seen_components=set()
+        for start in range(len(result)):
+            if start in seen_components:
+                continue
+            component=[]; queue=[start]; seen_components.add(start)
+            while queue:
+                current=queue.pop(); component.append(current)
+                for other,_ in links[current]:
+                    if other not in seen_components:
+                        seen_components.add(other); queue.append(other)
+            closed=all(
+                len(edge_map[(min(u,v),max(u,v))])==2
+                for fi in component
+                for u,v in ((result[fi][0],result[fi][1]),
+                            (result[fi][1],result[fi][2]),
+                            (result[fi][2],result[fi][0]))
+            )
+            if closed and _volume(vertices,[result[i] for i in component])<0:
+                for i in component:
+                    face=result[i]; result[i]=(face[0],face[2],face[1])
+                flipped_count+=len(component)
+    return result, flipped_count, unsafe
 
 
 def _fill_safe_triangular_holes(vertices: list[Vector], faces: list[Face], max_perimeter: float) -> tuple[list[Face], int]:
