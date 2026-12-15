@@ -91,3 +91,22 @@ ambiguous boundary contacts separately. These are floating-point diagnostics,
 not exact CAD predicates.
 
 Shell topology results are reported per connected face component, not inferred from visual appearance.
+
+## Wall-thickness field estimate
+
+```python
+from hx3d_print_toolkit import estimate_wall_thickness_field
+
+report = estimate_wall_thickness_field(
+    vertices, triangles, minimum_wall_thickness=0.8,
+)
+print(report.minimum_thickness, report.coverage, report.confidence)
+print(report.thin_face_indices)
+```
+
+The estimator casts inward rays from face centres and samples only closed,
+manifold, consistently wound shells. `coverage` is the fraction of eligible
+faces with an opposing-surface hit; `confidence` currently mirrors this
+coverage ratio and is a heuristic, not a calibrated probability. Components
+that fail the topology preconditions or exceed the face-count limit are skipped.
+The minimum-wall threshold is supplied explicitly by the caller.
