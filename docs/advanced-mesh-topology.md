@@ -110,3 +110,21 @@ faces with an opposing-surface hit; `confidence` currently mirrors this
 coverage ratio and is a heuristic, not a calibrated probability. Components
 that fail the topology preconditions or exceed the face-count limit are skipped.
 The minimum-wall threshold is supplied explicitly by the caller.
+
+## Constrained boundary bridging
+
+```python
+from hx3d_print_toolkit import bridge_boundary_loops
+
+bridge = bridge_boundary_loops(
+    vertices, first_loop, second_loop,
+    maximum_bridge_distance=2.0,
+    maximum_normal_angle_degrees=30,
+)
+print(bridge.triangles, bridge.maximum_bridge_distance)
+```
+
+This proposes a triangle strip only for equal-sized loops. It chooses a
+deterministic cyclic alignment and refuses bridges exceeding the supplied
+distance or normal-angle limits. The caller must add the faces to a mesh copy
+and validate intersections and topology before accepting them.
