@@ -32,9 +32,15 @@ class ThreeMFRepairOptions:
     minimum_triangle_area_mm2: float = 1e-15
 
     def __post_init__(self) -> None:
-        value = float(self.minimum_triangle_area_mm2)
+        if isinstance(self.minimum_triangle_area_mm2, bool):
+            raise ValueError("minimum_triangle_area_mm2 must be finite and non-negative.")
+        try:
+            value = float(self.minimum_triangle_area_mm2)
+        except (TypeError, ValueError, OverflowError):
+            raise ValueError("minimum_triangle_area_mm2 must be finite and non-negative.") from None
         if not math.isfinite(value) or value < 0:
             raise ValueError("minimum_triangle_area_mm2 must be finite and non-negative.")
+        object.__setattr__(self, "minimum_triangle_area_mm2", value)
 
 
 @dataclass(frozen=True)
@@ -74,7 +80,9 @@ def _triangle_area_mm(vertices, triangle, scale):
 
 
 def _duplicate_key(triangle):
-    """Canonicalize a face while retaining the material assigned to each corner."""
+    """Canonicalize a face while retaining material and extension semantics."""
+    if len(triangle):
+        return None
     try:
         vertices = [int(triangle.attrib[f"v{i}"]) for i in (1, 2, 3)]
     except (KeyError, ValueError):
@@ -82,9 +90,11 @@ def _duplicate_key(triangle):
     pid = triangle.get("pid")
     properties = []
     for corner, vertex in enumerate(vertices, 1):
-        prop = triangle.get(f"p{corner}")
+        prop = triangle.get(f"p{corner}", "")
         properties.append((vertex, prop))
-    return pid, tuple(sorted(properties))
+    extras = tuple(sorted((key, value) for key, value in triangle.attrib.items()
+                          if key not in {"v1", "v2", "v3", "pid", "p1", "p2", "p3"}))
+    return pid, tuple(sorted(properties)), extras
 
 
 def _repair_model(root, scale, options):
@@ -115,10 +125,16 @@ def _repair_model(root, scale, options):
                 raise ValueError(f"Invalid triangle indices in 3MF object {object_id}.") from None
             if any(index < 0 or index >= len(vertices) for index in indices):
                 raise ValueError(f"Triangle index is outside the vertex list in 3MF object {object_id}.")
+            has_extension_data = (len(triangle) > 0 or any(
+                key not in {"v1", "v2", "v3", "pid", "p1", "p2", "p3"}
+                for key in triangle.attrib
+            ))
             is_degenerate = len(set(indices)) != 3 or area <= options.minimum_triangle_area_mm2
-            if options.remove_degenerate_triangles and is_degenerate:
+            if options.remove_degenerate_triangles and is_degenerate and not has_extension_data:
                 degenerate_count += 1
                 continue
+            if options.remove_degenerate_triangles and is_degenerate and has_extension_data:
+                warnings.append(f"object:{object_id}:extension_triangle_not_modified")
             key = _duplicate_key(triangle)
             if options.remove_duplicate_triangles and key is not None and key in seen:
                 duplicate_count += 1
@@ -160,6 +176,8 @@ def repair_3mf(data: bytes | bytearray | memoryview,
     if not source or len(source) > MAX_PACKAGE_BYTES:
         raise ValueError("3MF package is empty or exceeds the supported size limit.")
     opts = options or ThreeMFRepairOptions()
+    if not isinstance(opts, ThreeMFRepairOptions):
+        raise ValueError("options must be a ThreeMFRepairOptions instance.")
     before = analyze_3mf_geometry(source)
     try:
         with zipfile.ZipFile(BytesIO(source), "r") as archive:
