@@ -579,3 +579,254 @@ def triangulate_planar_boundary_loop(
             raise ValueError("Boundary loop is self-intersecting or cannot be triangulated safely.")
     output.append(tuple(indices[item] for item in remaining))
     return HoleFillReport(tuple(output), abs(signed_area), deviation, tolerance)
+
+
+@dataclass(frozen=True)
+class ShellMetrics:
+    component_index: int
+    face_indices: tuple[int, ...]
+    vertex_indices: tuple[int, ...]
+    edge_count: int
+    boundary_edge_count: int
+    non_manifold_edge_count: int
+    surface_area: float
+    signed_volume: float
+    is_closed: bool
+    is_manifold: bool
+    is_orientable: bool
+    orientation: str
+    euler_characteristic: int
+    genus: int | None
+
+
+@dataclass(frozen=True)
+class ShellAnalysisReport:
+    shells: tuple[ShellMetrics, ...]
+
+
+@dataclass(frozen=True)
+class DuplicateShellReport:
+    duplicate_groups: tuple[tuple[int, ...], ...]
+    effective_tolerance: float
+
+
+@dataclass(frozen=True)
+class NestedShellReport:
+    nested_pairs: tuple[tuple[int, int], ...]
+    uncertain_pairs: tuple[tuple[int, int], ...]
+    tested_pair_count: int
+
+
+def _face_components(faces):
+    vertex_faces = {}
+    for face_index, face in enumerate(faces):
+        for vertex in face:
+            vertex_faces.setdefault(vertex, set()).add(face_index)
+    remaining = set(range(len(faces)))
+    components = []
+    while remaining:
+        start = min(remaining)
+        stack = [start]
+        component = set()
+        while stack:
+            current = stack.pop()
+            if current in component:
+                continue
+            component.add(current)
+            remaining.discard(current)
+            for vertex in faces[current]:
+                stack.extend(vertex_faces[vertex] - component)
+        components.append(tuple(sorted(component)))
+    return tuple(components)
+
+
+def analyze_shells(
+    vertices: Sequence[Sequence[float]],
+    triangles: Sequence[Sequence[int]],
+) -> ShellAnalysisReport:
+    """Report per-shell topology, signed volume, orientation, and conditional genus."""
+    points, faces = _validate_topology_input(vertices, triangles)
+    shells = []
+    for component_index, face_indices in enumerate(_face_components(faces)):
+        edge_uses = {}
+        vertex_set = set()
+        area = 0.0
+        volume = 0.0
+        for face_index in face_indices:
+            face = faces[face_index]
+            vertex_set.update(face)
+            a, b, c = (points[index] for index in face)
+            ab, ac = _vec_sub(b, a), _vec_sub(c, a)
+            area += _norm(_cross(ab, ac)) / 2.0
+            volume += _dot(a, _cross(b, c)) / 6.0
+            for first, second in ((face[0], face[1]), (face[1], face[2]), (face[2], face[0])):
+                key = (min(first, second), max(first, second))
+                direction = 1 if first < second else -1
+                edge_uses.setdefault(key, []).append((face_index, direction))
+        boundary_edges = sum(len(uses) == 1 for uses in edge_uses.values())
+        non_manifold_edges = sum(len(uses) > 2 for uses in edge_uses.values())
+        closed = bool(edge_uses) and all(len(uses) == 2 for uses in edge_uses.values())
+        component_faces = [faces[index] for index in face_indices]
+        vertex_report = analyze_vertex_links(points, component_faces)
+        component_vertex_set = set(vertex_report.non_manifold_vertices)
+        component_vertex_set.intersection_update(vertex_set)
+        manifold = non_manifold_edges == 0 and not component_vertex_set
+        links = {index: [] for index in face_indices}
+        for uses in edge_uses.values():
+            if len(uses) == 2:
+                (left, left_direction), (right, right_direction) = uses
+                must_flip = left_direction == right_direction
+                links[left].append((right, must_flip))
+                links[right].append((left, must_flip))
+        assigned = {}
+        orientable = True
+        for start in face_indices:
+            if start in assigned:
+                continue
+            assigned[start] = False
+            stack = [start]
+            while stack:
+                current = stack.pop()
+                for neighbor, must_flip in links[current]:
+                    expected = assigned[current] ^ must_flip
+                    if neighbor in assigned:
+                        if assigned[neighbor] != expected:
+                            orientable = False
+                    else:
+                        assigned[neighbor] = expected
+                        stack.append(neighbor)
+        euler = len(vertex_set) - len(edge_uses) + len(face_indices)
+        genus = None
+        if closed and manifold and orientable:
+            numerator = 2 - euler
+            if numerator >= 0 and numerator % 2 == 0:
+                genus = numerator // 2
+        volume_tolerance = max(area * 1e-12, 1e-18)
+        orientation = (
+            "outward" if volume > volume_tolerance
+            else "inward" if volume < -volume_tolerance
+            else "indeterminate"
+        )
+        shells.append(ShellMetrics(
+            component_index, face_indices, tuple(sorted(vertex_set)),
+            len(edge_uses), boundary_edges, non_manifold_edges, area, volume,
+            closed, manifold, orientable, orientation, euler, genus,
+        ))
+    return ShellAnalysisReport(tuple(shells))
+
+
+def find_duplicate_coincident_shells(
+    vertices: Sequence[Sequence[float]],
+    triangles: Sequence[Sequence[int]],
+    *,
+    tolerance: float | None = None,
+) -> DuplicateShellReport:
+    """Group disconnected shells with matching coordinate-based face signatures."""
+    points, faces = _validate_topology_input(vertices, triangles)
+    diagonal = _norm(_vec_sub(_bounds(points)[1], _bounds(points)[0])) if points else 0.0
+    effective = max(diagonal * 1e-9, 1e-12) if tolerance is None else float(tolerance)
+    if not math.isfinite(effective) or effective <= 0:
+        raise ValueError("tolerance must be finite and positive.")
+    signatures = {}
+    for component_index, component in enumerate(_face_components(faces)):
+        face_signatures = []
+        for face_index in component:
+            quantized = tuple(sorted(
+                tuple(round(value / effective) for value in points[vertex])
+                for vertex in faces[face_index]
+            ))
+            face_signatures.append(quantized)
+        signature = tuple(sorted(face_signatures))
+        signatures.setdefault(signature, []).append(component_index)
+    groups = tuple(sorted(tuple(indices) for indices in signatures.values() if len(indices) > 1))
+    return DuplicateShellReport(groups, effective)
+
+
+def _point_on_triangle(point, triangle, tolerance):
+    a, b, c = triangle
+    ab, ac = _vec_sub(b, a), _vec_sub(c, a)
+    normal = _cross(ab, ac)
+    normal_length = _norm(normal)
+    if normal_length <= 1e-30:
+        return False
+    distance = abs(_dot(_vec_sub(point, a), normal)) / normal_length
+    if distance > tolerance:
+        return False
+    v0, v1, v2 = ab, ac, _vec_sub(point, a)
+    d00, d01, d11 = _dot(v0, v0), _dot(v0, v1), _dot(v1, v1)
+    d20, d21 = _dot(v2, v0), _dot(v2, v1)
+    denominator = d00 * d11 - d01 * d01
+    if abs(denominator) <= 1e-30:
+        return False
+    v = (d11 * d20 - d01 * d21) / denominator
+    w = (d00 * d21 - d01 * d20) / denominator
+    u = 1.0 - v - w
+    return u >= -tolerance and v >= -tolerance and w >= -tolerance
+
+
+def _point_inside_shell(point, face_indices, points, faces, tolerance):
+    direction = (1.0, 0.3713906763541037, 0.529103)
+    unique_hits = []
+    for face_index in face_indices:
+        triangle = tuple(points[index] for index in faces[face_index])
+        if _point_on_triangle(point, triangle, tolerance):
+            return None
+        edge1 = _vec_sub(triangle[1], triangle[0])
+        edge2 = _vec_sub(triangle[2], triangle[0])
+        h = _cross(direction, edge2)
+        determinant = _dot(edge1, h)
+        if abs(determinant) <= 1e-15:
+            continue
+        inverse = 1.0 / determinant
+        offset = _vec_sub(point, triangle[0])
+        u = inverse * _dot(offset, h)
+        if u < -tolerance or u > 1.0 + tolerance:
+            continue
+        q = _cross(offset, edge1)
+        v = inverse * _dot(direction, q)
+        if v < -tolerance or u + v > 1.0 + tolerance:
+            continue
+        distance = inverse * _dot(edge2, q)
+        if distance > tolerance and not any(abs(distance - hit) <= tolerance for hit in unique_hits):
+            unique_hits.append(distance)
+    return len(unique_hits) % 2 == 1
+
+
+def find_nested_shells(
+    vertices: Sequence[Sequence[float]],
+    triangles: Sequence[Sequence[int]],
+    *,
+    tolerance: float | None = None,
+) -> NestedShellReport:
+    """Detect containment between closed manifold shells using ray parity tests."""
+    points, faces = _validate_topology_input(vertices, triangles)
+    analysis = analyze_shells(points, faces)
+    diagonal = _norm(_vec_sub(_bounds(points)[1], _bounds(points)[0])) if points else 0.0
+    effective = max(diagonal * 1e-9, 1e-12) if tolerance is None else float(tolerance)
+    if not math.isfinite(effective) or effective < 0:
+        raise ValueError("tolerance must be finite and non-negative.")
+    eligible = [shell for shell in analysis.shells if shell.is_closed and shell.is_manifold]
+    nested = []
+    uncertain = []
+    tested = 0
+    for left_index in range(len(eligible)):
+        for right_index in range(left_index + 1, len(eligible)):
+            left, right = eligible[left_index], eligible[right_index]
+            tested += 1
+            left_point = points[left.vertex_indices[0]]
+            right_point = points[right.vertex_indices[0]]
+            left_inside_right = _point_inside_shell(
+                left_point, right.face_indices, points, faces, effective
+            )
+            right_inside_left = _point_inside_shell(
+                right_point, left.face_indices, points, faces, effective
+            )
+            if left_inside_right is None or right_inside_left is None:
+                uncertain.append((left.component_index, right.component_index))
+            elif left_inside_right and not right_inside_left:
+                nested.append((left.component_index, right.component_index))
+            elif right_inside_left and not left_inside_right:
+                nested.append((right.component_index, left.component_index))
+            elif left_inside_right and right_inside_left:
+                uncertain.append((left.component_index, right.component_index))
+    return NestedShellReport(tuple(nested), tuple(uncertain), tested)
