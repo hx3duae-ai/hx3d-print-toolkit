@@ -282,25 +282,26 @@ def _fill_safe_triangular_holes(vertices: list[Vector], faces: list[Face], max_p
     remaining={(u,v,fi) for fi,u,v in boundary}
     additions=[]
     while remaining:
-        first=next(iter(remaining))
-        start, current, face_id=first
+        start, _, _ = next(iter(remaining))
         cycle=[start]
         used=[]
-        attached={face_id}
+        attached=set()
+        current=start
         valid=True
         for _ in range(3):
-            edge=(cycle[-1],current,face_id)
-            if edge not in remaining:
-                valid=False; break
-            used.append(edge)
-            cycle.append(current)
             choices=outgoing.get(current,())
             if len(choices)!=1:
                 valid=False; break
-            current,face_id=choices[0]
+            nxt, face_id=choices[0]
+            edge=(current,nxt,face_id)
+            if edge not in remaining:
+                valid=False; break
+            used.append(edge)
             attached.add(face_id)
-        if valid and current==start and len(attached)>=3 and len(set(cycle[:-1]))==3:
-            a,b,d=cycle[:-1]
+            cycle.append(nxt)
+            current=nxt
+        if valid and current==start and len(attached)>=3:
+            a,b,d=cycle[:3]
             perimeter=(_length(_vsub(vertices[a],vertices[b]))+
                        _length(_vsub(vertices[b],vertices[d]))+
                        _length(_vsub(vertices[d],vertices[a])))
@@ -308,7 +309,7 @@ def _fill_safe_triangular_holes(vertices: list[Vector], faces: list[Face], max_p
                 additions.append((a,d,b))
                 remaining.difference_update(used)
                 continue
-        remaining.discard(first)
+        remaining.discard(next(iter(remaining)))
     return faces+additions,len(additions)
 
 
