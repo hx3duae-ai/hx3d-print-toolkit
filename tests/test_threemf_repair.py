@@ -6,7 +6,7 @@ import zipfile
 import xml.etree.ElementTree as ET
 
 from hx3d_print_toolkit import (
-    ThreeMFRepairOptions, repair_3mf, repair_3mf_file, preview_3mf_repair,
+    ThreeMFRepairOptions, repair_3mf, repair_3mf_file, preview_3mf_repair, get_3mf_repair_profile,
 )
 
 CORE = "http://schemas.microsoft.com/3dmanufacturing/core/2015/02"
@@ -297,6 +297,18 @@ class TestThreeMFRepair(unittest.TestCase):
     def test_object_cannot_be_both_included_and_excluded(self):
         with self.assertRaisesRegex(ValueError, "both included and excluded"):
             ThreeMFRepairOptions(include_object_ids=("1",), exclude_object_ids=("1",))
+
+    def test_named_repair_profiles_are_deterministic(self):
+        safe = get_3mf_repair_profile("safe-default")
+        oriented = get_3mf_repair_profile("manifold-orientation")
+        self.assertFalse(safe.options.orient_triangle_winding)
+        self.assertTrue(oriented.options.orient_triangle_winding)
+        self.assertEqual(safe.options.weld_tolerance_mm, 0.0)
+        self.assertEqual(get_3mf_repair_profile("safe-default"), safe)
+
+    def test_unknown_repair_profile_is_rejected(self):
+        with self.assertRaisesRegex(ValueError, "Unknown 3MF repair profile"):
+            get_3mf_repair_profile("guess")
 
     def test_invalid_area_threshold_is_rejected(self):
         with self.assertRaisesRegex(ValueError, "finite and non-negative"):
