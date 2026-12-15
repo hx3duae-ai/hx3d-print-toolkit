@@ -1,3 +1,5 @@
+import json
+from pathlib import Path
 import unittest
 
 from hx3d_print_toolkit import (
@@ -251,6 +253,29 @@ class TestAdvancedMeshTopology(unittest.TestCase):
                 vertices, (0,1,2,3), (4,5,6,7),
                 maximum_bridge_distance=2.0, maximum_normal_angle_degrees=30,
             )
+
+    def test_named_regression_fixture_suite(self):
+        fixture_path = Path(__file__).parent / "fixtures" / "mesh_regression_cases.json"
+        cases = json.loads(fixture_path.read_text(encoding="utf-8"))["cases"]
+        for case in cases:
+            with self.subTest(case=case["id"]):
+                vertices, triangles = case["vertices"], case["triangles"]
+                if case["kind"] == "intersection":
+                    report = find_self_intersections(vertices, triangles)
+                    self.assertEqual([list(pair) for pair in report.intersection_pairs],
+                                     case["expected_pairs"])
+                elif case["kind"] == "vertex-link":
+                    report = analyze_vertex_links(vertices, triangles)
+                    self.assertEqual(list(report.bow_tie_vertices), case["expected_bow_ties"])
+                elif case["kind"] == "boundary":
+                    report = analyze_boundary_loops(vertices, triangles)
+                    self.assertEqual(len(report.loops), case["expected_loop_count"])
+                    self.assertAlmostEqual(report.loops[0].projected_area, case["expected_area"])
+                elif case["kind"] == "shell":
+                    report = analyze_shells(vertices, triangles)
+                    self.assertEqual(report.shells[0].genus, case["expected_genus"])
+                else:
+                    self.fail(f"Unknown regression fixture kind: {case['kind']}")
 
     def test_rejects_invalid_triangle_indices(self):
         with self.assertRaisesRegex(ValueError, "outside the vertex array"):
