@@ -135,6 +135,17 @@ def _validate_relationship_targets(archive):
                 raise ValueError(f"Package relationship target is missing or escapes the package: {target}")
 
 
+def _reject_unsafe_model_declarations(data):
+    try:
+        with zipfile.ZipFile(BytesIO(data), "r") as archive:
+            model_part = _find_model_part(archive)
+            model_xml = _read_required_part(archive, model_part, max_bytes=MAX_MODEL_XML_BYTES)
+    except zipfile.BadZipFile:
+        raise ValueError("Input is not a valid 3MF ZIP package.") from None
+    if b"<!DOCTYPE" in model_xml.upper() or b"<!ENTITY" in model_xml.upper():
+        raise ValueError("DTD and entity declarations are not supported for safe 3MF repair.")
+
+
 def _package_manifest(data):
     try:
         with zipfile.ZipFile(BytesIO(data), "r") as archive:
@@ -315,6 +326,7 @@ def repair_3mf(data: bytes | bytearray | memoryview,
     if not isinstance(opts, ThreeMFRepairOptions):
         raise ValueError("options must be a ThreeMFRepairOptions instance.")
     manifest_before = _package_manifest(source)
+    _reject_unsafe_model_declarations(source)
     before = analyze_3mf_geometry(source)
     try:
         with zipfile.ZipFile(BytesIO(source), "r") as archive:
