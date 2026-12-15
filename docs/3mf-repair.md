@@ -61,8 +61,11 @@ total-uncompressed-size, and compression-ratio limits.
 
 This stage does not weld vertices, remap per-vertex property indices, reorient
 faces, fill arbitrary holes, remesh, smooth, decimate, or validate every
-vendor-specific 3MF extension. Those operations require additional metadata
-and topology proofs. See [the next 70-task backlog](mesh-engine-next-60.md).
+vendor-specific 3MF extension. Arbitrary remeshing and property-aware vertex welding require additional metadata
+and topology proofs. Opt-in welding is currently limited to core XYZ-only vertex
+tables; any unknown per-vertex attributes or extension children cause the repair
+to stop rather than discard them. The millimetre tolerance is explicit and all
+triangle vertex references are remapped. See [the next 70-task backlog](mesh-engine-next-60.md).
 
 The regression suite covers base materials, texture-coordinate groups, package relationships, CRC verification, compression limits, repair idempotence, object filters, and source-file safety. CI is configured across Python 3.10–3.14.
 
