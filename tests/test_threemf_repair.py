@@ -6,7 +6,7 @@ import zipfile
 import xml.etree.ElementTree as ET
 
 from hx3d_print_toolkit import (
-    ThreeMFRepairOptions, repair_3mf, repair_3mf_file,
+    ThreeMFRepairOptions, repair_3mf, repair_3mf_file, preview_3mf_repair,
 )
 
 CORE = "http://schemas.microsoft.com/3dmanufacturing/core/2015/02"
