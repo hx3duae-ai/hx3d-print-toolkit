@@ -923,3 +923,133 @@ def mesh_volume_centroid(mesh: TriangleMesh) -> Vector | None:
         center=tuple((a[i]+b[i]+c[i])/4.0 for i in range(3))
         for axis in range(3): weighted[axis]+=center[axis]*tetra
     return tuple(value/analysis.signed_volume for value in weighted)  # type: ignore[return-value]
+
+
+@dataclass(frozen=True)
+class MeshGeometryMetrics:
+    dimensions: Vector
+    bounds_center: Vector | None
+    bounding_box_diagonal: float
+    dimension_ratios: Vector | None
+    surface_area: float
+    signed_volume: float
+    volume: float
+    surface_area_centroid: Vector | None
+
+
+@dataclass(frozen=True)
+class FaceOrientationReport:
+    upward_face_count: int
+    downward_face_count: int
+    vertical_face_count: int
+    overhang_face_count: int
+    upward_area: float
+    downward_area: float
+    vertical_area: float
+    overhang_area: float
+    total_area: float
+    overhang_area_fraction: float | None
+
+
+@dataclass(frozen=True)
+class VertexTopologyReport:
+    isolated_vertex_count: int
+    boundary_vertex_count: int
+    non_manifold_vertex_count: int
+    valence_histogram: tuple[tuple[int,int], ...]
+
+
+def mesh_geometry_metrics(mesh: TriangleMesh) -> MeshGeometryMetrics:
+    analysis=analyze_mesh(mesh); bounds=analysis.bounds
+    center=None
+    if bounds is not None:
+        center=tuple((bounds[0][i]+bounds[1][i])/2 for i in range(3))
+    dims=mesh.dimensions
+    ratios=None
+    if min(dims)>0:
+        ratios=tuple(max(dims)/value for value in dims)
+    return MeshGeometryMetrics(
+        dims,center,math.sqrt(sum(v*v for v in dims)),ratios,
+        analysis.surface_area,analysis.signed_volume,analysis.volume,
+        surface_area_centroid(mesh))
+
+
+def analyze_face_orientations(mesh: TriangleMesh, *, overhang_degrees: float=45.0,
+                              vertical_tolerance_degrees: float=5.0) -> FaceOrientationReport:
+    if not math.isfinite(overhang_degrees) or not 0<=overhang_degrees<90:
+        raise ValueError("overhang_degrees must be between 0 and 90.")
+    if not math.isfinite(vertical_tolerance_degrees) or not 0<=vertical_tolerance_degrees<45:
+        raise ValueError("vertical_tolerance_degrees must be between 0 and 45.")
+    up=down=vertical=overhang=0
+    up_area=down_area=vertical_area=overhang_area=total=0.0
+    overhang_limit=-math.cos(math.radians(90-overhang_degrees))
+    vertical_limit=math.sin(math.radians(vertical_tolerance_degrees))
+    for face in mesh.faces:
+        a,b,c=(mesh.vertices[i] for i in face)
+        area=_area(a,b,c); nz=_normal(a,b,c)[2]; total+=area
+        if abs(nz)<=vertical_limit:
+            vertical+=1; vertical_area+=area
+        elif nz>0:
+            up+=1; up_area+=area
+        else:
+            down+=1; down_area+=area
+        if nz<overhang_limit:
+            overhang+=1; overhang_area+=area
+    return FaceOrientationReport(
+        up,down,vertical,overhang,up_area,down_area,vertical_area,
+        overhang_area,total,None if total==0 else overhang_area/total)
+
+
+def analyze_vertex_topology(mesh: TriangleMesh) -> VertexTopologyReport:
+    neighbors=[set() for _ in mesh.vertices]
+    incident=[0 for _ in mesh.vertices]
+    boundary_vertices=set(); nonmanifold_vertices=set()
+    edge_uses=defaultdict(int)
+    for face in mesh.faces:
+        a,b,c=face
+        for i in face: incident[i]+=1
+        for u,v in ((a,b),(b,c),(c,a)):
+            neighbors[u].add(v); neighbors[v].add(u)
+            edge_uses[(min(u,v),max(u,v))]+=1
+    for (u,v),count in edge_uses.items():
+        if count==1: boundary_vertices.update((u,v))
+        if count>2: nonmanifold_vertices.update((u,v))
+    valences=Counter(len(items) for items in neighbors)
+    return VertexTopologyReport(
+        sum(count==0 for count in incident),len(boundary_vertices),
+        len(nonmanifold_vertices),tuple(sorted(valences.items())))
+
+
+def find_degenerate_faces(mesh: TriangleMesh, *, area_epsilon: float=1e-15) -> tuple[int,...]:
+    if not math.isfinite(area_epsilon) or area_epsilon<0:
+        raise ValueError("area_epsilon must be finite and non-negative.")
+    return tuple(i for i,face in enumerate(mesh.faces)
+                 if len(set(face))<3 or _area(*(mesh.vertices[v] for v in face))<=area_epsilon)
+
+
+def find_duplicate_face_groups(mesh: TriangleMesh) -> tuple[tuple[int,...],...]:
+    groups=defaultdict(list)
+    for index,face in enumerate(mesh.faces):
+        groups[tuple(sorted(face))].append(index)
+    return tuple(tuple(indices) for indices in groups.values() if len(indices)>1)
+
+
+def find_unused_vertices(mesh: TriangleMesh) -> tuple[int,...]:
+    used={v for face in mesh.faces for v in face}
+    return tuple(i for i in range(len(mesh.vertices)) if i not in used)
+
+
+def find_boundary_edges(mesh: TriangleMesh) -> tuple[tuple[int,int],...]:
+    uses=defaultdict(int)
+    for face in mesh.faces:
+        for u,v in ((face[0],face[1]),(face[1],face[2]),(face[2],face[0])):
+            uses[(min(u,v),max(u,v))]+=1
+    return tuple(sorted(edge for edge,count in uses.items() if count==1))
+
+
+def find_non_manifold_edges(mesh: TriangleMesh) -> tuple[tuple[int,int],...]:
+    uses=defaultdict(int)
+    for face in mesh.faces:
+        for u,v in ((face[0],face[1]),(face[1],face[2]),(face[2],face[0])):
+            uses[(min(u,v),max(u,v))]+=1
+    return tuple(sorted(edge for edge,count in uses.items() if count>2))
