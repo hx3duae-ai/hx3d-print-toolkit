@@ -473,7 +473,7 @@ def find_axis_aligned_build_orientation(dimensions_mm: Vector, bed_mm: Vector, *
     if any(v<=0 for v in usable): raise ValueError("Margin leaves no usable build volume.")
     rotations={
         (0,1,2):(0,0,0), (0,2,1):(90,0,0), (1,0,2):(0,0,90),
-        (1,2,0):(0,90,90), (2,0,1):(0,90,0), (2,1,0):(90,0,90),
+        (1,2,0):(0,270,270), (2,0,1):(90,0,90), (2,1,0):(0,90,0),
     }
     candidates=[]
     for perm, rotation in rotations.items():
