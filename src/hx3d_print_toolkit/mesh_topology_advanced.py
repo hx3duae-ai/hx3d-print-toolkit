@@ -967,3 +967,81 @@ def estimate_wall_thickness_field(
         min(hits) if hits else None, median, max(hits) if hits else None,
         thin, tuple(sorted(set(skipped))), effective,
     )
+
+
+@dataclass(frozen=True)
+class BoundaryBridgeReport:
+    triangles: tuple[Face3, ...]
+    second_loop_order: tuple[int, ...]
+    maximum_bridge_distance: float
+    normal_angle_degrees: float
+
+
+def bridge_boundary_loops(
+    vertices: Sequence[Sequence[float]],
+    first_loop: Sequence[int],
+    second_loop: Sequence[int],
+    *,
+    maximum_bridge_distance: float,
+    maximum_normal_angle_degrees: float = 30.0,
+) -> BoundaryBridgeReport:
+    """Propose a triangle strip between equal-size loops under explicit limits."""
+    points = []
+    for point in vertices:
+        if len(point) != 3:
+            raise ValueError("Every vertex must have exactly three coordinates.")
+        converted = tuple(float(value) for value in point)
+        if not all(math.isfinite(value) for value in converted):
+            raise ValueError("Vertex coordinates must be finite.")
+        points.append(converted)
+    left, right = tuple(first_loop), tuple(second_loop)
+    if len(left) < 3 or len(left) != len(right):
+        raise ValueError("Boundary loops must have the same number of at least three vertices.")
+    if len(set(left)) != len(left) or len(set(right)) != len(right):
+        raise ValueError("Boundary loops must not repeat vertex indices.")
+    if set(left).intersection(right):
+        raise ValueError("Boundary loops must not share vertex indices.")
+    if any(isinstance(index, bool) or not isinstance(index, int)
+           or index < 0 or index >= len(points) for index in left + right):
+        raise ValueError("Boundary loop index is outside the vertex array.")
+    max_distance = float(maximum_bridge_distance)
+    max_angle = float(maximum_normal_angle_degrees)
+    if not math.isfinite(max_distance) or max_distance <= 0:
+        raise ValueError("maximum_bridge_distance must be finite and positive.")
+    if not math.isfinite(max_angle) or not 0 <= max_angle <= 180:
+        raise ValueError("maximum_normal_angle_degrees must be in [0, 180].")
+    _, _, left_normal, left_deviation = _loop_geometry(points, left)
+    _, _, right_normal, right_deviation = _loop_geometry(points, right)
+    if not math.isfinite(left_deviation) or not math.isfinite(right_deviation):
+        raise ValueError("Boundary loops must have non-degenerate area.")
+    cosine = max(-1.0, min(1.0, _dot(left_normal, right_normal)))
+    angle = math.degrees(math.acos(cosine))
+    if angle > max_angle:
+        raise ValueError("Boundary loop normal angle exceeds the configured limit.")
+    best_order = None
+    best_cost = math.inf
+    best_maximum = math.inf
+    count = len(left)
+    for reverse in (False, True):
+        for shift in range(count):
+            order = tuple(
+                right[(shift + (-index if reverse else index)) % count]
+                for index in range(count)
+            )
+            distances = [
+                _norm(_vec_sub(points[left[index]], points[order[index]]))
+                for index in range(count)
+            ]
+            cost = sum(distance * distance for distance in distances)
+            maximum = max(distances)
+            if (cost, maximum, order) < (best_cost, best_maximum, best_order or ()):
+                best_cost, best_maximum, best_order = cost, maximum, order
+    if best_maximum > max_distance:
+        raise ValueError("Boundary loops exceed the configured maximum bridge distance.")
+    triangles = []
+    for index in range(count):
+        following = (index + 1) % count
+        a, b = left[index], left[following]
+        c, d = best_order[following], best_order[index]
+        triangles.extend(((a, b, c), (a, c, d)))
+    return BoundaryBridgeReport(tuple(triangles), best_order, best_maximum, angle)
