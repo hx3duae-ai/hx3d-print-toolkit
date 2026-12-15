@@ -46,6 +46,17 @@ tests, documentation, and CI evidence exist.
 44. Triangulate simple planar boundary loops with deterministic ear clipping.
 45. Report projected fill area and maximum planarity deviation before accepting fill faces.
 46. Bridge equal-sized boundary loops with explicit distance and normal-angle limits.
+27. Test atomic file repair against interrupted replacement and existing destinations.
+61. Export a reproducible QA bundle containing original/repaired 3MF, report, manifest, and checksums.
+62. Add named regression fixtures for known defective mesh topologies.
+63. Add deterministic fuzz-smoke coverage for malformed packages and mesh inputs.
+64. Add a dependency-free performance benchmark for topology analysis.
+65. Add progress and cancellation callbacks to long-running BVH analysis.
+66. Provide stable structured warning codes alongside readable messages.
+67. Add a CLI for inspect, preview, repair, and QA-bundle workflows.
+68. Publish a JSON Schema for 3MF repair reports.
+69. Guard declared public exports and legacy API symbols with compatibility tests.
+70. Add a release checklist documenting limitations and approval gates.
 53. Search deterministic arbitrary Euler orientations against the supplied build volume.
 54. Rank orientation candidates by fit, support-area estimate, height, and footprint.
 55. Place multiple mesh footprints with non-overlapping AABBs and report unplaced instances.
@@ -63,7 +74,6 @@ tests, documentation, and CI evidence exist.
 
 
 26. Preserve object IDs, names, types, part numbers, and build-item order.
-27. Add atomic 3MF file repair tests for interrupted writes and existing destinations.
 
 ### Mesh topology and intersection
 
@@ -81,16 +91,6 @@ tests, documentation, and CI evidence exist.
 
 59. Add a slicer adapter contract with explicit executable/version detection and timeouts.
 60. Run slicer integration tests against generated fixtures and inspect layer/toolpath output.
-61. Export a reproducible QA bundle containing repaired 3MF, GLB preview, JSON report, repair log, and checksums.
-62. Add regression fixtures from real-world anonymized defective meshes with known expected outcomes.
-63. Add fuzzing for STL/3MF parsers and repair options.
-64. Add performance benchmarks and memory ceilings for large meshes.
-65. Add cancellation and progress callbacks for long-running analyses.
-66. Add structured error codes and stable warning identifiers.
-67. Add a CLI command for inspect, repair-preview, repair, and QA-bundle.
-68. Add JSON Schema for repair reports.
-69. Add API compatibility tests for every existing public symbol.
-70. Add release documentation and a migration guide without publishing a package.
 
 ## Acceptance gates
 
