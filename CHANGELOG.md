@@ -6,6 +6,8 @@ All notable project changes are documented here.
 
 ### Added
 
+- Added BVH-accelerated triangle self-intersection diagnostics with SAT narrow phase, coplanar overlap handling, adjacency filtering, scale-aware tolerances, and vertex-link/bow-tie topology analysis. See `docs/advanced-mesh-topology.md`.
+
 - Advanced 3MF geometry inspection for core mesh resources, nested component transforms, build instances, world-space bounds, unit normalization, topology diagnostics, and mesh statistics.
 - Added a conservative STL mesh-repair engine with copy-only repairs, configurable vertex welding, degenerate/duplicate face removal, component-wise winding correction, optional guarded triangular-hole filling, and before/after repair reports.
 - Added sampled wall-thickness estimation, overhang/thin-feature risk flags, six axis-aligned build-orientation checks, and minimal GLB preview export.

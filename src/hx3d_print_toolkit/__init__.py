@@ -328,6 +328,18 @@ __all__ = [
     "mesh_geometry_metrics", "analyze_face_orientations", "analyze_vertex_topology",
     "find_degenerate_faces", "find_duplicate_face_groups", "find_unused_vertices",
     "find_boundary_edges", "find_non_manifold_edges",
+    "ThreeMFPackagePart", "ThreeMFRepairWarning", "ThreeMFRepairOptions", "ThreeMFRepairProfile", "get_3mf_repair_profile", "ThreeMFRepairChange", "ThreeMFRepairReport",
+    "repair_3mf", "repair_3mf_file", "preview_3mf_repair", "build_3mf_qa_bundle",
+    "TriangleIntersectionReport", "VertexLinkIssue", "VertexLinkReport",
+    "find_self_intersections", "analyze_vertex_links",
+    "BoundaryGraphComponent", "BoundaryLoopMetrics", "BoundaryTopologyReport",
+    "HoleFillReport", "extract_boundary_graph", "analyze_boundary_loops",
+    "triangulate_planar_boundary_loop", "BoundaryBridgeReport", "bridge_boundary_loops", "WallThicknessSample", "WallThicknessReport", "estimate_wall_thickness_field", "ShellMetrics", "ShellAnalysisReport",
+    "DuplicateShellReport", "NestedShellReport", "analyze_shells",
+    "find_duplicate_coincident_shells", "find_nested_shells",
+    "BuildOrientationCandidate", "BuildOrientationSearchReport",
+    "MeshInstancePlacement", "MeshInstancePackingReport",
+    "search_build_orientations", "pack_mesh_instances_on_build_plate",
 ]
 
 from .mesh_engine import (
@@ -347,3 +359,50 @@ from .mesh_engine import (
     analyze_vertex_topology, find_degenerate_faces, find_duplicate_face_groups,
     find_unused_vertices, find_boundary_edges, find_non_manifold_edges,
 )
+
+
+from .threemf_repair import (
+    ThreeMFPackagePart, ThreeMFRepairWarning, ThreeMFRepairOptions, ThreeMFRepairProfile, get_3mf_repair_profile,
+    ThreeMFRepairChange, ThreeMFRepairReport,
+    repair_3mf, repair_3mf_file, preview_3mf_repair,
+)
+
+
+from .mesh_topology_advanced import (
+    TriangleIntersectionReport, VertexLinkIssue, VertexLinkReport,
+    find_self_intersections, analyze_vertex_links,
+)
+
+
+from .mesh_topology_advanced import (
+    BoundaryGraphComponent, BoundaryLoopMetrics, BoundaryTopologyReport,
+    HoleFillReport, extract_boundary_graph, analyze_boundary_loops,
+    triangulate_planar_boundary_loop,
+)
+
+
+from .mesh_topology_advanced import (
+    ShellMetrics, ShellAnalysisReport, DuplicateShellReport, NestedShellReport,
+    analyze_shells, find_duplicate_coincident_shells, find_nested_shells,
+)
+
+
+from .mesh_printability import (
+    BuildOrientationCandidate, BuildOrientationSearchReport,
+    MeshInstancePlacement, MeshInstancePackingReport,
+    search_build_orientations, pack_mesh_instances_on_build_plate,
+)
+
+
+from .mesh_topology_advanced import (
+    WallThicknessSample, WallThicknessReport, estimate_wall_thickness_field,
+)
+
+
+from .mesh_topology_advanced import BoundaryBridgeReport, bridge_boundary_loops
+
+
+from .threemf_repair import build_3mf_qa_bundle
+
+
+from .threemf_repair import ThreeMFRepairWarning
