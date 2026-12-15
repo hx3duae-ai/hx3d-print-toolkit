@@ -11,6 +11,15 @@ from hx3d_print_toolkit import (
 
 
 class TestMeshEngine(unittest.TestCase):
+    def test_empty_and_oversized_binary_stl_are_rejected(self):
+        import struct
+        with self.assertRaisesRegex(ValueError, "empty or exceeds"):
+            load_stl(bytes(84))
+        oversized=bytearray(84)
+        struct.pack_into("<I",oversized,80,500001)
+        with self.assertRaisesRegex(ValueError, "empty or exceeds"):
+            load_binary_stl(oversized)
+
     def test_topology_report_detects_open_single_triangle(self):
         mesh = TriangleMesh(((0,0,0),(1,0,0),(0,1,0)), ((0,1,2),))
         report = analyze_mesh(mesh)
