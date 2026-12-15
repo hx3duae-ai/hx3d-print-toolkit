@@ -282,6 +282,20 @@ class TestThreeMFRepair(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "bytes"):
             repair_3mf("not bytes")
 
+    def test_rejects_dtd_and_entity_declarations(self):
+        source = make_package(object_with_faces(
+            '<triangle v1="0" v2="1" v3="2"/>'))
+        stream = BytesIO()
+        with zipfile.ZipFile(BytesIO(source)) as original:
+            with zipfile.ZipFile(stream, "w") as rewritten:
+                for info in original.infolist():
+                    payload = original.read(info.filename)
+                    if info.filename == "3D/model.model":
+                        payload = b'<!DOCTYPE model [<!ENTITY test "value">]>\\n' + payload
+                    rewritten.writestr(info, payload)
+        with self.assertRaisesRegex(ValueError, "DTD and entity declarations"):
+            repair_3mf(stream.getvalue())
+
     def test_invalid_zip_is_rejected(self):
         with self.assertRaisesRegex(ValueError, "valid 3MF ZIP"):
             repair_3mf(b"not a zip")
