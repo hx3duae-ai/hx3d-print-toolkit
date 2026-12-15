@@ -317,6 +317,9 @@ __all__ = [
     "encode_binary_stl", "repair_stl", "repair_stl_file",
     "find_axis_aligned_build_orientation", "estimate_wall_thickness",
     "detect_print_risks", "export_glb",
+    "TriangleQualityReport", "MeshComponentReport", "face_normals", "vertex_normals",
+    "analyze_triangle_quality", "connected_face_components", "analyze_mesh_components",
+    "extract_boundary_loops", "surface_area_centroid",
 ]
 
 from .mesh_engine import (
@@ -325,5 +328,8 @@ from .mesh_engine import (
     analyze_mesh, repair_mesh, load_stl, load_binary_stl, load_ascii_stl,
     encode_binary_stl, repair_stl, repair_stl_file,
     find_axis_aligned_build_orientation, estimate_wall_thickness,
-    detect_print_risks, export_glb,
+    detect_print_risks, export_glb, TriangleQualityReport, MeshComponentReport,
+    face_normals, vertex_normals, analyze_triangle_quality,
+    connected_face_components, analyze_mesh_components, extract_boundary_loops,
+    surface_area_centroid,
 )
