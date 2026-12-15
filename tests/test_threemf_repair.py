@@ -2,6 +2,7 @@ from io import BytesIO
 from pathlib import Path
 import tempfile
 import unittest
+from unittest.mock import patch
 import zipfile
 import xml.etree.ElementTree as ET
 
@@ -396,6 +397,40 @@ class TestThreeMFRepair(unittest.TestCase):
             self.assertTrue(target.exists())
             self.assertEqual(report.after.total_triangle_count, 0)
             self.assertTrue(source.exists())
+
+    def test_preserves_object_metadata_and_build_item_order(self):
+        first = ('<object id="1" name="first" type="model" partnumber="PN-01">'
+                 '<mesh><vertices><vertex x="0" y="0" z="0"/>'
+                 '<vertex x="1" y="0" z="0"/><vertex x="0" y="1" z="0"/>'
+                 '</vertices><triangles><triangle v1="0" v2="1" v3="2"/>'
+                 '</triangles></mesh></object>')
+        second = object_with_faces('<triangle v1="0" v2="1" v3="2"/>').replace(
+            'id="1"', 'id="2"')
+        source = make_package(first + second, '<item objectid="2"/><item objectid="1"/>')
+        repaired, _ = repair_3mf(source)
+        with zipfile.ZipFile(BytesIO(repaired)) as archive:
+            root = ET.fromstring(archive.read("3D/model.model"))
+        objects = root.findall(f".//{{{CORE}}}object")
+        first_after = next(item for item in objects if item.get("id") == "1")
+        build = root.find(f"{{{CORE}}}build")
+        self.assertEqual(first_after.get("name"), "first")
+        self.assertEqual(first_after.get("type"), "model")
+        self.assertEqual(first_after.get("partnumber"), "PN-01")
+        self.assertEqual([item.get("objectid") for item in build], ["2", "1"])
+
+    def test_atomic_file_repair_preserves_existing_destination_on_replace_failure(self):
+        with tempfile.TemporaryDirectory() as directory:
+            source = Path(directory) / "source.3mf"
+            target = Path(directory) / "target.3mf"
+            source.write_bytes(make_package(object_with_faces(
+                '<triangle v1="0" v2="0" v3="1"/>')))
+            target.write_bytes(b"existing-destination")
+            with patch("hx3d_print_toolkit.threemf_repair.os.replace",
+                       side_effect=OSError("simulated interruption")):
+                with self.assertRaisesRegex(ValueError, "Unable to repair"):
+                    repair_3mf_file(source, target)
+            self.assertEqual(target.read_bytes(), b"existing-destination")
+            self.assertEqual(list(Path(directory).glob(".target.3mf.*.tmp")), [])
 
     def test_file_repair_refuses_source_overwrite(self):
         with tempfile.TemporaryDirectory() as directory:
