@@ -266,6 +266,52 @@ def _orient_faces(vertices: list[Vector], faces: list[Face]) -> tuple[list[Face]
     return result, sum(flips.values()), unsafe
 
 
+def _fill_safe_triangular_holes(vertices: list[Vector], faces: list[Face], max_perimeter: float) -> tuple[list[Face], int]:
+    edge_uses: dict[tuple[int,int], list[tuple[int,int,int]]] = defaultdict(list)
+    for fi, face in enumerate(faces):
+        for u,v in ((face[0],face[1]),(face[1],face[2]),(face[2],face[0])):
+            edge_uses[(min(u,v),max(u,v))].append((fi,u,v))
+    boundary=[use for uses in edge_uses.values() if len(uses)==1 for use in uses]
+    outgoing: dict[int,list[tuple[int,int]]] = defaultdict(list)
+    incoming: dict[int,int] = defaultdict(int)
+    for fi,u,v in boundary:
+        outgoing[u].append((v,fi))
+        incoming[v]+=1
+    if any(len(items)!=1 for items in outgoing.values()) or any(incoming[v]!=1 for v in outgoing):
+        return faces,0
+    remaining={(u,v,fi) for fi,u,v in boundary}
+    additions=[]
+    while remaining:
+        first=next(iter(remaining))
+        start, current, face_id=first
+        cycle=[start]
+        used=[]
+        attached={face_id}
+        valid=True
+        for _ in range(3):
+            edge=(cycle[-1],current,face_id)
+            if edge not in remaining:
+                valid=False; break
+            used.append(edge)
+            cycle.append(current)
+            choices=outgoing.get(current,())
+            if len(choices)!=1:
+                valid=False; break
+            current,face_id=choices[0]
+            attached.add(face_id)
+        if valid and current==start and len(attached)>=3 and len(set(cycle[:-1]))==3:
+            a,b,d=cycle[:-1]
+            perimeter=(_length(_vsub(vertices[a],vertices[b]))+
+                       _length(_vsub(vertices[b],vertices[d]))+
+                       _length(_vsub(vertices[d],vertices[a])))
+            if perimeter<=max_perimeter:
+                additions.append((a,d,b))
+                remaining.difference_update(used)
+                continue
+        remaining.discard(first)
+    return faces+additions,len(additions)
+
+
 def repair_mesh(mesh: TriangleMesh, options: RepairOptions | None = None) -> MeshRepairReport:
     """Repair a copy of a triangle mesh; the input object is never mutated."""
     if not isinstance(mesh, TriangleMesh):
@@ -294,6 +340,9 @@ def repair_mesh(mesh: TriangleMesh, options: RepairOptions | None = None) -> Mes
     if opts.orient_faces:
         faces, flipped, unsafe_orientation = _orient_faces(vertices, faces)
         if flipped: changes.append(RepairChange("orient_faces", flipped, "Propagated consistent winding across manifold adjacency."))
+    if opts.fill_triangular_holes:
+        faces, filled = _fill_safe_triangular_holes(vertices, faces, opts.max_hole_perimeter)
+        if filled: changes.append(RepairChange("fill_triangular_holes", filled, "Closed small three-edge boundary loops supported by at least three neighboring faces."))
     if opts.remove_unused_vertices:
         used = sorted({i for f in faces for i in f})
         remap = {old:new for new,old in enumerate(used)}
@@ -414,7 +463,7 @@ class BuildOrientation:
 
 
 def find_axis_aligned_build_orientation(dimensions_mm: Vector, bed_mm: Vector, *, margin_mm: float=0.0) -> tuple[BuildOrientation,...]:
-    """Evaluate the 24 right-angle axis permutations without altering mesh geometry."""
+    """Evaluate the six unique axis-aligned dimension permutations without altering mesh geometry."""
     if len(dimensions_mm)!=3 or len(bed_mm)!=3 or not all(math.isfinite(v) and v>0 for v in (*dimensions_mm,*bed_mm)):
         raise ValueError("Model and bed dimensions must be finite positive triples.")
     if not math.isfinite(margin_mm) or margin_mm<0:
