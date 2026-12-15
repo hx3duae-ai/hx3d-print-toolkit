@@ -2,7 +2,8 @@ import unittest
 
 from hx3d_print_toolkit import (
     analyze_vertex_links, find_self_intersections, extract_boundary_graph,
-    analyze_boundary_loops, triangulate_planar_boundary_loop,
+    analyze_boundary_loops, triangulate_planar_boundary_loop, analyze_shells,
+    find_duplicate_coincident_shells, find_nested_shells,
 )
 
 
