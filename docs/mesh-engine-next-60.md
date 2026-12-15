@@ -45,6 +45,9 @@ tests, documentation, and CI evidence exist.
 43. Measure loop perimeter, projected area, and maximum planarity residual.
 44. Triangulate simple planar boundary loops with deterministic ear clipping.
 45. Report projected fill area and maximum planarity deviation before accepting fill faces.
+53. Search deterministic arbitrary Euler orientations against the supplied build volume.
+54. Rank orientation candidates by fit, support-area estimate, height, and footprint.
+55. Place multiple mesh footprints with non-overlapping AABBs and report unplaced instances.
 37. Detect duplicate coincident shells using coordinate-based face signatures.
 38. Detect containment between eligible closed shells with ray-parity tests.
 39. Report per-shell signed volume and orientation independently.
@@ -73,9 +76,6 @@ tests, documentation, and CI evidence exist.
 
 ### Printability, orientation, and QA
 
-53. Add arbitrary-angle orientation search with deterministic angular sampling.
-54. Rank orientations by support estimate, height, footprint, and bed clearance.
-55. Add collision-aware build-plate placement for multiple instances.
 56. Add a spatial wall-thickness field rather than a single sampled summary.
 57. Add confidence and coverage metrics to wall-thickness estimates.
 58. Add material/profile-specific minimum-wall checks from user-supplied profiles.
