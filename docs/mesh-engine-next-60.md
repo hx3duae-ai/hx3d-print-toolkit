@@ -15,6 +15,12 @@ tests, documentation, and CI evidence exist.
 7. Keep source bytes untouched and refuse source/destination path equality for file repair.
 8. Write file output through a same-directory temporary file and atomic replacement.
 9. Keep unresolved geometry warnings visible and require manual review when findings remain.
+14. Record package-part manifests before and after repair.
+16. Revalidate the selected model relationship target and content-type declaration after writing.
+17. Verify every output ZIP entry with CRC testing.
+18. Enforce per-part, total uncompressed-size, and compression-ratio limits.
+19. Provide a preview API that returns proposed changes without returning or writing a package.
+20. Support per-object include and exclude filters with conflict validation.
 
 ## Remaining engineering tasks
 
@@ -24,13 +30,7 @@ tests, documentation, and CI evidence exist.
 11. Add fixture coverage for texture-coordinate groups and texture references.
 12. Preserve 3MF production extension data with namespace-aware round-trip tests.
 13. Detect XML extension constructs that cannot be safely round-tripped and refuse mutation.
-14. Add a package-part manifest before and after repair.
 15. Verify every internal relationship target after writing.
-16. Verify content-type defaults and overrides after writing.
-17. Verify package entry CRCs after writing.
-18. Add compressed-size and compression-ratio limits for untrusted packages.
-19. Add a repair preview mode that returns proposed changes without writing bytes.
-20. Add per-object allowlists and denylists for repair operations.
 21. Add a deterministic repair policy profile with explicit tolerances.
 22. Add an opt-in vertex weld that remaps every supported per-vertex property index.
 23. Reject vertex welding when property groups cannot be mapped losslessly.
