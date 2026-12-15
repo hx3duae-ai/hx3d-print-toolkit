@@ -157,7 +157,7 @@ class TestMeshEngine(unittest.TestCase):
         self.assertEqual(flip_mesh_normals(mesh).faces,((0,2,1),))
 
     def test_edge_summary_valence_and_mesh_comparison(self):
-        from hx3d_print_toolkit import mesh_edge_summary, vertex_valences, compare_meshes
+        from hx3d_print_toolkit import mesh_edge_summary, vertex_valences, compare_meshes, scale_mesh
         mesh = TriangleMesh(((0,0,0),(1,0,0),(0,1,0)), ((0,1,2),))
         edges = mesh_edge_summary(mesh)
         self.assertEqual(edges.unique_edge_count,3)
