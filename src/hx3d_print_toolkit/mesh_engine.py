@@ -6,7 +6,7 @@ change the intended shape.
 """
 from __future__ import annotations
 
-from collections import defaultdict, deque
+from collections import Counter, defaultdict, deque
 from dataclasses import dataclass
 import math
 from pathlib import Path
