@@ -326,6 +326,8 @@ def repair_3mf(data: bytes | bytearray | memoryview,
             _validate_content_types(archive, model_part)
             _validate_relationship_targets(archive)
             model_xml = _read_required_part(archive, model_part, max_bytes=MAX_MODEL_XML_BYTES)
+            if b"<!DOCTYPE" in model_xml.upper() or b"<!ENTITY" in model_xml.upper():
+                raise ValueError("DTD and entity declarations are not supported for safe 3MF repair.")
             root = ET.fromstring(model_xml)
             changes, repair_warnings = _repair_model(root, before.unit_to_mm, opts)
             ET.register_namespace("", CORE_NS)
