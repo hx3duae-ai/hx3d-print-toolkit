@@ -72,3 +72,5 @@ report does not guarantee slicer acceptance or a successful physical print.
 
 
 This document is versioned with the repair implementation and its regression suite.
+
+The mesh-winding repair path is opt-in and refuses non-manifold or unsupported extension-bearing components.
