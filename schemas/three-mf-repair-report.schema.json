@@ -1,0 +1,149 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://hx3duae-ai.github.io/hx3d-print-toolkit/schemas/three-mf-repair-report.schema.json",
+  "title": "HX 3D Print Toolkit 3MF Repair Report",
+  "type": "object",
+  "required": [
+    "before",
+    "after",
+    "changes",
+    "package_manifest_before",
+    "package_manifest_after",
+    "source_sha256",
+    "output_sha256",
+    "changed",
+    "requires_manual_review",
+    "warnings",
+    "warning_details"
+  ],
+  "properties": {
+    "before": {
+      "type": "object",
+      "description": "Pre-repair ThreeMFGeometryReport",
+      "additionalProperties": true
+    },
+    "after": {
+      "type": "object",
+      "description": "Post-repair ThreeMFGeometryReport",
+      "additionalProperties": true
+    },
+    "changes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "object_id",
+          "code",
+          "count",
+          "detail"
+        ],
+        "properties": {
+          "object_id": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          },
+          "count": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "detail": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "package_manifest_before": {
+      "$ref": "#/$defs/manifest"
+    },
+    "package_manifest_after": {
+      "$ref": "#/$defs/manifest"
+    },
+    "source_sha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "output_sha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "changed": {
+      "type": "boolean"
+    },
+    "requires_manual_review": {
+      "type": "boolean"
+    },
+    "warnings": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "warning_details": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "code",
+          "object_id",
+          "message"
+        ],
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "object_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "$defs": {
+    "manifest": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "name",
+          "uncompressed_size",
+          "compressed_size",
+          "crc32",
+          "compression_method"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "uncompressed_size": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "compressed_size": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "crc32": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "compression_method": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false
+}
