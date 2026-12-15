@@ -29,6 +29,7 @@ tests, documentation, and CI evidence exist.
 21. Provide stable named repair profiles with explicit thresholds and opt-in operations.
 24. Correct face winding per mesh component while swapping per-corner property indices in lockstep.
 25. Prove manifold adjacency and orientability before changing face winding; skip unsafe components.
+26. Preserve object IDs, names, types, part numbers, and build-item order.
 22. Add opt-in welding for core XYZ-only vertices and remap every triangle reference.
 23. Reject welding when vertex extensions or property-bearing vertices cannot be preserved losslessly.
 28. Verify supported repair operations are idempotent on a second run.
@@ -73,7 +74,6 @@ tests, documentation, and CI evidence exist.
 ### 3MF correctness and repair
 
 
-26. Preserve object IDs, names, types, part numbers, and build-item order.
 
 ### Mesh topology and intersection
 
