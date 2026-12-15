@@ -13,13 +13,15 @@ from hashlib import sha256
 from io import BytesIO
 import math
 import os
+import posixpath
 from pathlib import Path
 import tempfile
 import xml.etree.ElementTree as ET
 import zipfile
+from urllib.parse import unquote, urlsplit
 
 from .threemf import (
-    CORE_NS, MAX_MODEL_XML_BYTES, MAX_PACKAGE_BYTES, MAX_PACKAGE_ENTRIES,
+    CORE_NS, REL_NS, MAX_MODEL_XML_BYTES, MAX_PACKAGE_BYTES, MAX_PACKAGE_ENTRIES,
     _find_model_part, _read_required_part, _tag, _validate_content_types,
 )
 from .threemf_geometry import ThreeMFGeometryReport, analyze_3mf_geometry
@@ -93,6 +95,44 @@ _MAX_SINGLE_PART_BYTES = 256 * 1024 * 1024
 _MAX_COMPRESSION_RATIO = 250.0
 
 
+def _validate_relationship_targets(archive):
+    names = set(archive.namelist())
+    for relationship_part in (name for name in names if name.endswith(".rels")):
+        try:
+            root = ET.fromstring(archive.read(relationship_part))
+        except ET.ParseError:
+            raise ValueError(f"Invalid package relationships XML: {relationship_part}") from None
+        if relationship_part == "_rels/.rels":
+            source_directory = ""
+        else:
+            marker = "/_rels/"
+            if marker not in relationship_part:
+                raise ValueError(f"Invalid package relationships part name: {relationship_part}")
+            directory, leaf = relationship_part.split(marker, 1)
+            if not leaf.endswith(".rels"):
+                raise ValueError(f"Invalid package relationships part name: {relationship_part}")
+            source_directory = posixpath.dirname(posixpath.join(directory, leaf[:-5]))
+        relationship_ids = set()
+        for relationship in root.findall(f"{{{REL_NS}}}Relationship"):
+            relationship_id = relationship.get("Id", "")
+            target = relationship.get("Target", "")
+            if not relationship_id or relationship_id in relationship_ids or not target:
+                raise ValueError(f"Invalid relationship entry in {relationship_part}")
+            relationship_ids.add(relationship_id)
+            if relationship.get("TargetMode") == "External":
+                continue
+            parsed = urlsplit(target)
+            if parsed.scheme or parsed.netloc:
+                raise ValueError(f"Internal relationship uses an external URI: {relationship_part}")
+            target_path = unquote(parsed.path).replace("\\", "/")
+            resolved = posixpath.normpath(
+                target_path.lstrip("/") if target_path.startswith("/")
+                else posixpath.join(source_directory, target_path)
+            )
+            if resolved in ("", ".", "..") or resolved.startswith("../") or resolved not in names:
+                raise ValueError(f"Package relationship target is missing or escapes the package: {target}")
+
+
 def _package_manifest(data):
     try:
         with zipfile.ZipFile(BytesIO(data), "r") as archive:
@@ -128,6 +168,7 @@ def _verify_written_package(data, expected_model_part, before_manifest):
             if corrupt is not None:
                 raise ValueError(f"Repaired 3MF package failed CRC verification: {corrupt}")
             model_part = _find_model_part(archive)
+            _validate_relationship_targets(archive)
             if model_part != expected_model_part:
                 raise ValueError("Repaired 3MF package changed its model relationship target.")
             _validate_content_types(archive, model_part)
@@ -279,6 +320,7 @@ def repair_3mf(data: bytes | bytearray | memoryview,
                 raise ValueError("3MF package contains duplicate part names.")
             model_part = _find_model_part(archive)
             _validate_content_types(archive, model_part)
+            _validate_relationship_targets(archive)
             model_xml = _read_required_part(archive, model_part, max_bytes=MAX_MODEL_XML_BYTES)
             root = ET.fromstring(model_xml)
             changes, repair_warnings = _repair_model(root, before.unit_to_mm, opts)
