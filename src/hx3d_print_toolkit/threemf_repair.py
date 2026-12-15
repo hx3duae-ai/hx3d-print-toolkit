@@ -418,6 +418,11 @@ def _repair_model(root, scale, options):
             continue
         if object_id in options.exclude_object_ids:
             continue
+        welded_count = _weld_core_vertices(
+            vertices_node, triangles, scale, options.weld_tolerance_mm
+        )
+        if welded_count:
+            vertices = vertices_node.findall(_tag("vertex"))
         kept = []
         removed_triangles = []
         seen = {}
