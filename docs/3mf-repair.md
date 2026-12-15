@@ -83,3 +83,5 @@ This document is versioned with the repair implementation and its regression sui
 The mesh-winding repair path is opt-in and refuses non-manifold or unsupported extension-bearing components.
 
 Welding is opt-in; the default policy leaves the vertex table unchanged.
+
+Profiles are immutable policy objects; changing thresholds requires constructing an explicit options instance.
