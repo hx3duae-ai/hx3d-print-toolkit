@@ -4,7 +4,7 @@ import unittest
 from pathlib import Path
 
 from hx3d_print_toolkit import (
-    TriangleMesh, RepairOptions, analyze_mesh, repair_mesh, load_stl,
+    TriangleMesh, RepairOptions, analyze_mesh, repair_mesh, load_stl, load_binary_stl,
     encode_binary_stl, repair_stl, find_axis_aligned_build_orientation,
     estimate_wall_thickness, detect_print_risks, export_glb,
 )
