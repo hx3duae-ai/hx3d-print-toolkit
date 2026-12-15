@@ -337,6 +337,9 @@ __all__ = [
     "triangulate_planar_boundary_loop", "ShellMetrics", "ShellAnalysisReport",
     "DuplicateShellReport", "NestedShellReport", "analyze_shells",
     "find_duplicate_coincident_shells", "find_nested_shells",
+    "BuildOrientationCandidate", "BuildOrientationSearchReport",
+    "MeshInstancePlacement", "MeshInstancePackingReport",
+    "search_build_orientations", "pack_mesh_instances_on_build_plate",
 ]
 
 from .mesh_engine import (
@@ -381,4 +384,11 @@ from .mesh_topology_advanced import (
 from .mesh_topology_advanced import (
     ShellMetrics, ShellAnalysisReport, DuplicateShellReport, NestedShellReport,
     analyze_shells, find_duplicate_coincident_shells, find_nested_shells,
+)
+
+
+from .mesh_printability import (
+    BuildOrientationCandidate, BuildOrientationSearchReport,
+    MeshInstancePlacement, MeshInstancePackingReport,
+    search_build_orientations, pack_mesh_instances_on_build_plate,
 )
