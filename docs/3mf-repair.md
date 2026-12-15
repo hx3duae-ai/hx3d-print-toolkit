@@ -64,6 +64,8 @@ faces, fill arbitrary holes, remesh, smooth, decimate, or validate every
 vendor-specific 3MF extension. Those operations require additional metadata
 and topology proofs. See [the next 70-task backlog](mesh-engine-next-60.md).
 
+The regression suite covers base materials, texture-coordinate groups, package relationships, CRC verification, compression limits, repair idempotence, object filters, and source-file safety. CI is configured across Python 3.10–3.14.
+
 A repaired package is reopened and passed through the existing 3MF geometry
 analyzer. Remaining warnings set `requires_manual_review`. A clean geometry
 report does not guarantee slicer acceptance or a successful physical print.
