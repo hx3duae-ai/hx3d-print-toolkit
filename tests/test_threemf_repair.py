@@ -163,6 +163,28 @@ class TestThreeMFRepair(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "finite and non-negative"):
             ThreeMFRepairOptions(minimum_triangle_area_mm2=float("nan"))
 
+    def test_reports_package_manifests_and_preserves_other_part_crc(self):
+        extra = {"Metadata/custom.xml": b"<custom>retained</custom>"}
+        source = make_package(object_with_faces(
+            '<triangle v1="0" v2="0" v3="1"/>'), extra_parts=extra)
+        repaired, report = repair_3mf(source)
+        before = {part.name: part for part in report.package_manifest_before}
+        after = {part.name: part for part in report.package_manifest_after}
+        self.assertEqual(before.keys(), after.keys())
+        self.assertEqual(before["Metadata/custom.xml"].crc32,
+                         after["Metadata/custom.xml"].crc32)
+        self.assertEqual(before["Metadata/custom.xml"].uncompressed_size,
+                         after["Metadata/custom.xml"].uncompressed_size)
+        with zipfile.ZipFile(BytesIO(repaired)) as archive:
+            self.assertIsNone(archive.testzip())
+
+    def test_rejects_excessive_package_compression_ratio(self):
+        source = make_package(object_with_faces(
+            '<triangle v1="0" v2="1" v3="2"/>'),
+            extra_parts={"3D/large.txt": b"0" * (2 * 1024 * 1024)})
+        with self.assertRaisesRegex(ValueError, "compression ratio"):
+            repair_3mf(source)
+
     def test_invalid_input_is_rejected(self):
         with self.assertRaisesRegex(ValueError, "bytes"):
             repair_3mf("not bytes")
