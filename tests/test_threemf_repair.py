@@ -69,6 +69,19 @@ class TestThreeMFRepair(unittest.TestCase):
         self.assertEqual(len(model_triangles(repaired)), 2)
         self.assertFalse(report.changed)
 
+    def test_removes_duplicate_faces_with_identical_material_properties(self):
+        faces = ('<triangle v1="0" v2="1" v3="2" pid="5" p1="0" p2="1" p3="2"/>'
+                 '<triangle v1="2" v2="1" v3="0" pid="5" p1="2" p2="1" p3="0"/>')
+        repaired, report = repair_3mf(make_package(object_with_faces(faces)))
+        self.assertEqual(len(model_triangles(repaired)), 1)
+        self.assertEqual(report.changes[0].code, "remove_duplicate_triangles")
+
+    def test_keeps_degenerate_triangle_with_extension_payload(self):
+        faces = '<triangle v1="0" v2="0" v3="1" custom="keep"><ext:tag xmlns:ext="urn:vendor">data</ext:tag></triangle>'
+        repaired, report = repair_3mf(make_package(object_with_faces(faces)))
+        self.assertEqual(len(model_triangles(repaired)), 1)
+        self.assertIn("extension_triangle_not_modified", report.warnings[0])
+
     def test_preserves_triangle_property_attributes(self):
         faces = '<triangle v1="0" v2="1" v3="2" pid="9" p1="4" p2="5" p3="6"/>'
         repaired, _ = repair_3mf(make_package(object_with_faces(faces)))
