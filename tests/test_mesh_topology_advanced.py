@@ -277,6 +277,28 @@ class TestAdvancedMeshTopology(unittest.TestCase):
                 else:
                     self.fail(f"Unknown regression fixture kind: {case['kind']}")
 
+    def test_self_intersection_progress_callback_reports_completed_work(self):
+        vertices = [(0,0,0),(1,0,0),(0,1,0),(0.2,0.2,-1),(0.2,0.2,1),(0.8,0.2,0)]
+        progress = []
+        report = find_self_intersections(
+            vertices, [(0,1,2),(3,4,5)],
+            progress_callback=lambda completed, total: progress.append((completed,total)),
+        )
+        self.assertEqual(report.intersection_pairs, ((0,1),))
+        self.assertEqual(progress, [(1,2),(2,2)])
+
+    def test_self_intersection_analysis_can_be_cancelled(self):
+        vertices = [(0,0,0),(1,0,0),(0,1,0),(2,0,0),(3,0,0),(2,1,0)]
+        with self.assertRaisesRegex(InterruptedError, "cancelled"):
+            find_self_intersections(vertices, [(0,1,2),(3,4,5)],
+                                    cancel_check=lambda: True)
+
+    def test_progress_callback_can_cancel_analysis(self):
+        vertices = [(0,0,0),(1,0,0),(0,1,0),(2,0,0),(3,0,0),(2,1,0)]
+        with self.assertRaisesRegex(InterruptedError, "progress callback"):
+            find_self_intersections(vertices, [(0,1,2),(3,4,5)],
+                                    progress_callback=lambda completed, total: False)
+
     def test_rejects_invalid_triangle_indices(self):
         with self.assertRaisesRegex(ValueError, "outside the vertex array"):
             find_self_intersections([(0,0,0)], [(0,1,2)])
