@@ -19,7 +19,7 @@ import xml.etree.ElementTree as ET
 import zipfile
 
 from .threemf import (
-    CORE_NS, MAX_MODEL_XML_BYTES, MAX_PACKAGE_BYTES,
+    CORE_NS, MAX_MODEL_XML_BYTES, MAX_PACKAGE_BYTES, MAX_PACKAGE_ENTRIES,
     _find_model_part, _read_required_part, _tag, _validate_content_types,
 )
 from .threemf_geometry import ThreeMFGeometryReport, analyze_3mf_geometry
@@ -86,6 +86,8 @@ def _package_manifest(data):
         with zipfile.ZipFile(BytesIO(data), "r") as archive:
             entries = archive.infolist()
             names = [entry.filename for entry in entries]
+            if len(entries) > MAX_PACKAGE_ENTRIES:
+                raise ValueError("3MF package contains too many entries.")
             if len(names) != len(set(names)):
                 raise ValueError("3MF package contains duplicate part names.")
             total_size = sum(entry.file_size for entry in entries)
@@ -125,8 +127,12 @@ def _verify_written_package(data, expected_model_part, before_manifest):
     if before_by_name.keys() != after_by_name.keys():
         raise ValueError("Repaired 3MF package changed its package-part manifest.")
     for name, before_part in before_by_name.items():
-        if name != expected_model_part and before_part != after_by_name[name]:
-            raise ValueError(f"Repaired 3MF package unexpectedly changed part: {name}")
+        if name != expected_model_part:
+            after_part = after_by_name[name]
+            if (before_part.uncompressed_size, before_part.crc32, before_part.compression_method) != (
+                after_part.uncompressed_size, after_part.crc32, after_part.compression_method
+            ):
+                raise ValueError(f"Repaired 3MF package unexpectedly changed part content: {name}")
     return after_manifest
 
 
@@ -236,7 +242,7 @@ def repair_3mf(data: bytes | bytearray | memoryview,
     """Repair safe 3MF triangle defects and return a new package plus audit report.
 
     Per-vertex property tables, triangle property assignments, components,
-    build items, transforms, metadata, and non-model package parts are retained.
+    build items, transforms, metadata, and non-model package-part contents are retained.
     The source byte sequence is never modified.
     """
     if not isinstance(data, (bytes, bytearray, memoryview)):
