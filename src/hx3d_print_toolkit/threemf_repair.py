@@ -21,7 +21,7 @@ import zipfile
 from urllib.parse import unquote, urlsplit
 
 from .threemf import (
-    CORE_NS, REL_NS, MAX_MODEL_XML_BYTES, MAX_PACKAGE_BYTES, MAX_PACKAGE_ENTRIES,
+    CORE_NS, REL_NS, MAX_MODEL_XML_BYTES, MAX_RELATIONSHIPS_BYTES, MAX_PACKAGE_BYTES, MAX_PACKAGE_ENTRIES,
     _find_model_part, _read_required_part, _tag, _validate_content_types,
 )
 from .threemf_geometry import ThreeMFGeometryReport, analyze_3mf_geometry
@@ -99,7 +99,7 @@ def _validate_relationship_targets(archive):
     names = set(archive.namelist())
     for relationship_part in (name for name in names if name.endswith(".rels")):
         try:
-            root = ET.fromstring(archive.read(relationship_part))
+            root = ET.fromstring(_read_required_part(archive, relationship_part, max_bytes=MAX_RELATIONSHIPS_BYTES))
         except ET.ParseError:
             raise ValueError(f"Invalid package relationships XML: {relationship_part}") from None
         if root.tag != f"{{{REL_NS}}}Relationships":
