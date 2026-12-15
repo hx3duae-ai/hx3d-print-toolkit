@@ -382,6 +382,11 @@ def repair_mesh(mesh: TriangleMesh, options: RepairOptions | None = None) -> Mes
                             bool(warnings), tuple(warnings))
 
 
+MAX_STL_TRIANGLES = 500_000
+MAX_WALL_THICKNESS_FACES = 50_000
+MAX_WALL_THICKNESS_SAMPLES = 200
+
+
 def load_binary_stl(data: bytes | bytearray | memoryview) -> TriangleMesh:
     raw = bytes(data)
     if len(raw) < 84:
