@@ -62,6 +62,18 @@ overwrites its source.
 53. Report per-shell vertex/face counts, area, signed volume, bounds, and boundary edges.
 54. Extract closed, unbranched boundary loops when edge winding is coherent.
 55. Calculate the surface-area-weighted mesh centroid.
+56. Compare two meshes by counts, dimensions, area, volume, bounds, and warning deltas.
+57. Count unique indexed edges.
+58. Count boundary, manifold, and non-manifold edges.
+59. Report minimum, maximum, and mean unique-edge lengths.
+60. Calculate each vertex's unique-neighbor valence.
+61. Translate a mesh by an explicit XYZ offset.
+62. Scale a mesh independently on each axis.
+63. Rotate a mesh by explicit XYZ Euler angles.
+64. Center a mesh's bounding box at the origin.
+65. Place the mesh's lowest Z coordinate on a chosen build-plate plane.
+66. Reverse all triangle winding without changing vertex coordinates.
+67. Calculate a signed-volume centroid only for consistently oriented closed shells.
 
 ## Public API
 
@@ -75,6 +87,9 @@ overwrites its source.
 - `face_normals`, `vertex_normals`, `analyze_triangle_quality`
 - `connected_face_components`, `analyze_mesh_components`, `extract_boundary_loops`
 - `surface_area_centroid`
+- `compare_meshes`, `mesh_edge_summary`, `vertex_valences`
+- `translate_mesh`, `scale_mesh`, `rotate_mesh`, `center_mesh_at_origin`
+- `place_mesh_on_build_plate`, `flip_mesh_normals`, `mesh_volume_centroid`
 - `export_glb`
 
 Example:
