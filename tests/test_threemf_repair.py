@@ -159,6 +159,37 @@ class TestThreeMFRepair(unittest.TestCase):
         self.assertEqual(len(model_triangles(repaired)), 2)
         self.assertFalse(report.changed)
 
+    def test_preview_reports_proposed_changes_without_returning_package(self):
+        source = make_package(object_with_faces(
+            '<triangle v1="0" v2="0" v3="1"/>'))
+        original = bytes(source)
+        report = preview_3mf_repair(source)
+        self.assertTrue(report.changed)
+        self.assertNotEqual(report.source_sha256, report.output_sha256)
+        self.assertEqual(source, original)
+
+    def test_object_allowlist_limits_repair_scope(self):
+        first = object_with_faces('<triangle v1="0" v2="0" v3="1"/>')
+        second = first.replace('id="1"', 'id="2"')
+        source = make_package(first + second, '<item objectid="1"/><item objectid="2"/>')
+        repaired, report = repair_3mf(
+            source, ThreeMFRepairOptions(include_object_ids=("1",)))
+        self.assertEqual(report.changes[0].object_id, "1")
+        self.assertEqual(report.after.total_triangle_count, 2)
+
+    def test_object_denylist_limits_repair_scope(self):
+        first = object_with_faces('<triangle v1="0" v2="0" v3="1"/>')
+        second = first.replace('id="1"', 'id="2"')
+        source = make_package(first + second, '<item objectid="1"/><item objectid="2"/>')
+        repaired, report = repair_3mf(
+            source, ThreeMFRepairOptions(exclude_object_ids=("1",)))
+        self.assertFalse(report.changed)
+        self.assertEqual(report.after.total_triangle_count, 2)
+
+    def test_object_cannot_be_both_included_and_excluded(self):
+        with self.assertRaisesRegex(ValueError, "both included and excluded"):
+            ThreeMFRepairOptions(include_object_ids=("1",), exclude_object_ids=("1",))
+
     def test_invalid_area_threshold_is_rejected(self):
         with self.assertRaisesRegex(ValueError, "finite and non-negative"):
             ThreeMFRepairOptions(minimum_triangle_area_mm2=float("nan"))
