@@ -40,6 +40,11 @@ tests, documentation, and CI evidence exist.
 34. Derive default geometric tolerance from mesh scale.
 35. Analyze per-vertex link graphs for manifoldness.
 36. Detect disconnected bow-tie vertex links.
+41. Extract boundary graph components without forcing branched components into loops.
+42. Classify closed boundary loops as planar or non-planar.
+43. Measure loop perimeter, projected area, and maximum planarity residual.
+44. Triangulate simple planar boundary loops with deterministic ear clipping.
+45. Report projected fill area and maximum planarity deviation before accepting fill faces.
 
 ## Remaining engineering tasks
 
@@ -58,11 +63,6 @@ tests, documentation, and CI evidence exist.
 
 ### Boundary reconstruction and remeshing
 
-41. Extract branched boundary graphs without silently forcing loops.
-42. Classify boundary loops as planar or non-planar.
-43. Measure loop planarity residuals.
-44. Triangulate planar holes with constrained boundary edges.
-45. Report fill deviation and normal deviation.
 46. Bridge boundary loops only under explicit distance and tangent-angle limits.
 47. Add local remeshing with a maximum Hausdorff-style deviation target.
 48. Add adaptive triangle sizing from curvature and edge length.
