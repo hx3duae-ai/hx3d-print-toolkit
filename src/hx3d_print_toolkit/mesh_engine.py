@@ -392,6 +392,8 @@ def load_binary_stl(data: bytes | bytearray | memoryview) -> TriangleMesh:
     if len(raw) < 84:
         raise ValueError("Input is not a complete binary STL.")
     count = struct.unpack_from("<I", raw, 80)[0]
+    if count == 0 or count > MAX_STL_TRIANGLES:
+        raise ValueError("Binary STL triangle count is empty or exceeds the safe inspection limit.")
     if 84 + count*50 != len(raw):
         raise ValueError("Binary STL size does not match its triangle count.")
     vertices: list[Vector] = []
