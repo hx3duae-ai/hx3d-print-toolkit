@@ -32,6 +32,8 @@ class ThreeMFRepairOptions:
     minimum_triangle_area_mm2: float = 1e-15
 
     def __post_init__(self) -> None:
+        if not isinstance(self.remove_degenerate_triangles, bool) or not isinstance(self.remove_duplicate_triangles, bool):
+            raise ValueError("repair toggles must be boolean.")
         if isinstance(self.minimum_triangle_area_mm2, bool):
             raise ValueError("minimum_triangle_area_mm2 must be finite and non-negative.")
         try:
@@ -115,6 +117,7 @@ def _repair_model(root, scale, options):
         triangles = triangles_node.findall(_tag("triangle"))
         object_id = obj.get("id", "")
         kept = []
+        removed_triangles = []
         seen = {}
         degenerate_count = duplicate_count = 0
         for triangle in triangles:
@@ -132,12 +135,14 @@ def _repair_model(root, scale, options):
             is_degenerate = len(set(indices)) != 3 or area <= options.minimum_triangle_area_mm2
             if options.remove_degenerate_triangles and is_degenerate and not has_extension_data:
                 degenerate_count += 1
+                removed_triangles.append(triangle)
                 continue
             if options.remove_degenerate_triangles and is_degenerate and has_extension_data:
                 warnings.append(f"object:{object_id}:extension_triangle_not_modified")
             key = _duplicate_key(triangle)
             if options.remove_duplicate_triangles and key is not None and key in seen:
                 duplicate_count += 1
+                removed_triangles.append(triangle)
                 continue
             if key is not None:
                 seen[key] = True
@@ -152,10 +157,9 @@ def _repair_model(root, scale, options):
                 object_id, "remove_duplicate_triangles", duplicate_count,
                 "Removed exact duplicate faces with matching per-corner property assignments.",
             ))
-        if degenerate_count or duplicate_count:
-            for child in list(triangles_node):
-                triangles_node.remove(child)
-            triangles_node.extend(kept)
+        if removed_triangles:
+            for triangle in removed_triangles:
+                triangles_node.remove(triangle)
         if len(vertices) and not kept:
             warnings.append(f"object:{object_id}:mesh_has_no_triangles_after_repair")
     return tuple(changes), tuple(warnings)
