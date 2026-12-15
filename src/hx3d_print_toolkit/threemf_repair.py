@@ -102,6 +102,8 @@ def _validate_relationship_targets(archive):
             root = ET.fromstring(archive.read(relationship_part))
         except ET.ParseError:
             raise ValueError(f"Invalid package relationships XML: {relationship_part}") from None
+        if root.tag != f"{{{REL_NS}}}Relationships":
+            raise ValueError(f"Unexpected package relationships root: {relationship_part}")
         if relationship_part == "_rels/.rels":
             source_directory = ""
         else:
@@ -138,6 +140,8 @@ def _package_manifest(data):
         with zipfile.ZipFile(BytesIO(data), "r") as archive:
             entries = archive.infolist()
             names = [entry.filename for entry in entries]
+            if any(name.startswith("/") or "\\" in name or ".." in name.split("/") for name in names):
+                raise ValueError("3MF package contains an unsafe part path.")
             if len(entries) > MAX_PACKAGE_ENTRIES:
                 raise ValueError("3MF package contains too many entries.")
             if len(names) != len(set(names)):
