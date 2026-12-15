@@ -96,6 +96,35 @@ class TestMeshEngine(unittest.TestCase):
         findings = detect_print_risks(mesh)
         self.assertIn("mesh_not_watertight", {item.code for item in findings})
 
+    def test_triangle_quality_reports_skinny_triangles(self):
+        mesh = TriangleMesh(((0,0,0),(10,0,0),(0,0.1,0)), ((0,1,2),))
+        from hx3d_print_toolkit import analyze_triangle_quality
+        result = analyze_triangle_quality(mesh, skinny_aspect_ratio=10)
+        self.assertEqual(result.face_count, 1)
+        self.assertEqual(result.skinny_face_count, 1)
+        self.assertGreater(result.maximum_aspect_ratio, 10)
+
+    def test_face_and_vertex_normals_are_unit_vectors(self):
+        from hx3d_print_toolkit import face_normals, vertex_normals
+        mesh = TriangleMesh(((0,0,0),(1,0,0),(0,1,0)), ((0,1,2),))
+        self.assertEqual(face_normals(mesh), ((0.0,0.0,1.0),))
+        self.assertEqual(vertex_normals(mesh), ((0.0,0.0,1.0),)*3)
+
+    def test_component_analysis_keeps_disconnected_shells(self):
+        from hx3d_print_toolkit import analyze_mesh_components, connected_face_components
+        mesh = TriangleMesh(
+            ((0,0,0),(1,0,0),(0,1,0),(5,0,0),(6,0,0),(5,1,0)),
+            ((0,1,2),(3,4,5)),
+        )
+        self.assertEqual(len(connected_face_components(mesh)), 2)
+        self.assertEqual([item.face_count for item in analyze_mesh_components(mesh)], [1,1])
+
+    def test_boundary_loop_extraction_and_surface_centroid(self):
+        from hx3d_print_toolkit import extract_boundary_loops, surface_area_centroid
+        mesh = TriangleMesh(((0,0,0),(1,0,0),(0,1,0)), ((0,1,2),))
+        self.assertEqual(extract_boundary_loops(mesh), ((0,1,2),))
+        self.assertEqual(surface_area_centroid(mesh), (1/3,1/3,0.0))
+
     def test_glb_has_valid_container_header(self):
         mesh = TriangleMesh(((0,0,0),(1,0,0),(0,1,0)), ((0,1,2),))
         glb = export_glb(mesh)
