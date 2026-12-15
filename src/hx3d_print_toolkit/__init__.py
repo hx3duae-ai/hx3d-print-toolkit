@@ -328,7 +328,7 @@ __all__ = [
     "mesh_geometry_metrics", "analyze_face_orientations", "analyze_vertex_topology",
     "find_degenerate_faces", "find_duplicate_face_groups", "find_unused_vertices",
     "find_boundary_edges", "find_non_manifold_edges",
-    "ThreeMFPackagePart", "ThreeMFRepairOptions", "ThreeMFRepairChange", "ThreeMFRepairReport",
+    "ThreeMFPackagePart", "ThreeMFRepairOptions", "ThreeMFRepairProfile", "get_3mf_repair_profile", "ThreeMFRepairChange", "ThreeMFRepairReport",
     "repair_3mf", "repair_3mf_file", "preview_3mf_repair",
 ]
 
@@ -352,6 +352,6 @@ from .mesh_engine import (
 
 
 from .threemf_repair import (
-    ThreeMFPackagePart, ThreeMFRepairOptions, ThreeMFRepairChange, ThreeMFRepairReport,
+    ThreeMFPackagePart, ThreeMFRepairOptions, ThreeMFRepairProfile, get_3mf_repair_profile,\n    ThreeMFRepairChange, ThreeMFRepairReport,
     repair_3mf, repair_3mf_file, preview_3mf_repair,
 )
