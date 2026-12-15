@@ -135,6 +135,43 @@ class TestThreeMFRepair(unittest.TestCase):
         self.assertFalse(second_report.changed)
         self.assertEqual(second_report.after.total_triangle_count, 1)
 
+    def test_orients_shared_faces_and_swaps_corner_properties(self):
+        resources = ('<object id="1"><mesh><vertices>'
+                     '<vertex x="0" y="0" z="0"/><vertex x="1" y="0" z="0"/>'
+                     '<vertex x="1" y="1" z="0"/><vertex x="0" y="1" z="0"/>'
+                     '</vertices><triangles>'
+                     '<triangle v1="0" v2="1" v3="2" pid="5" p1="10" p2="11" p3="12"/>'
+                     '<triangle v1="0" v2="3" v3="2" pid="5" p1="20" p2="21" p3="22"/>'
+                     '</triangles></mesh></object>')
+        repaired, report = repair_3mf(
+            make_package(resources),
+            ThreeMFRepairOptions(orient_triangle_winding=True))
+        with zipfile.ZipFile(BytesIO(repaired)) as archive:
+            root = ET.fromstring(archive.read("3D/model.model"))
+        faces = root.findall(f".//{{{CORE}}}triangle")
+        self.assertEqual(faces[1].get("v2"), "2")
+        self.assertEqual(faces[1].get("v3"), "3")
+        self.assertEqual(faces[1].get("p2"), "22")
+        self.assertEqual(faces[1].get("p3"), "21")
+        self.assertEqual(report.after.object_reports[0].inconsistent_winding_edge_count, 0)
+        self.assertIn("orient_triangle_winding", {change.code for change in report.changes})
+
+    def test_skips_winding_repair_for_non_manifold_edge(self):
+        resources = ('<object id="1"><mesh><vertices>'
+                     '<vertex x="0" y="0" z="0"/><vertex x="1" y="0" z="0"/>'
+                     '<vertex x="0" y="1" z="0"/><vertex x="0" y="-1" z="0"/>'
+                     '<vertex x="0" y="0" z="1"/>'
+                     '</vertices><triangles>'
+                     '<triangle v1="0" v2="1" v3="2"/>'
+                     '<triangle v1="1" v2="0" v3="3"/>'
+                     '<triangle v1="0" v2="1" v3="4"/>'
+                     '</triangles></mesh></object>')
+        repaired, report = repair_3mf(
+            make_package(resources),
+            ThreeMFRepairOptions(orient_triangle_winding=True))
+        self.assertFalse(report.changed)
+        self.assertIn("orientation_skipped_non_manifold_edges", report.warnings)
+
     def test_preserves_triangle_property_attributes(self):
         faces = '<triangle v1="0" v2="1" v3="2" pid="9" p1="4" p2="5" p3="6"/>'
         repaired, _ = repair_3mf(make_package(object_with_faces(faces)))
