@@ -29,7 +29,13 @@ print(report.source_sha256, report.output_sha256)
 ```
 
 For byte-oriented workflows, use `repair_3mf(data, options)`; it returns
-`(repaired_bytes, report)`.
+`(repaired_bytes, report)`. Use `preview_3mf_repair(data, options)` to inspect
+proposed changes without receiving or writing the repaired package. The options
+also support `include_object_ids` and `exclude_object_ids` filters.
+
+The report includes before/after package manifests, SHA-256 hashes, and a CRC
+verification of the output archive. Untrusted archives are bounded by per-part,
+total-uncompressed-size, and compression-ratio limits.
 
 ## What is repaired
 
