@@ -28,6 +28,10 @@ print(report.requires_manual_review)
 print(report.source_sha256, report.output_sha256)
 ```
 
+Use `get_3mf_repair_profile("safe-default")` for the stable default policy or
+`get_3mf_repair_profile("manifold-orientation")` to opt into topology-checked
+winding correction. Pass the profile's `.options` into the repair call.
+
 For byte-oriented workflows, use `repair_3mf(data, options)`; it returns
 `(repaired_bytes, report)`. Use `preview_3mf_repair(data, options)` to inspect
 proposed changes without receiving or writing the repaired package. The options
