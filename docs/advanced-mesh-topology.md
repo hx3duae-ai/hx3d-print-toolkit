@@ -45,3 +45,5 @@ Both APIs are diagnostic only. They do not modify the mesh or guarantee that
 a model will slice or print successfully.
 
 The BVH broad phase bounds pair generation; the SAT stage remains a floating-point tolerance-based predicate.
+
+The BVH regression fixtures include both large separated meshes and a known intersecting pair.
