@@ -1,16 +1,16 @@
 """Metadata-preserving, conservative 3MF mesh repair.
 
-This first 3MF repair stage intentionally avoids vertex welding and remeshing:
-those operations can invalidate per-vertex property indices. It removes only
-provably degenerate triangles and exact duplicate triangles with identical
-property assignments. All package parts other than the selected model XML are
-copied byte-for-byte.
+This conservative 3MF repair stage supports core XYZ-only vertex welding and
+property-preserving face winding correction. Unknown vertex or triangle
+extension semantics are retained or rejected rather than discarded. Package
+parts other than the selected model XML retain their uncompressed content.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from hashlib import sha256
 from io import BytesIO
+import json
 import math
 import os
 import posixpath
@@ -607,6 +607,34 @@ def preview_3mf_repair(data: bytes | bytearray | memoryview,
     """Calculate proposed 3MF repair changes without returning or writing a package."""
     _, report = repair_3mf(data, options)
     return report
+
+
+def build_3mf_qa_bundle(
+    source: bytes | bytearray | memoryview,
+    options: ThreeMFRepairOptions | None = None,
+) -> bytes:
+    """Create a reproducible ZIP bundle with original, repaired, report and hashes."""
+    original = bytes(source)
+    repaired, report = repair_3mf(original, options)
+    report_json = json.dumps(asdict(report), sort_keys=True, indent=2).encode("utf-8")
+    manifest_json = json.dumps({
+        "before": [asdict(item) for item in report.package_manifest_before],
+        "after": [asdict(item) for item in report.package_manifest_after],
+    }, sort_keys=True, indent=2).encode("utf-8")
+    checksums = (
+        f"{sha256(original).hexdigest()}  original.3mf\n"
+        f"{sha256(repaired).hexdigest()}  repaired.3mf\n"
+        f"{sha256(report_json).hexdigest()}  repair-report.json\n"
+        f"{sha256(manifest_json).hexdigest()}  package-manifest.json\n"
+    ).encode("ascii")
+    output = BytesIO()
+    with zipfile.ZipFile(output, "w", zipfile.ZIP_DEFLATED) as archive:
+        archive.writestr("original.3mf", original)
+        archive.writestr("repaired.3mf", repaired)
+        archive.writestr("repair-report.json", report_json)
+        archive.writestr("package-manifest.json", manifest_json)
+        archive.writestr("checksums.sha256", checksums)
+    return output.getvalue()
 
 
 def repair_3mf_file(source_path: str | Path, destination_path: str | Path,
