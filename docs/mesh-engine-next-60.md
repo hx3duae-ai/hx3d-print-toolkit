@@ -26,6 +26,7 @@ tests, documentation, and CI evidence exist.
 18. Enforce per-part, total uncompressed-size, and compression-ratio limits.
 19. Provide a preview API that returns proposed changes without returning or writing a package.
 20. Support per-object include and exclude filters with conflict validation.
+21. Provide stable named repair profiles with explicit thresholds and opt-in operations.
 24. Correct face winding per mesh component while swapping per-corner property indices in lockstep.
 25. Prove manifold adjacency and orientability before changing face winding; skip unsafe components.
 22. Add opt-in welding for core XYZ-only vertices and remap every triangle reference.
@@ -37,7 +38,6 @@ tests, documentation, and CI evidence exist.
 ### 3MF correctness and repair
 
 
-21. Add a deterministic repair policy profile with explicit tolerances.
 26. Preserve object IDs, names, types, part numbers, and build-item order.
 27. Add atomic 3MF file repair tests for interrupted writes and existing destinations.
 
