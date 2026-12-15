@@ -56,6 +56,33 @@ class TestAdvancedMeshTopology(unittest.TestCase):
         self.assertEqual(large_report.intersection_pairs, ((0, 1),))
         self.assertGreater(large_report.effective_tolerance, small_report.effective_tolerance)
 
+    def test_bvh_partitions_large_mesh_without_false_candidates(self):
+        vertices = []
+        faces = []
+        for index in range(20):
+            offset = index * 10
+            start = len(vertices)
+            vertices.extend([(offset,0,0),(offset+1,0,0),(offset,1,0)])
+            faces.append((start,start+1,start+2))
+        report = find_self_intersections(vertices, faces)
+        self.assertEqual(report.candidate_pair_count, 0)
+        self.assertEqual(report.intersection_pairs, ())
+
+    def test_bvh_finds_intersection_inside_large_mesh(self):
+        vertices = [
+            (0,0,0),(2,0,0),(0,2,0),
+            (0.5,0.5,-1),(0.5,0.5,1),(1.5,0.5,0),
+        ]
+        faces = [(0,1,2),(3,4,5)]
+        for index in range(18):
+            offset = 10 + index * 3
+            start = len(vertices)
+            vertices.extend([(offset,0,0),(offset+1,0,0),(offset,1,0)])
+            faces.append((start,start+1,start+2))
+        report = find_self_intersections(vertices, faces)
+        self.assertEqual(report.intersection_pairs, ((0,1),))
+        self.assertGreater(report.candidate_pair_count, 0)
+
     def test_rejects_invalid_triangle_indices(self):
         with self.assertRaisesRegex(ValueError, "outside the vertex array"):
             find_self_intersections([(0,0,0)], [(0,1,2)])
