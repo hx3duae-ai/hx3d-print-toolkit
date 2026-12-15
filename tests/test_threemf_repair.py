@@ -1,0 +1,180 @@
+from io import BytesIO
+from pathlib import Path
+import tempfile
+import unittest
+import zipfile
+import xml.etree.ElementTree as ET
+
+from hx3d_print_toolkit import (
+    ThreeMFRepairOptions, repair_3mf, repair_3mf_file,
+)
+
+CORE = "http://schemas.microsoft.com/3dmanufacturing/core/2015/02"
+REL = "http://schemas.openxmlformats.org/package/2006/relationships"
+CT = "http://schemas.openxmlformats.org/package/2006/content-types"
+MODEL_REL = "http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel"
+MODEL_TYPE = "application/vnd.ms-package.3dmanufacturing-3dmodel+xml"
+
+
+def make_package(resources, build='<item objectid="1"/>', extra_parts=None):
+    model = f'<model xmlns="{CORE}" unit="millimeter"><metadata name="Title">Keep me</metadata><resources>{resources}</resources><build>{build}</build></model>'
+    rels = f'<Relationships xmlns="{REL}"><Relationship Id="r0" Type="{MODEL_REL}" Target="/3D/model.model"/></Relationships>'
+    types = f'<Types xmlns="{CT}"><Override PartName="/3D/model.model" ContentType="{MODEL_TYPE}"/></Types>'
+    stream = BytesIO()
+    with zipfile.ZipFile(stream, "w", zipfile.ZIP_DEFLATED) as archive:
+        archive.writestr("[Content_Types].xml", types)
+        archive.writestr("_rels/.rels", rels)
+        archive.writestr("3D/model.model", model)
+        for name, value in (extra_parts or {}).items():
+            archive.writestr(name, value)
+    return stream.getvalue()
+
+
+def object_with_faces(triangles):
+    return ('<object id="1" name="part" type="model"><mesh><vertices>'
+            '<vertex x="0" y="0" z="0"/><vertex x="1" y="0" z="0"/>'
+            '<vertex x="0" y="1" z="0"/><vertex x="2" y="0" z="0"/>'
+            '</vertices><triangles>' + triangles +
+            '</triangles></mesh></object>')
+
+
+def model_triangles(data):
+    with zipfile.ZipFile(BytesIO(data)) as archive:
+        root = ET.fromstring(archive.read("3D/model.model"))
+    triangles = root.find(f".//{{{CORE}}}triangles")
+    return [dict(item.attrib) for item in triangles]
+
+
+class TestThreeMFRepair(unittest.TestCase):
+    def test_removes_degenerate_triangle_from_new_package(self):
+        faces = '<triangle v1="0" v2="1" v3="2"/><triangle v1="0" v2="0" v3="1"/>'
+        source = make_package(object_with_faces(faces))
+        repaired, report = repair_3mf(source)
+        self.assertEqual(len(model_triangles(repaired)), 1)
+        self.assertEqual(report.before.total_triangle_count, 2)
+        self.assertEqual(report.after.total_triangle_count, 1)
+        self.assertTrue(report.changed)
+        self.assertEqual(report.changes[0].code, "remove_degenerate_triangles")
+
+    def test_removes_exact_duplicate_faces(self):
+        faces = '<triangle v1="0" v2="1" v3="2"/><triangle v1="2" v2="1" v3="0"/>'
+        repaired, report = repair_3mf(make_package(object_with_faces(faces)))
+        self.assertEqual(len(model_triangles(repaired)), 1)
+        self.assertEqual(report.changes[0].code, "remove_duplicate_triangles")
+
+    def test_keeps_faces_with_different_material_assignment(self):
+        faces = ('<triangle v1="0" v2="1" v3="2" pid="5" p1="0" p2="0" p3="0"/>'
+                 '<triangle v1="2" v2="1" v3="0" pid="5" p1="1" p2="0" p3="0"/>')
+        repaired, report = repair_3mf(make_package(object_with_faces(faces)))
+        self.assertEqual(len(model_triangles(repaired)), 2)
+        self.assertFalse(report.changed)
+
+    def test_preserves_triangle_property_attributes(self):
+        faces = '<triangle v1="0" v2="1" v3="2" pid="9" p1="4" p2="5" p3="6"/>'
+        repaired, _ = repair_3mf(make_package(object_with_faces(faces)))
+        self.assertEqual(model_triangles(repaired)[0],
+                         {"v1": "0", "v2": "1", "v3": "2", "pid": "9",
+                          "p1": "4", "p2": "5", "p3": "6"})
+
+    def test_preserves_all_vertices_and_property_indices(self):
+        faces = '<triangle v1="0" v2="1" v3="2"/>'
+        source = make_package(object_with_faces(faces))
+        repaired, _ = repair_3mf(source)
+        with zipfile.ZipFile(BytesIO(repaired)) as archive:
+            root = ET.fromstring(archive.read("3D/model.model"))
+        vertices = root.findall(f".//{{{CORE}}}vertex")
+        self.assertEqual(len(vertices), 4)
+
+    def test_preserves_non_model_package_parts_byte_for_byte(self):
+        extra = {"Metadata/custom.xml": b"<custom><x>preserve</x></custom>",
+                 "3D/Textures/texture.png": b"not-a-real-image-but-preserved"}
+        repaired, _ = repair_3mf(make_package(object_with_faces(
+            '<triangle v1="0" v2="1" v3="2"/>'), extra_parts=extra))
+        with zipfile.ZipFile(BytesIO(repaired)) as archive:
+            for name, expected in extra.items():
+                self.assertEqual(archive.read(name), expected)
+
+    def test_preserves_build_items_and_component_relationships(self):
+        resources = (object_with_faces('<triangle v1="0" v2="1" v3="2"/>')
+                     .replace('</resources>', '') +
+                     '<object id="2"><components><component objectid="1" '
+                     'transform="1 0 0 0 1 0 0 0 1 4 0 0"/></components></object>')
+        source = make_package(resources, '<item objectid="2"/>')
+        repaired, report = repair_3mf(source)
+        self.assertEqual(report.after.instance_count, 1)
+        self.assertEqual(report.after.bounds_min_mm[0], 4.0)
+
+    def test_preserves_model_metadata(self):
+        repaired, _ = repair_3mf(make_package(object_with_faces(
+            '<triangle v1="0" v2="1" v3="2"/>')))
+        with zipfile.ZipFile(BytesIO(repaired)) as archive:
+            root = ET.fromstring(archive.read("3D/model.model"))
+        metadata = root.find(f"{{{CORE}}}metadata")
+        self.assertEqual(metadata.text, "Keep me")
+
+    def test_does_not_mutate_input_bytes(self):
+        source = make_package(object_with_faces(
+            '<triangle v1="0" v2="1" v3="2"/><triangle v1="0" v2="0" v3="1"/>'))
+        original = bytes(source)
+        repair_3mf(source)
+        self.assertEqual(source, original)
+
+    def test_can_disable_degenerate_removal(self):
+        source = make_package(object_with_faces(
+            '<triangle v1="0" v2="0" v3="1"/>'))
+        repaired, report = repair_3mf(
+            source, ThreeMFRepairOptions(remove_degenerate_triangles=False))
+        self.assertEqual(len(model_triangles(repaired)), 1)
+        self.assertFalse(report.changed)
+
+    def test_can_disable_duplicate_removal(self):
+        source = make_package(object_with_faces(
+            '<triangle v1="0" v2="1" v3="2"/><triangle v1="2" v2="1" v3="0"/>'))
+        repaired, report = repair_3mf(
+            source, ThreeMFRepairOptions(remove_duplicate_triangles=False))
+        self.assertEqual(len(model_triangles(repaired)), 2)
+        self.assertFalse(report.changed)
+
+    def test_invalid_area_threshold_is_rejected(self):
+        with self.assertRaisesRegex(ValueError, "finite and non-negative"):
+            ThreeMFRepairOptions(minimum_triangle_area_mm2=float("nan"))
+
+    def test_invalid_input_is_rejected(self):
+        with self.assertRaisesRegex(ValueError, "bytes"):
+            repair_3mf("not bytes")
+
+    def test_invalid_zip_is_rejected(self):
+        with self.assertRaisesRegex(ValueError, "valid 3MF ZIP"):
+            repair_3mf(b"not a zip")
+
+    def test_reports_hashes_and_remaining_manual_review(self):
+        source = make_package(object_with_faces(
+            '<triangle v1="0" v2="1" v3="2"/>'))
+        repaired, report = repair_3mf(source)
+        self.assertEqual(len(report.source_sha256), 64)
+        self.assertEqual(len(report.output_sha256), 64)
+        self.assertTrue(report.requires_manual_review)
+        self.assertTrue(report.warnings)
+
+    def test_file_repair_writes_separate_destination(self):
+        with tempfile.TemporaryDirectory() as directory:
+            source = Path(directory) / "source.3mf"
+            target = Path(directory) / "fixed" / "result.3mf"
+            source.write_bytes(make_package(object_with_faces(
+                '<triangle v1="0" v2="0" v3="1"/>')))
+            report = repair_3mf_file(source, target)
+            self.assertTrue(target.exists())
+            self.assertEqual(report.after.total_triangle_count, 0)
+            self.assertTrue(source.exists())
+
+    def test_file_repair_refuses_source_overwrite(self):
+        with tempfile.TemporaryDirectory() as directory:
+            source = Path(directory) / "source.3mf"
+            source.write_bytes(make_package(object_with_faces(
+                '<triangle v1="0" v2="1" v3="2"/>')))
+            with self.assertRaisesRegex(ValueError, "different files"):
+                repair_3mf_file(source, source)
+
+
+if __name__ == "__main__":
+    unittest.main()
