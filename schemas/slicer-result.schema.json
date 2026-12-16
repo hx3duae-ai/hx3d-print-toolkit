@@ -39,7 +39,18 @@
         "bounds_min_xyz": {"$ref": "#/$defs/xyzOrNull"},
         "bounds_max_xyz": {"$ref": "#/$defs/xyzOrNull"},
         "estimated_time_seconds": {"type": ["number", "null"], "minimum": 0},
-        "filament_used_mm": {"type": ["number", "null"], "minimum": 0}
+        "filament_used_mm": {"type": ["number", "null"], "minimum": 0},
+        "travel_move_count": {"type": "integer", "minimum": 0},
+        "extrusion_mm_by_tool": {"type": "array", "items": {"type": "array", "minItems": 2, "maxItems": 2}},
+        "tool_changes": {"type": "integer", "minimum": 0},
+        "tool_count": {"type": "integer", "minimum": 1},
+        "units": {"enum": ["mm", "inch"]},
+        "coordinate_mode": {"enum": ["absolute", "relative"]},
+        "extrusion_mode": {"enum": ["absolute", "relative"]},
+        "command_counts": {"type": "array", "items": {"type": "array", "minItems": 2, "maxItems": 2}},
+        "start_marker_present": {"type": "boolean"},
+        "end_marker_present": {"type": "boolean"},
+        "warnings": {"type": "array", "items": {"type": "string"}}
       }
     }
   },
