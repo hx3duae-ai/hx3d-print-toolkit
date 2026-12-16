@@ -120,6 +120,53 @@ class TestSlicerAdapter(unittest.TestCase):
         self.assertEqual(artifact.estimated_time_seconds, 123.5)
         Path(result.output_path).unlink()
 
+    def test_gcode_inspector_tracks_modal_coordinates_and_extrusion_modes(self):
+        path = self.root / "modal.gcode"
+        path.write_text(
+            "; estimated printing time (normal mode) = 1h 2m 3s\n"
+            ";Filament used: 2.75m\n"
+            "N1 G21 G90 M82\n"
+            "N2 G1 X10 Y10 Z0.2 E10\n"
+            "N3 G1 X12 Y10 Z0.2 E11\n"
+            "N4 M83 G91 G1 X1 Y0 Z0 E0.5\n"
+            "N5 G92 E0\n"
+            "N6 G1 E0.25\n"
+            "N7 T1 M82 G90 G1 X1 Y1 Z1 E1\n"
+            "N8 M30\n",
+            encoding="utf-8",
+        )
+        report = inspect_sliced_gcode(path)
+        self.assertEqual(report.motion_command_count, 4)
+        self.assertEqual(report.extrusion_move_count, 4)
+        self.assertEqual(report.tool_changes, 1)
+        self.assertEqual(report.tool_count, 2)
+        self.assertEqual(report.extrusion_mm_by_tool, ((0, 11.75), (1, 1.0)))
+        self.assertEqual(report.estimated_time_seconds, 3723.0)
+        self.assertEqual(report.filament_used_mm, 2750.0)
+        self.assertTrue(report.end_marker_present)
+        self.assertEqual(report.coordinate_mode, "absolute")
+        self.assertEqual(report.extrusion_mode, "absolute")
+
+    def test_gcode_inspector_converts_inches_and_relative_axes(self):
+        path = self.root / "inch.gcode"
+        path.write_text(
+            "G20 G90 G1 X1 Y1 Z1 E1\n"
+            "G91 G1 X1 Y0 Z0 E1\n",
+            encoding="utf-8",
+        )
+        report = inspect_sliced_gcode(path)
+        self.assertEqual(report.bounds_min_xyz, (25.4, 25.4, 25.4))
+        self.assertEqual(report.bounds_max_xyz, (50.8, 25.4, 25.4))
+        self.assertEqual(report.units, "inch")
+        self.assertEqual(report.coordinate_mode, "relative")
+
+    def test_gcode_inspector_reports_missing_start_and_end_markers(self):
+        path = self.root / "incomplete.gcode"
+        path.write_text("G1 X1 Y1 Z1 E1\n", encoding="utf-8")
+        report = inspect_sliced_gcode(path)
+        self.assertIn("gcode_start_marker_not_detected", report.warnings)
+        self.assertIn("gcode_end_marker_not_detected", report.warnings)
+
     def test_rejects_non_empty_but_motionless_gcode(self):
         script = self.root / "motionless.py"
         script.write_text(
