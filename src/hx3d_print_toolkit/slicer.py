@@ -218,7 +218,7 @@ def inspect_sliced_gcode(
     source = Path(path)
     if build_volume_mm is not None and (
         not isinstance(build_volume_mm, tuple) or len(build_volume_mm) != 3
-        or any(not math.isfinite(float(v)) or float(v) <= 0 for v in build_volume_mm)
+        or any(isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(float(v)) or float(v) <= 0 for v in build_volume_mm)
     ):
         raise ValueError("build_volume_mm must contain three finite positive dimensions.")
     if expected_tool_count is not None and (
@@ -248,6 +248,7 @@ def inspect_sliced_gcode(
     retraction_debt_by_tool: dict[int, float] = {}
     out_of_bounds_moves = 0
     current_tool = 0
+    max_tool_index = 0
     tool_changes = 0
     unit_scale = 1.0
     units = "mm"
@@ -336,6 +337,7 @@ def inspect_sliced_gcode(
                 if new_tool != current_tool:
                     tool_changes += 1
                     current_tool = new_tool
+                    max_tool_index = max(max_tool_index, current_tool)
             if command in {"G28", "M104", "M109", "M140", "M190"}:
                 start_marker = True
             if command in {"M2", "M30"}:
@@ -343,7 +345,6 @@ def inspect_sliced_gcode(
             if command not in {"G0", "G00", "G1", "G01", "G2", "G02", "G3", "G03"}:
                 continue
             motion_count += 1
-            previous_z = position["Z"]
             for axis in ("X", "Y", "Z"):
                 if axis not in params:
                     continue
@@ -354,7 +355,7 @@ def inspect_sliced_gcode(
                 axis_index = "XYZ".index(axis)
                 minima[axis_index] = min(minima[axis_index], value)
                 maxima[axis_index] = max(maxima[axis_index], value)
-            if build_volume_mm is not None and all(position[axis] is not None for axis in ("X", "Y", "Z")):
+            if build_volume_mm is not None and any(axis in params for axis in ("X", "Y", "Z")) and all(position[axis] is not None for axis in ("X", "Y", "Z")):
                 if any(position[axis] < 0 or position[axis] > float(build_volume_mm["XYZ".index(axis)])
                        for axis in ("X", "Y", "Z")):
                     out_of_bounds_moves += 1
@@ -370,10 +371,12 @@ def inspect_sliced_gcode(
                     extrusion_position[current_tool] = e_value
                 if extrusion_delta > 0:
                     extrusion_count += 1
-                    extrusion_by_tool[current_tool] = extrusion_by_tool.get(current_tool, 0.0) + extrusion_delta
-                    retraction_debt_by_tool[current_tool] = max(
-                        0.0, retraction_debt_by_tool.get(current_tool, 0.0) - extrusion_delta,
-                    )
+                    debt = retraction_debt_by_tool.get(current_tool, 0.0)
+                    recovered = min(debt, extrusion_delta)
+                    retraction_debt_by_tool[current_tool] = max(0.0, debt - recovered)
+                    deposited = extrusion_delta - recovered
+                    if deposited > 0:
+                        extrusion_by_tool[current_tool] = extrusion_by_tool.get(current_tool, 0.0) + deposited
                 elif extrusion_delta < 0:
                     retraction_by_tool[current_tool] = retraction_by_tool.get(current_tool, 0.0) - extrusion_delta
                     retraction_debt_by_tool[current_tool] = retraction_debt_by_tool.get(current_tool, 0.0) - extrusion_delta
@@ -400,12 +403,15 @@ def inspect_sliced_gcode(
     if any(value > 0.05 for value in retraction_debt_by_tool.values()):
         warnings.append("gcode_has_unrecovered_retraction")
     bounds_within = None if build_volume_mm is None or bounds_min is None else out_of_bounds_moves == 0
-    tool_match = None if expected_tool_count is None else current_tool + 1 <= expected_tool_count
+    tool_count = max(1, max_tool_index + 1, max(extrusion_position, default=0) + 1)\n    tool_match = None if expected_tool_count is None else tool_count <= expected_tool_count
     bounds_match = None
     if expected_bounds_mm is not None:
         if (not isinstance(expected_bounds_mm, tuple) or len(expected_bounds_mm) != 2
-                or any(not isinstance(v, tuple) or len(v) != 3 for v in expected_bounds_mm)):
-            raise ValueError("expected_bounds_mm must contain minimum and maximum XYZ tuples.")
+                or any(not isinstance(v, tuple) or len(v) != 3 for v in expected_bounds_mm)
+                or any(isinstance(value, bool) or not isinstance(value, (int, float))
+                       or not math.isfinite(float(value))
+                       for bounds in expected_bounds_mm for value in bounds)):
+            raise ValueError("expected_bounds_mm must contain finite minimum and maximum XYZ tuples.")
         tolerance = float(bounds_tolerance_mm)
         bounds_match = bounds_min is not None and bounds_max is not None and all(
             abs(bounds_min[i] - expected_bounds_mm[0][i]) <= tolerance
@@ -428,7 +434,7 @@ def inspect_sliced_gcode(
         size, line_count, motion_count, extrusion_count, layer_count,
         bounds_min, bounds_max, estimated_time, filament_used,
         travel_count, tuple(sorted(extrusion_by_tool.items())), tool_changes,
-        max(1, current_tool + 1, max(extrusion_position, default=0) + 1), units,
+        tool_count, units,
         coordinate_mode, extrusion_mode, tuple(sorted(command_counts.items())),
         start_marker, end_marker, tuple(warnings),
         tuple(sorted(retraction_by_tool.items())), material_volume, digest.hexdigest(),
