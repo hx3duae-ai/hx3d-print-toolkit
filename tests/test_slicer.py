@@ -2,6 +2,9 @@ from pathlib import Path
 import sys
 import tempfile
 import unittest
+import zipfile
+
+from hx3d_print_toolkit.slicer import build_slicer_qa_bundle
 
 from hx3d_print_toolkit.slicer import (
     ExternalSlicerConfig, detect_slicer, inspect_sliced_gcode, slice_model,
@@ -182,6 +185,67 @@ class TestSlicerAdapter(unittest.TestCase):
         report = inspect_sliced_gcode(path)
         self.assertIn("gcode_start_marker_not_detected", report.warnings)
         self.assertIn("gcode_end_marker_not_detected", report.warnings)
+
+    def test_build_volume_and_expected_bounds_validation(self):
+        path = self.root / "bed.gcode"
+        path.write_text("G1 X12 Y1 Z1 E1\n", encoding="utf-8")
+        report = inspect_sliced_gcode(
+            path, build_volume_mm=(10.0, 10.0, 10.0),
+            expected_bounds_mm=((0.0, 0.0, 0.0), (10.0, 10.0, 10.0)),
+        )
+        self.assertEqual(report.out_of_bounds_move_count, 1)
+        self.assertFalse(report.bounds_within_build_volume)
+        self.assertFalse(report.bounds_match_expected)
+        self.assertIn("gcode_moves_outside_build_volume", report.warnings)
+
+    def test_expected_tool_count_and_material_volume(self):
+        path = self.root / "tool.gcode"
+        path.write_text("G1 X1 Y1 Z1 E1\nT1\nG1 X2 Y2 Z2 E1\n", encoding="utf-8")
+        report = inspect_sliced_gcode(
+            path, expected_tool_count=1, filament_diameter_mm=1.75,
+        )
+        self.assertFalse(report.tool_count_matches_expected)
+        self.assertEqual(len(report.material_volume_mm3_by_tool), 2)
+        self.assertIn("gcode_uses_more_tools_than_profile", report.warnings)
+        self.assertEqual(len(report.gcode_sha256), 64)
+
+    def test_retraction_recovery_is_not_counted_as_new_material(self):
+        path = self.root / "retract.gcode"
+        path.write_text(
+            "M82\nG1 E1\nG1 E0.5\nG1 E1\n",
+            encoding="utf-8",
+        )
+        report = inspect_sliced_gcode(path)
+        self.assertEqual(report.retraction_mm_by_tool, ((0, 0.5),))
+        self.assertEqual(report.extrusion_mm_by_tool, ((0, 1.0),))
+        self.assertNotIn("gcode_has_unrecovered_retraction", report.warnings)
+
+    def test_unrecovered_retraction_is_reported(self):
+        path = self.root / "retract-open.gcode"
+        path.write_text("M82\nG1 E1\nG1 E0.5\n", encoding="utf-8")
+        report = inspect_sliced_gcode(path)
+        self.assertIn("gcode_has_unrecovered_retraction", report.warnings)
+
+    def test_slicer_qa_bundle_contains_source_gcode_report_and_checksums(self):
+        result = slice_model(self.model, self.config)
+        bundle = self.root / "qa" / "bundle.zip"
+        report = build_slicer_qa_bundle(self.model, result, bundle)
+        self.assertTrue(bundle.is_file())
+        self.assertEqual(report.file_count, 4)
+        self.assertEqual(len(report.bundle_sha256), 64)
+        with zipfile.ZipFile(bundle) as archive:
+            self.assertIn("slicer-result.json", archive.namelist())
+            self.assertIn("checksums.sha256", archive.namelist())
+            self.assertTrue(any(name.startswith("original/") for name in archive.namelist()))
+            self.assertTrue(any(name.startswith("sliced/") for name in archive.namelist()))
+        Path(result.output_path).unlink()
+
+    def test_slicer_result_has_json_ready_dictionary(self):
+        result = slice_model(self.model, self.config)
+        payload = result.to_dict()
+        self.assertTrue(payload["success"])
+        self.assertIn("artifact", payload)
+        Path(result.output_path).unlink()
 
     def test_rejects_non_empty_but_motionless_gcode(self):
         script = self.root / "motionless.py"
