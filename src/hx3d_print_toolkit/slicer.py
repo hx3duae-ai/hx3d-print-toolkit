@@ -228,7 +228,7 @@ def inspect_sliced_gcode(path: str | Path) -> GCodeArtifactReport:
             code = re.sub(r"^N[0-9]+\s+", "", code, flags=re.I)
             if not code:
                 continue
-            for bad_axis in re.findall(r"(?:^|\\s)([XYZE])([^\\s]+)", code, re.I):
+            for bad_axis in re.findall(r"(?:^|\s)([XYZE])([^\s]+)", code, re.I):
                 try:
                     candidate = float(bad_axis[1])
                     if not math.isfinite(candidate):
