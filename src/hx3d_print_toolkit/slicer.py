@@ -89,7 +89,7 @@ class SlicerResult:
 def _trim_log(value: str, maximum: int) -> str:
     if len(value) <= maximum:
         return value
-    return value[:maximum] + "\\n...[truncated by HX 3D Print Toolkit]"
+    return value[:maximum] + " [truncated by HX 3D Print Toolkit]"
 
 
 def _run(
