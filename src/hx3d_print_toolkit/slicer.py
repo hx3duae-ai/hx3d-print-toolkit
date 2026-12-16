@@ -403,7 +403,8 @@ def inspect_sliced_gcode(
     if any(value > 0.05 for value in retraction_debt_by_tool.values()):
         warnings.append("gcode_has_unrecovered_retraction")
     bounds_within = None if build_volume_mm is None or bounds_min is None else out_of_bounds_moves == 0
-    tool_count = max(1, max_tool_index + 1, max(extrusion_position, default=0) + 1)\n    tool_match = None if expected_tool_count is None else tool_count <= expected_tool_count
+    tool_count = max(1, max_tool_index + 1, max(extrusion_position, default=0) + 1)
+    tool_match = None if expected_tool_count is None else tool_count <= expected_tool_count
     bounds_match = None
     if expected_bounds_mm is not None:
         if (not isinstance(expected_bounds_mm, tuple) or len(expected_bounds_mm) != 2
