@@ -4,7 +4,7 @@ import tempfile
 import unittest
 
 from hx3d_print_toolkit.slicer import (
-    SlicerConfig, detect_slicer, inspect_sliced_gcode, slice_model,
+    ExternalSlicerConfig, detect_slicer, inspect_sliced_gcode, slice_model,
 )
 
 FAKE_SLICER = r"""
@@ -37,7 +37,7 @@ class TestSlicerAdapter(unittest.TestCase):
         self.script.write_text(FAKE_SLICER, encoding="utf-8")
         self.model = self.root / "part.stl"
         self.model.write_text("solid part\nendsolid part\n", encoding="utf-8")
-        self.config = SlicerConfig(command=(sys.executable, str(self.script)))
+        self.config = ExternalSlicerConfig(command=(sys.executable, str(self.script)))
 
     def tearDown(self):
         self.temp.cleanup()
@@ -63,20 +63,20 @@ class TestSlicerAdapter(unittest.TestCase):
         Path(result.output_path).unlink()
 
     def test_process_failure_is_reported(self):
-        config = SlicerConfig(command=(sys.executable, str(self.script), "--fail"))
+        config = ExternalSlicerConfig(command=(sys.executable, str(self.script), "--fail"))
         result = slice_model(self.model, config)
         self.assertFalse(result.success)
         self.assertEqual(result.return_code, 7)
         self.assertIn("slicer_process_failed", result.warnings)
 
     def test_missing_output_is_reported(self):
-        config = SlicerConfig(command=(sys.executable, str(self.script), "--no-output"))
+        config = ExternalSlicerConfig(command=(sys.executable, str(self.script), "--no-output"))
         result = slice_model(self.model, config)
         self.assertFalse(result.success)
         self.assertIn("slicer_output_missing_or_empty", result.warnings)
 
     def test_rejects_gcode_output_over_configured_size_limit(self):
-        config = SlicerConfig(
+        config = ExternalSlicerConfig(
             command=(sys.executable, str(self.script), "--large"),
             maximum_output_bytes=100,
         )
@@ -85,7 +85,7 @@ class TestSlicerAdapter(unittest.TestCase):
         self.assertIn("gcode_output_exceeds_size_limit", result.warnings)
 
     def test_truncates_captured_slicer_logs(self):
-        config = SlicerConfig(
+        config = ExternalSlicerConfig(
             command=(sys.executable, str(self.script), "--log"),
             maximum_log_characters=80,
         )
@@ -97,12 +97,12 @@ class TestSlicerAdapter(unittest.TestCase):
 
     def test_rejects_invalid_output_and_log_limits(self):
         with self.assertRaisesRegex(ValueError, "maximum_output_bytes"):
-            SlicerConfig(command=("slicer",), maximum_output_bytes=0)
+            ExternalSlicerConfig(command=("slicer",), maximum_output_bytes=0)
         with self.assertRaisesRegex(ValueError, "maximum_log_characters"):
-            SlicerConfig(command=("slicer",), maximum_log_characters=-1)
+            ExternalSlicerConfig(command=("slicer",), maximum_log_characters=-1)
 
     def test_timeout_is_enforced(self):
-        config = SlicerConfig(
+        config = ExternalSlicerConfig(
             command=(sys.executable, str(self.script), "--sleep"),
             timeout_seconds=0.2,
         )
@@ -128,7 +128,7 @@ class TestSlicerAdapter(unittest.TestCase):
             'pathlib.Path(sys.argv[sys.argv.index("--output")+1]).write_text("; header only\\n")\n',
             encoding="utf-8",
         )
-        result = slice_model(self.model, SlicerConfig(command=(sys.executable, str(script))))
+        result = slice_model(self.model, ExternalSlicerConfig(command=(sys.executable, str(script))))
         self.assertFalse(result.success)
         self.assertIn("gcode_contains_no_motion_commands", result.warnings)
 
@@ -172,9 +172,9 @@ class TestSlicerAdapter(unittest.TestCase):
 
     def test_rejects_invalid_configuration(self):
         with self.assertRaisesRegex(ValueError, "non-empty tuple"):
-            SlicerConfig(command=())
+            ExternalSlicerConfig(command=())
         with self.assertRaisesRegex(ValueError, "greater than zero"):
-            SlicerConfig(command=("slicer",), timeout_seconds=0)
+            ExternalSlicerConfig(command=("slicer",), timeout_seconds=0)
 
 
 if __name__ == "__main__":
