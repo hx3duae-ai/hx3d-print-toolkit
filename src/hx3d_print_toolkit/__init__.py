@@ -409,6 +409,6 @@ from .threemf_repair import ThreeMFRepairWarning
 
 
 from .slicer import (
-    SlicerConfig, SlicerVersion, GCodeArtifactReport, SlicerResult,
+    ExternalSlicerConfig, SlicerVersion, GCodeArtifactReport, SlicerResult,
     detect_slicer, inspect_sliced_gcode, slice_model,
 )
