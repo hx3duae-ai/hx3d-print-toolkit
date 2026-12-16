@@ -1,9 +1,4 @@
-"""Optional external slicer adapter for reproducible integration checks.
-
-The adapter never invokes a shell. It runs a configured slicer executable with
-an argument vector, enforces a timeout, preserves the input model, and reports
-G-code metadata separately from geometry diagnostics.
-"""
+"""Safe adapter for optional external PrusaSlicer/OrcaSlicer-style CLI checks."""
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -13,6 +8,7 @@ from pathlib import Path
 import re
 import subprocess
 import tempfile
+import time
 from typing import Callable, Sequence
 
 
@@ -31,9 +27,18 @@ class SlicerConfig:
             not isinstance(part, str) or not part.strip() for part in self.command
         ):
             raise ValueError("command must be a non-empty tuple of executable arguments.")
-        if not math.isfinite(float(self.timeout_seconds)) or self.timeout_seconds <= 0:
+        try:
+            timeout = float(self.timeout_seconds)
+        except (TypeError, ValueError, OverflowError):
+            raise ValueError("timeout_seconds must be finite and greater than zero.") from None
+        if isinstance(self.timeout_seconds, bool) or not math.isfinite(timeout) or timeout <= 0:
             raise ValueError("timeout_seconds must be finite and greater than zero.")
-        if not self.supported_extensions or any(
+        object.__setattr__(self, "timeout_seconds", timeout)
+        for name in ("version_args", "export_args", "output_args", "profile_args"):
+            value = getattr(self, name)
+            if not isinstance(value, tuple) or any(not isinstance(part, str) for part in value):
+                raise ValueError(f"{name} must be a tuple of strings.")
+        if not isinstance(self.supported_extensions, tuple) or not self.supported_extensions or any(
             not isinstance(ext, str) or not ext.startswith(".") for ext in self.supported_extensions
         ):
             raise ValueError("supported_extensions must contain dotted file extensions.")
@@ -75,34 +80,41 @@ def _run(command: Sequence[str], timeout: float) -> subprocess.CompletedProcess[
 
 def detect_slicer(config: SlicerConfig) -> SlicerVersion:
     """Run the configured version command and return its reported identity."""
+    if not isinstance(config, SlicerConfig):
+        raise ValueError("config must be a SlicerConfig instance.")
     result = _run((*config.command, *config.version_args), min(config.timeout_seconds, 30.0))
-    text = (result.stdout or result.stderr).strip()
-    if result.returncode != 0 or not text:
+    version_text = (result.stdout or result.stderr).strip()
+    if result.returncode != 0 or not version_text:
         raise ValueError("Configured slicer did not return a usable version string.")
-    return SlicerVersion(text, config.command)
+    return SlicerVersion(version_text, config.command)
 
 
 def _gcode_metadata(path: Path) -> tuple[int, float | None, float | None]:
     size = path.stat().st_size
     estimated_time = None
     filament_used = None
-    time_patterns = (re.compile(r"^;TIME:([0-9]+(?:\\.[0-9]+)?)$"),
-                     re.compile(r"^; estimated printing time \(normal mode\) = (.+)$", re.I))
-    filament_pattern = re.compile(r"^;Filament used: ([0-9]+(?:\\.[0-9]+)?) ?m$", re.I)
+    time_patterns = (
+        re.compile(r"^;TIME:([0-9]+(?:\.[0-9]+)?)$"),
+        re.compile(r"^; estimated printing time \(normal mode\) = (.+)$", re.I),
+    )
+    filament_pattern = re.compile(r"^;Filament used: ([0-9]+(?:\.[0-9]+)?) ?m$", re.I)
     with path.open("r", encoding="utf-8", errors="replace") as stream:
         for line in stream:
             line = line.strip()
             for pattern in time_patterns:
                 match = pattern.match(line)
                 if match and estimated_time is None:
-                    value = match.group(1)
                     try:
-                        estimated_time = float(value)
+                        value = float(match.group(1))
+                        if math.isfinite(value) and value >= 0:
+                            estimated_time = value
                     except ValueError:
-                        estimated_time = None
+                        pass
             match = filament_pattern.match(line)
             if match and filament_used is None:
-                filament_used = float(match.group(1)) * 1000.0
+                value = float(match.group(1)) * 1000.0
+                if math.isfinite(value) and value >= 0:
+                    filament_used = value
     return size, estimated_time, filament_used
 
 
@@ -114,13 +126,15 @@ def slice_model(
     profile_path: str | Path | None = None,
     progress: Callable[[str], None] | None = None,
 ) -> SlicerResult:
-    """Slice a model using a configured PrusaSlicer/OrcaSlicer-style CLI.
+    """Slice a model and validate non-empty G-code output.
 
-    Output is written to a temporary G-code file first and atomically moved to
-    the requested destination only after a successful process and non-empty
-    output. If no destination is supplied, the temporary output is retained
-    in a managed temporary directory and its path is returned.
+    Uses an argument vector (never a shell), a bounded timeout, and a temporary
+    output file. If output_path is provided, replacement is atomic and the
+    source model is never overwritten. Without output_path, the returned G-code
+    remains in a uniquely named system temporary file.
     """
+    if not isinstance(config, SlicerConfig):
+        raise ValueError("config must be a SlicerConfig instance.")
     source = Path(input_path)
     if not source.is_file():
         raise ValueError("Input model does not exist or is not a regular file.")
@@ -133,28 +147,35 @@ def slice_model(
     if profile is not None and not profile.is_file():
         raise ValueError("Slicer profile does not exist or is not a regular file.")
     version = detect_slicer(config)
+    if destination is not None:
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        descriptor, temp_name = tempfile.mkstemp(
+            prefix=f".{destination.name}.", suffix=".gcode", dir=destination.parent,
+        )
+    else:
+        descriptor, temp_name = tempfile.mkstemp(prefix="hx3d-slicer-", suffix=".gcode")
+    os.close(descriptor)
+    temporary_output = Path(temp_name)
+    temporary_output.unlink()
     if progress:
         progress("slicing_started")
-    started = __import__("time").monotonic()
-    temporary_directory = tempfile.TemporaryDirectory(prefix="hx3d-slicer-")
-    temporary_output = Path(temporary_directory.name) / "result.gcode"
-    args = [*config.command, *config.export_args, *config.output_args,
-            str(temporary_output)]
+    started = time.monotonic()
+    args = [*config.command, *config.export_args, *config.output_args, str(temporary_output)]
     if profile is not None:
-        args.extend((*config.profile_args, str(profile)))
+        args.extend((*config.profile_args, str(profile.resolve())))
     args.append(str(source.resolve()))
     try:
         completed = _run(args, config.timeout_seconds)
         elapsed = time.monotonic() - started
         if completed.returncode != 0:
-            temporary_directory.cleanup()
+            temporary_output.unlink(missing_ok=True)
             return SlicerResult(
                 False, str(source.resolve()), None, version.version_text, elapsed,
                 completed.returncode, completed.stdout, completed.stderr, 0,
                 None, None, ("slicer_process_failed",),
             )
         if not temporary_output.is_file() or temporary_output.stat().st_size == 0:
-            temporary_directory.cleanup()
+            temporary_output.unlink(missing_ok=True)
             return SlicerResult(
                 False, str(source.resolve()), None, version.version_text, elapsed,
                 completed.returncode, completed.stdout, completed.stderr, 0,
@@ -162,14 +183,10 @@ def slice_model(
             )
         size, estimate, filament = _gcode_metadata(temporary_output)
         if destination is not None:
-            destination.parent.mkdir(parents=True, exist_ok=True)
             os.replace(temporary_output, destination)
             final_path = destination.resolve()
-            temporary_directory.cleanup()
         else:
             final_path = temporary_output.resolve()
-            # Keep the TemporaryDirectory alive by detaching its cleanup finalizer.
-            temporary_directory._finalizer.detach()
         if progress:
             progress("slicing_completed")
         return SlicerResult(
@@ -178,5 +195,5 @@ def slice_model(
             size, estimate, filament, (),
         )
     except Exception:
-        temporary_directory.cleanup()
+        temporary_output.unlink(missing_ok=True)
         raise
