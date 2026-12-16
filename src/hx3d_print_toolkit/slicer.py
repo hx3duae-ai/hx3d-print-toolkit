@@ -51,6 +51,19 @@ class SlicerVersion:
 
 
 @dataclass(frozen=True)
+class GCodeArtifactReport:
+    file_bytes: int
+    line_count: int
+    motion_command_count: int
+    extrusion_move_count: int
+    layer_count: int
+    bounds_min_xyz: tuple[float, float, float] | None
+    bounds_max_xyz: tuple[float, float, float] | None
+    estimated_time_seconds: float | None
+    filament_used_mm: float | None
+
+
+@dataclass(frozen=True)
 class SlicerResult:
     success: bool
     input_path: str
@@ -64,6 +77,7 @@ class SlicerResult:
     estimated_time_seconds: float | None
     filament_used_mm: float | None
     warnings: tuple[str, ...]
+    artifact: GCodeArtifactReport | None = None
 
 
 def _run(command: Sequence[str], timeout: float) -> subprocess.CompletedProcess[str]:
@@ -89,33 +103,55 @@ def detect_slicer(config: SlicerConfig) -> SlicerVersion:
     return SlicerVersion(version_text, config.command)
 
 
-def _gcode_metadata(path: Path) -> tuple[int, float | None, float | None]:
-    size = path.stat().st_size
-    estimated_time = None
-    filament_used = None
-    time_patterns = (
-        re.compile(r"^;TIME:([0-9]+(?:\.[0-9]+)?)$"),
-        re.compile(r"^; estimated printing time \(normal mode\) = (.+)$", re.I),
-    )
+def inspect_sliced_gcode(path: str | Path) -> GCodeArtifactReport:
+    """Inspect a G-code artifact for motion, extrusion, layers, and XYZ bounds."""
+    source = Path(path)
+    if not source.is_file() or source.stat().st_size == 0:
+        raise ValueError("G-code artifact is missing or empty.")
+    size = source.stat().st_size
+    line_count = motion_count = extrusion_count = layer_count = 0
+    estimated_time = filament_used = None
+    minima = [math.inf, math.inf, math.inf]
+    maxima = [-math.inf, -math.inf, -math.inf]
+    axis_pattern = re.compile(r"([XYZ])([-+]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+))", re.I)
+    time_pattern = re.compile(r"^;TIME:([0-9]+(?:\.[0-9]+)?)$")
     filament_pattern = re.compile(r"^;Filament used: ([0-9]+(?:\.[0-9]+)?) ?m$", re.I)
-    with path.open("r", encoding="utf-8", errors="replace") as stream:
-        for line in stream:
-            line = line.strip()
-            for pattern in time_patterns:
-                match = pattern.match(line)
-                if match and estimated_time is None:
-                    try:
-                        value = float(match.group(1))
-                        if math.isfinite(value) and value >= 0:
-                            estimated_time = value
-                    except ValueError:
-                        pass
+    with source.open("r", encoding="utf-8", errors="replace") as stream:
+        for raw_line in stream:
+            line_count += 1
+            line = raw_line.strip()
+            if line.upper().startswith((";LAYER:", ";LAYER_CHANGE")):
+                layer_count += 1
+            match = time_pattern.match(line)
+            if match and estimated_time is None:
+                candidate = float(match.group(1))
+                if math.isfinite(candidate) and candidate >= 0:
+                    estimated_time = candidate
             match = filament_pattern.match(line)
             if match and filament_used is None:
-                value = float(match.group(1)) * 1000.0
-                if math.isfinite(value) and value >= 0:
-                    filament_used = value
-    return size, estimated_time, filament_used
+                candidate = float(match.group(1)) * 1000.0
+                if math.isfinite(candidate) and candidate >= 0:
+                    filament_used = candidate
+            command = line.split(";", 1)[0].strip()
+            words = command.split()
+            if not words or words[0].upper() not in {"G0", "G00", "G1", "G01", "G2", "G02", "G3", "G03"}:
+                continue
+            motion_count += 1
+            extrusion_match = re.search(r"(?:^|\s)E([-+]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+))", command, re.I)
+            if extrusion_match and float(extrusion_match.group(1)) > 0:
+                extrusion_count += 1
+            for axis_match in axis_pattern.finditer(command):
+                axis = "XYZ".index(axis_match.group(1).upper())
+                value = float(axis_match.group(2))
+                if math.isfinite(value):
+                    minima[axis] = min(minima[axis], value)
+                    maxima[axis] = max(maxima[axis], value)
+    bounds_min = tuple(minima) if all(math.isfinite(value) for value in minima) else None
+    bounds_max = tuple(maxima) if all(math.isfinite(value) for value in maxima) else None
+    return GCodeArtifactReport(
+        size, line_count, motion_count, extrusion_count, layer_count,
+        bounds_min, bounds_max, estimated_time, filament_used,
+    )
 
 
 def slice_model(
@@ -181,7 +217,18 @@ def slice_model(
                 completed.returncode, completed.stdout, completed.stderr, 0,
                 None, None, ("slicer_output_missing_or_empty",),
             )
-        size, estimate, filament = _gcode_metadata(temporary_output)
+        artifact = inspect_sliced_gcode(temporary_output)
+        if artifact.motion_command_count == 0:
+            temporary_output.unlink(missing_ok=True)
+            return SlicerResult(
+                False, str(source.resolve()), None, version.version_text, elapsed,
+                completed.returncode, completed.stdout, completed.stderr, artifact.file_bytes,
+                artifact.estimated_time_seconds, artifact.filament_used_mm,
+                ("gcode_contains_no_motion_commands",), artifact,
+            )
+        size, estimate, filament = (
+            artifact.file_bytes, artifact.estimated_time_seconds, artifact.filament_used_mm,
+        )
         if destination is not None:
             os.replace(temporary_output, destination)
             final_path = destination.resolve()
@@ -192,7 +239,7 @@ def slice_model(
         return SlicerResult(
             True, str(source.resolve()), str(final_path), version.version_text,
             elapsed, completed.returncode, completed.stdout, completed.stderr,
-            size, estimate, filament, (),
+            size, estimate, filament, (), artifact,
         )
     except Exception:
         temporary_output.unlink(missing_ok=True)
