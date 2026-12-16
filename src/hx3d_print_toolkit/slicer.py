@@ -194,7 +194,7 @@ def inspect_sliced_gcode(path: str | Path) -> GCodeArtifactReport:
     invalid_values = 0
     token_pattern = re.compile(r"([A-Za-z])([-+]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+))")
     time_pattern = re.compile(r"^;TIME:([0-9]+(?:\.[0-9]+)?)$", re.I)
-    filament_pattern = re.compile(r"^;Filament used: ([0-9]+(?:\.[0-9]+)?) ?(m|mm)$", re.I)
+    filament_pattern = re.compile(r"^;Filament used: ([0-9]+(?:\.[0-9]+)?) ?(mm|m)$", re.I)
     with source.open("r", encoding="utf-8", errors="replace") as stream:
         for raw_line in stream:
             line_count += 1
