@@ -7,9 +7,9 @@ slicer and does not download profiles or models.
 ## Example
 
 ```python
-from hx3d_print_toolkit import SlicerConfig, slice_model
+from hx3d_print_toolkit import ExternalSlicerConfig, slice_model
 
-config = SlicerConfig(
+config = ExternalSlicerConfig(
     command=("/usr/bin/prusa-slicer",),
     timeout_seconds=900,
 )
