@@ -125,14 +125,14 @@ class TestSlicerAdapter(unittest.TestCase):
         path.write_text(
             "; estimated printing time (normal mode) = 1h 2m 3s\n"
             ";Filament used: 2.75m\n"
-            "N1 G21 G90 M82\n"
-            "N2 G1 X10 Y10 Z0.2 E10\n"
-            "N3 G1 X12 Y10 Z0.2 E11\n"
-            "N4 M83 G91 G1 X1 Y0 Z0 E0.5\n"
-            "N5 G92 E0\n"
-            "N6 G1 E0.25\n"
-            "N7 T1 M82 G90 G1 X1 Y1 Z1 E1\n"
-            "N8 M30\n",
+            "N1 G21\nN2 G90\nN3 M82\n"
+            "N4 G1 X10 Y10 Z0.2 E10\n"
+            "N5 G1 X12 Y10 Z0.2 E11\n"
+            "N6 M83\nN7 G91\n"
+            "N8 G1 X1 Y0 Z0 E0.5\n"
+            "N9 G92 E0\nN10 G1 E0.25\n"
+            "N11 T1\nN12 M82\nN13 G90\n"
+            "N14 G1 X1 Y1 Z1 E1\nN15 M30\n",
             encoding="utf-8",
         )
         report = inspect_sliced_gcode(path)
@@ -150,8 +150,7 @@ class TestSlicerAdapter(unittest.TestCase):
     def test_gcode_inspector_converts_inches_and_relative_axes(self):
         path = self.root / "inch.gcode"
         path.write_text(
-            "G20 G90 G1 X1 Y1 Z1 E1\n"
-            "G91 G1 X1 Y0 Z0 E1\n",
+            "G20\nG90\nG1 X1 Y1 Z1 E1\nG91\nG1 X1 Y0 Z0 E1\n",
             encoding="utf-8",
         )
         report = inspect_sliced_gcode(path)
