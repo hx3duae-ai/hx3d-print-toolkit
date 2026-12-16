@@ -92,23 +92,67 @@ def _trim_log(value: str, maximum: int) -> str:
     return value[:maximum] + "\\n...[truncated by HX 3D Print Toolkit]"
 
 
-def _run(command: Sequence[str], timeout: float) -> subprocess.CompletedProcess[str]:
+def _run(
+    command: Sequence[str], timeout: float, maximum_log_characters: int = 200000,
+) -> subprocess.CompletedProcess[str]:
+    """Run a process while draining pipes and retaining bounded log output."""
     try:
-        return subprocess.run(
-            list(command), capture_output=True, text=True, timeout=timeout,
-            check=False, shell=False,
+        process = subprocess.Popen(
+            list(command), stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+            text=False, shell=False,
         )
-    except subprocess.TimeoutExpired:
-        raise TimeoutError("Slicer process exceeded the configured timeout.") from None
     except OSError:
         raise ValueError("Unable to start the configured slicer executable.") from None
+
+    limit = maximum_log_characters * 4 + 4
+    captured = {"stdout": bytearray(), "stderr": bytearray()}
+    truncated = {"stdout": False, "stderr": False}
+
+    def drain(name: str, pipe) -> None:
+        while True:
+            chunk = pipe.read(8192)
+            if not chunk:
+                break
+            remaining = limit - len(captured[name])
+            if remaining > 0:
+                captured[name].extend(chunk[:remaining])
+            if len(chunk) > max(remaining, 0):
+                truncated[name] = True
+
+    import threading
+    readers = [
+        threading.Thread(target=drain, args=("stdout", process.stdout), daemon=True),
+        threading.Thread(target=drain, args=("stderr", process.stderr), daemon=True),
+    ]
+    for reader in readers:
+        reader.start()
+    try:
+        return_code = process.wait(timeout=timeout)
+    except subprocess.TimeoutExpired:
+        process.kill()
+        process.wait()
+        for reader in readers:
+            reader.join()
+        raise TimeoutError("Slicer process exceeded the configured timeout.") from None
+    for reader in readers:
+        reader.join()
+
+    def decode(name: str) -> str:
+        value = captured[name].decode("utf-8", errors="replace")
+        if truncated[name]:
+            value = value[:maximum_log_characters] + "\n...[truncated by HX 3D Print Toolkit]"
+        return value
+
+    return subprocess.CompletedProcess(
+        list(command), return_code, decode("stdout"), decode("stderr"),
+    )
 
 
 def detect_slicer(config: SlicerConfig) -> SlicerVersion:
     """Run the configured version command and return its reported identity."""
     if not isinstance(config, SlicerConfig):
         raise ValueError("config must be a SlicerConfig instance.")
-    result = _run((*config.command, *config.version_args), min(config.timeout_seconds, 30.0))
+    result = _run((*config.command, *config.version_args), min(config.timeout_seconds, 30.0), config.maximum_log_characters)
     version_text = (result.stdout or result.stderr).strip()
     if result.returncode != 0 or not version_text:
         raise ValueError("Configured slicer did not return a usable version string.")
@@ -215,7 +259,7 @@ def slice_model(
         args.extend((*config.profile_args, str(profile.resolve())))
     args.append(str(source.resolve()))
     try:
-        completed = _run(args, config.timeout_seconds)
+        completed = _run(args, config.timeout_seconds, config.maximum_log_characters)
         elapsed = time.monotonic() - started
         if completed.returncode != 0:
             temporary_output.unlink(missing_ok=True)
@@ -263,7 +307,8 @@ def slice_model(
             progress("slicing_completed")
         return SlicerResult(
             True, str(source.resolve()), str(final_path), version.version_text,
-            elapsed, completed.returncode, _trim_log(completed.stdout, config.maximum_log_characters),\n            _trim_log(completed.stderr, config.maximum_log_characters),
+            elapsed, completed.returncode, _trim_log(completed.stdout, config.maximum_log_characters),
+            _trim_log(completed.stderr, config.maximum_log_characters),
             size, estimate, filament, (), artifact,
         )
     except Exception:
