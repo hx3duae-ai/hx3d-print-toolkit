@@ -67,6 +67,17 @@ class GCodeArtifactReport:
     bounds_max_xyz: tuple[float, float, float] | None
     estimated_time_seconds: float | None
     filament_used_mm: float | None
+    travel_move_count: int = 0
+    extrusion_mm_by_tool: tuple[tuple[int, float], ...] = ()
+    tool_changes: int = 0
+    tool_count: int = 1
+    units: str = "mm"
+    coordinate_mode: str = "absolute"
+    extrusion_mode: str = "absolute"
+    command_counts: tuple[tuple[str, int], ...] = ()
+    start_marker_present: bool = False
+    end_marker_present: bool = False
+    warnings: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -160,53 +171,151 @@ def detect_slicer(config: ExternalSlicerConfig) -> SlicerVersion:
 
 
 def inspect_sliced_gcode(path: str | Path) -> GCodeArtifactReport:
-    """Inspect a G-code artifact for motion, extrusion, layers, and XYZ bounds."""
+    """Inspect common modal G-code state and summarize the generated toolpath."""
     source = Path(path)
     if not source.is_file() or source.stat().st_size == 0:
         raise ValueError("G-code artifact is missing or empty.")
     size = source.stat().st_size
-    line_count = motion_count = extrusion_count = layer_count = 0
+    line_count = motion_count = extrusion_count = travel_count = layer_count = 0
     estimated_time = filament_used = None
     minima = [math.inf, math.inf, math.inf]
     maxima = [-math.inf, -math.inf, -math.inf]
-    axis_pattern = re.compile(r"([XYZ])([-+]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+))", re.I)
-    time_pattern = re.compile(r"^;TIME:([0-9]+(?:\.[0-9]+)?)$")
-    filament_pattern = re.compile(r"^;Filament used: ([0-9]+(?:\.[0-9]+)?) ?m$", re.I)
+    position = {"X": None, "Y": None, "Z": None}
+    extrusion_position: dict[int, float] = {}
+    extrusion_by_tool: dict[int, float] = {}
+    current_tool = 0
+    tool_changes = 0
+    unit_scale = 1.0
+    units = "mm"
+    coordinate_mode = "absolute"
+    extrusion_mode = "absolute"
+    start_marker = end_marker = False
+    command_counts: dict[str, int] = {}
+    invalid_values = 0
+    token_pattern = re.compile(r"([A-Za-z])([-+]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+))")
+    time_pattern = re.compile(r"^;TIME:([0-9]+(?:\.[0-9]+)?)$", re.I)
+    filament_pattern = re.compile(r"^;Filament used: ([0-9]+(?:\.[0-9]+)?) ?(m|mm)$", re.I)
     with source.open("r", encoding="utf-8", errors="replace") as stream:
         for raw_line in stream:
             line_count += 1
             line = raw_line.strip()
-            if line.upper().startswith((";LAYER:", ";LAYER_CHANGE")):
+            upper_line = line.upper()
+            if upper_line.startswith((";LAYER:", ";LAYER_CHANGE")):
                 layer_count += 1
+            if "END OF GCODE" in upper_line or upper_line == ";END":
+                end_marker = True
             match = time_pattern.match(line)
             if match and estimated_time is None:
-                candidate = float(match.group(1))
-                if math.isfinite(candidate) and candidate >= 0:
-                    estimated_time = candidate
+                value = float(match.group(1))
+                if math.isfinite(value) and value >= 0:
+                    estimated_time = value
+            if estimated_time is None and "ESTIMATED PRINTING TIME" in upper_line:
+                time_match = re.search(r"([0-9]+(?:\.[0-9]+)?)\s*h", line, re.I)
+                minute_match = re.search(r"([0-9]+(?:\.[0-9]+)?)\s*m", line, re.I)
+                second_match = re.search(r"([0-9]+(?:\.[0-9]+)?)\s*s", line, re.I)
+                if time_match or minute_match or second_match:
+                    estimated_time = (
+                        (float(time_match.group(1)) * 3600 if time_match else 0)
+                        + (float(minute_match.group(1)) * 60 if minute_match else 0)
+                        + (float(second_match.group(1)) if second_match else 0)
+                    )
             match = filament_pattern.match(line)
             if match and filament_used is None:
-                candidate = float(match.group(1)) * 1000.0
-                if math.isfinite(candidate) and candidate >= 0:
-                    filament_used = candidate
-            command = line.split(";", 1)[0].strip()
-            words = command.split()
-            if not words or words[0].upper() not in {"G0", "G00", "G1", "G01", "G2", "G02", "G3", "G03"}:
+                value = float(match.group(1))
+                if math.isfinite(value) and value >= 0:
+                    filament_used = value * (1000.0 if match.group(2).lower() == "m" else 1.0)
+            code = line.split(";", 1)[0].split("*", 1)[0].strip()
+            if not code:
+                continue
+            tokens = token_pattern.findall(code)
+            if not tokens:
+                continue
+            command_letter, command_number = tokens[0]
+            command = command_letter.upper() + str(int(float(command_number)))
+            params: dict[str, float] = {}
+            for letter, raw_value in tokens[1:]:
+                try:
+                    value = float(raw_value)
+                except ValueError:
+                    invalid_values += 1
+                    continue
+                if not math.isfinite(value):
+                    invalid_values += 1
+                    continue
+                params[letter.upper()] = value
+            command_counts[command] = command_counts.get(command, 0) + 1
+            if command == "G20":
+                unit_scale, units = 25.4, "inch"
+            elif command == "G21":
+                unit_scale, units = 1.0, "mm"
+            elif command == "G90":
+                coordinate_mode = "absolute"
+            elif command == "G91":
+                coordinate_mode = "relative"
+            elif command == "M82":
+                extrusion_mode = "absolute"
+            elif command == "M83":
+                extrusion_mode = "relative"
+            elif command == "G92":
+                if "E" in params:
+                    extrusion_position[current_tool] = params["E"] * unit_scale
+            elif command_letter.upper() == "T" and command_number:
+                new_tool = int(float(command_number))
+                if new_tool != current_tool:
+                    tool_changes += 1
+                    current_tool = new_tool
+            if command in {"G28", "M104", "M109", "M140", "M190"}:
+                start_marker = True
+            if command in {"M2", "M30"}:
+                end_marker = True
+            if command not in {"G0", "G00", "G1", "G01", "G2", "G02", "G3", "G03"}:
                 continue
             motion_count += 1
-            extrusion_match = re.search(r"(?:^|\s)E([-+]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+))", command, re.I)
-            if extrusion_match and float(extrusion_match.group(1)) > 0:
-                extrusion_count += 1
-            for axis_match in axis_pattern.finditer(command):
-                axis = "XYZ".index(axis_match.group(1).upper())
-                value = float(axis_match.group(2))
-                if math.isfinite(value):
-                    minima[axis] = min(minima[axis], value)
-                    maxima[axis] = max(maxima[axis], value)
+            for axis in ("X", "Y", "Z"):
+                if axis not in params:
+                    continue
+                value = params[axis] * unit_scale
+                if coordinate_mode == "relative" and position[axis] is not None:
+                    value += position[axis]
+                position[axis] = value
+                axis_index = "XYZ".index(axis)
+                minima[axis_index] = min(minima[axis_index], value)
+                maxima[axis_index] = max(maxima[axis_index], value)
+            extrusion_delta = 0.0
+            if "E" in params:
+                e_value = params["E"] * unit_scale
+                if extrusion_mode == "relative":
+                    extrusion_delta = e_value
+                    extrusion_position[current_tool] = extrusion_position.get(current_tool, 0.0) + e_value
+                else:
+                    previous = extrusion_position.get(current_tool, 0.0)
+                    extrusion_delta = e_value - previous
+                    extrusion_position[current_tool] = e_value
+                if extrusion_delta > 0:
+                    extrusion_count += 1
+                    extrusion_by_tool[current_tool] = extrusion_by_tool.get(current_tool, 0.0) + extrusion_delta
+                else:
+                    travel_count += 1
+            else:
+                travel_count += 1
     bounds_min = tuple(minima) if all(math.isfinite(value) for value in minima) else None
     bounds_max = tuple(maxima) if all(math.isfinite(value) for value in maxima) else None
+    warnings = []
+    if extrusion_count == 0:
+        warnings.append("gcode_has_no_positive_extrusion_moves")
+    if not start_marker:
+        warnings.append("gcode_start_marker_not_detected")
+    if not end_marker:
+        warnings.append("gcode_end_marker_not_detected")
+    if invalid_values:
+        warnings.append("gcode_contains_invalid_numeric_values")
     return GCodeArtifactReport(
         size, line_count, motion_count, extrusion_count, layer_count,
         bounds_min, bounds_max, estimated_time, filament_used,
+        travel_count, tuple(sorted(extrusion_by_tool.items())), tool_changes,
+        max(1, max(extrusion_position, default=0) + 1), units,
+        coordinate_mode, extrusion_mode, tuple(sorted(command_counts.items())),
+        start_marker, end_marker, tuple(warnings),
     )
 
 
