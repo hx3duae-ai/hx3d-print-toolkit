@@ -27,15 +27,18 @@ milestone.
 56. Drain slicer output pipes while retaining only a bounded amount of stdout/stderr in memory.
 62. Publish a JSON Schema for slicer result and G-code artifact reports.
 
-17. Parse absolute and relative extrusion modes, including per-tool G92 E resets.
-18. Track G20/G21 unit changes and convert coordinates/extrusion to millimetres.
-19. Track G90/G91 coordinate modes and modal XYZ positions for bounds.
-20. Compute positive deposited filament length separately for each tool.
-21. Distinguish positive-extrusion moves from travel/retraction moves.
-22. Parse estimated print-time comments expressed in hours, minutes, and seconds.
-23. Detect start-of-print and end-of-print markers without treating their absence as proof of failure.
-24. Flag malformed and non-finite X/Y/Z/E values.
-25. Report G-code command counts by command family.
+31. Parse absolute and relative extrusion modes, including per-tool G92 E resets.
+32. Track G92 E resets and per-tool extrusion state.
+33. Track G20/G21 unit changes and convert coordinates/extrusion to millimetres.
+34. Track G90/G91 coordinate modes and modal XYZ positions for bounds.
+35. Compute positive deposited filament length separately for each tool.
+37. Distinguish positive-extrusion moves from travel/retraction moves.
+38. Parse estimated print-time comments expressed in hours, minutes, and seconds.
+40. Detect end-of-print markers and report when one is absent.
+41. Detect start-of-print initialization markers and report when one is absent.
+42. Flag malformed and non-finite X/Y/Z/E values.
+43. Compute sliced G-code XYZ bounds with modal coordinate tracking.
+49. Report G-code command counts by command family.
 
 ## Remaining tasks
 
