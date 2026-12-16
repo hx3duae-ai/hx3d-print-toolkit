@@ -1,4 +1,5 @@
 from pathlib import Path
+import json
 import sys
 import tempfile
 import unittest
@@ -266,7 +267,7 @@ class TestSlicerAdapter(unittest.TestCase):
         config = ExternalSlicerConfig(command=(sys.executable, str(self.script), "--fail"))
         result = slice_model(self.model, config)
         self.assertEqual(result.failure_code, "slicer_process_failed")
-        self.assertIn('"failure_code":"slicer_process_failed"', result.to_json())
+        self.assertEqual(json.loads(result.to_json())["failure_code"], "slicer_process_failed")
 
     def test_rejects_invalid_expected_bounds_and_build_volume(self):
         with self.assertRaisesRegex(ValueError, "build_volume_mm"):
