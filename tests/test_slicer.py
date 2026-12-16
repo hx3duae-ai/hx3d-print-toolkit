@@ -272,6 +272,10 @@ class TestSlicerAdapter(unittest.TestCase):
     def test_rejects_invalid_expected_bounds_and_build_volume(self):
         with self.assertRaisesRegex(ValueError, "build_volume_mm"):
             ExternalSlicerConfig(command=("slicer",), build_volume_mm=(1.0, 0.0, 2.0))
+        path = self.root / "bad-volume.gcode"
+        path.write_text("G1 X1 Y1 Z1 E1\\n", encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "build_volume_mm"):
+            inspect_sliced_gcode(path, build_volume_mm=(10.0, True, 10.0))
         with self.assertRaisesRegex(ValueError, "expected_bounds_mm"):
             ExternalSlicerConfig(command=("slicer",), expected_bounds_mm=((0, 0, 0), (1, 2)))
 
