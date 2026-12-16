@@ -225,6 +225,7 @@ def inspect_sliced_gcode(path: str | Path) -> GCodeArtifactReport:
                 if math.isfinite(value) and value >= 0:
                     filament_used = value * (1000.0 if match.group(2).lower() == "m" else 1.0)
             code = line.split(";", 1)[0].split("*", 1)[0].strip()
+            code = re.sub(r"^N[0-9]+\\s+", "", code, flags=re.I)
             if not code:
                 continue
             tokens = token_pattern.findall(code)
@@ -313,7 +314,7 @@ def inspect_sliced_gcode(path: str | Path) -> GCodeArtifactReport:
         size, line_count, motion_count, extrusion_count, layer_count,
         bounds_min, bounds_max, estimated_time, filament_used,
         travel_count, tuple(sorted(extrusion_by_tool.items())), tool_changes,
-        max(1, max(extrusion_position, default=0) + 1), units,
+        max(1, current_tool + 1, max(extrusion_position, default=0) + 1), units,
         coordinate_mode, extrusion_mode, tuple(sorted(command_counts.items())),
         start_marker, end_marker, tuple(warnings),
     )
@@ -418,7 +419,7 @@ def slice_model(
             True, str(source.resolve()), str(final_path), version.version_text,
             elapsed, completed.returncode, _trim_log(completed.stdout, config.maximum_log_characters),
             _trim_log(completed.stderr, config.maximum_log_characters),
-            size, estimate, filament, (), artifact,
+            size, estimate, filament, artifact.warnings, artifact,
         )
     except Exception:
         temporary_output.unlink(missing_ok=True)
