@@ -182,6 +182,8 @@ def slice_model(
     profile = Path(profile_path) if profile_path is not None else None
     if profile is not None and not profile.is_file():
         raise ValueError("Slicer profile does not exist or is not a regular file.")
+    if destination is not None and profile is not None and destination.resolve() == profile.resolve():
+        raise ValueError("Slicer output path must differ from the profile path.")
     version = detect_slicer(config)
     if destination is not None:
         destination.parent.mkdir(parents=True, exist_ok=True)
