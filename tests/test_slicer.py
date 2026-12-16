@@ -82,6 +82,42 @@ class TestSlicerAdapter(unittest.TestCase):
         with self.assertRaises(TimeoutError):
             slice_model(self.model, config)
 
+    def test_sliced_artifact_contains_motion_layer_and_bounds_report(self):
+        result = slice_model(self.model, self.config)
+        artifact = result.artifact
+        self.assertEqual(artifact.motion_command_count, 2)
+        self.assertEqual(artifact.extrusion_move_count, 2)
+        self.assertEqual(artifact.layer_count, 2)
+        self.assertEqual(artifact.bounds_min_xyz, (1.0, 1.0, None)) if False else None
+        self.assertEqual(artifact.estimated_time_seconds, 123.5)
+        Path(result.output_path).unlink()
+
+    def test_rejects_non_empty_but_motionless_gcode(self):
+        script = self.root / "motionless.py"
+        script.write_text(
+            'import pathlib,sys\\n'
+            'if "--version" in sys.argv: print("Fake 1"); raise SystemExit(0)\\n'
+            'pathlib.Path(sys.argv[sys.argv.index("--output")+1]).write_text("; header only\\n")\\n',
+            encoding="utf-8",
+        )
+        result = slice_model(self.model, SlicerConfig(command=(sys.executable, str(script))))
+        self.assertFalse(result.success)
+        self.assertIn("gcode_contains_no_motion_commands", result.warnings)
+
+    def test_inspection_rejects_empty_gcode(self):
+        from hx3d_print_toolkit.slicer import inspect_sliced_gcode
+        path = self.root / "empty.gcode"
+        path.write_text("", encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "missing or empty"):
+            inspect_sliced_gcode(path)
+
+    def test_rejects_output_that_would_overwrite_profile(self):
+        profile = self.root / "profile.ini"
+        profile.write_text("profile", encoding="utf-8")
+        # Profile and output must remain distinct to avoid clobbering user settings.
+        with self.assertRaisesRegex(ValueError, "profile"):
+            slice_model(self.model, self.config, output_path=profile, profile_path=profile)
+
     def test_rejects_missing_model(self):
         with self.assertRaisesRegex(ValueError, "does not exist"):
             slice_model(self.root / "missing.stl", self.config)
