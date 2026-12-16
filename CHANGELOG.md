@@ -6,7 +6,7 @@ All notable project changes are documented here.
 
 ### Added
 
-- Added an optional external slicer adapter with shell-free invocation, version detection, timeouts, profile/source protection, atomic G-code output, and artifact checks for motion, extrusion, layer markers, XYZ bounds, time, and filament metadata. Added a 60-task slicer QA roadmap and focused fake-slicer integration tests.
+- Added an optional external slicer adapter with shell-free invocation, version detection, timeouts, profile/source protection, atomic G-code output, and artifact checks for modal G-code units/modes, per-tool extrusion, travel moves, command statistics, start/end markers, layer markers, XYZ bounds, time, and filament metadata. Added a 60-task slicer QA roadmap and focused fake-slicer integration tests.
 
 - Added BVH-accelerated triangle self-intersection diagnostics with SAT narrow phase, coplanar overlap handling, adjacency filtering, scale-aware tolerances, and vertex-link/bow-tie topology analysis. See `docs/advanced-mesh-topology.md`.
 
