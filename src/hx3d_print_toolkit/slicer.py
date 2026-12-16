@@ -20,6 +20,8 @@ class SlicerConfig:
     output_args: tuple[str, ...] = ("--output",)
     profile_args: tuple[str, ...] = ("--load",)
     timeout_seconds: float = 600.0
+    maximum_output_bytes: int = 536870912
+    maximum_log_characters: int = 200000
     supported_extensions: tuple[str, ...] = (".stl", ".3mf", ".obj", ".amf")
 
     def __post_init__(self) -> None:
@@ -34,6 +36,10 @@ class SlicerConfig:
         if isinstance(self.timeout_seconds, bool) or not math.isfinite(timeout) or timeout <= 0:
             raise ValueError("timeout_seconds must be finite and greater than zero.")
         object.__setattr__(self, "timeout_seconds", timeout)
+        for name, value in (("maximum_output_bytes", self.maximum_output_bytes),
+                            ("maximum_log_characters", self.maximum_log_characters)):
+            if isinstance(value, bool) or not isinstance(value, int) or value <= 0:
+                raise ValueError(f"{name} must be a positive integer.")
         for name in ("version_args", "export_args", "output_args", "profile_args"):
             value = getattr(self, name)
             if not isinstance(value, tuple) or any(not isinstance(part, str) for part in value):
@@ -78,6 +84,12 @@ class SlicerResult:
     filament_used_mm: float | None
     warnings: tuple[str, ...]
     artifact: GCodeArtifactReport | None = None
+
+
+def _trim_log(value: str, maximum: int) -> str:
+    if len(value) <= maximum:
+        return value
+    return value[:maximum] + "\\n...[truncated by HX 3D Print Toolkit]"
 
 
 def _run(command: Sequence[str], timeout: float) -> subprocess.CompletedProcess[str]:
@@ -209,7 +221,7 @@ def slice_model(
             temporary_output.unlink(missing_ok=True)
             return SlicerResult(
                 False, str(source.resolve()), None, version.version_text, elapsed,
-                completed.returncode, completed.stdout, completed.stderr, 0,
+                completed.returncode, _trim_log(completed.stdout, config.maximum_log_characters),\n                _trim_log(completed.stderr, config.maximum_log_characters), 0,
                 None, None, ("slicer_process_failed",),
             )
         if not temporary_output.is_file() or temporary_output.stat().st_size == 0:
@@ -219,12 +231,20 @@ def slice_model(
                 completed.returncode, completed.stdout, completed.stderr, 0,
                 None, None, ("slicer_output_missing_or_empty",),
             )
+        if temporary_output.stat().st_size > config.maximum_output_bytes:
+            temporary_output.unlink(missing_ok=True)
+            return SlicerResult(
+                False, str(source.resolve()), None, version.version_text, elapsed,
+                completed.returncode, _trim_log(completed.stdout, config.maximum_log_characters),
+                _trim_log(completed.stderr, config.maximum_log_characters), 0,
+                None, None, ("gcode_output_exceeds_size_limit",),
+            )
         artifact = inspect_sliced_gcode(temporary_output)
         if artifact.motion_command_count == 0:
             temporary_output.unlink(missing_ok=True)
             return SlicerResult(
                 False, str(source.resolve()), None, version.version_text, elapsed,
-                completed.returncode, completed.stdout, completed.stderr, artifact.file_bytes,
+                completed.returncode, _trim_log(completed.stdout, config.maximum_log_characters),\n                _trim_log(completed.stderr, config.maximum_log_characters), artifact.file_bytes,
                 artifact.estimated_time_seconds, artifact.filament_used_mm,
                 ("gcode_contains_no_motion_commands",), artifact,
             )
@@ -240,7 +260,7 @@ def slice_model(
             progress("slicing_completed")
         return SlicerResult(
             True, str(source.resolve()), str(final_path), version.version_text,
-            elapsed, completed.returncode, completed.stdout, completed.stderr,
+            elapsed, completed.returncode, _trim_log(completed.stdout, config.maximum_log_characters),\n            _trim_log(completed.stderr, config.maximum_log_characters),
             size, estimate, filament, (), artifact,
         )
     except Exception:
