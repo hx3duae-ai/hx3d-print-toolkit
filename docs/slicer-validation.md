@@ -47,9 +47,7 @@ also include a wrapper executable and fixed arguments, for example
   non-empty G-code containing motion commands.
 - Without an output path, the result is kept at a unique system temporary path;
   the caller is responsible for deleting it after use.
-- The G-code inspector reports motion/extrusion command counts, layer markers,
-  XYZ bounds when all three axes are present, estimated time and filament
-  metadata when available.
+- The G-code inspector tracks G20/G21 units, G90/G91 positioning, M82/M83 extrusion modes, G92 resets, tool changes, per-tool extrusion length, travel moves, command counts, layer markers, modal XYZ bounds, estimated time, and filament metadata. It also reports missing start/end markers and malformed or non-finite axis values.
 - A successful slicer process is not a guarantee of physical print success.
   The adapter does not simulate thermal behavior, adhesion, material quality,
   calibration, or mechanical printer condition.
