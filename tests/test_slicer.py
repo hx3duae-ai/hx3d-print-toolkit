@@ -247,6 +247,33 @@ class TestSlicerAdapter(unittest.TestCase):
         self.assertIn("artifact", payload)
         Path(result.output_path).unlink()
 
+    def test_slice_model_applies_printer_volume_and_expected_model_bounds(self):
+        config = ExternalSlicerConfig(
+            command=(sys.executable, str(self.script)),
+            build_volume_mm=(10.0, 10.0, 10.0),
+            expected_tool_count=1,
+            filament_diameter_mm=1.75,
+            expected_bounds_mm=((1.0, 1.0, 0.2), (2.0, 2.0, 0.2)),
+        )
+        result = slice_model(self.model, config)
+        self.assertTrue(result.artifact.bounds_within_build_volume)
+        self.assertTrue(result.artifact.tool_count_matches_expected)
+        self.assertTrue(result.artifact.bounds_match_expected)
+        self.assertTrue(result.artifact.material_volume_mm3_by_tool)
+        Path(result.output_path).unlink()
+
+    def test_slicer_failure_has_machine_readable_code_and_json(self):
+        config = ExternalSlicerConfig(command=(sys.executable, str(self.script), "--fail"))
+        result = slice_model(self.model, config)
+        self.assertEqual(result.failure_code, "slicer_process_failed")
+        self.assertIn('"failure_code":"slicer_process_failed"', result.to_json())
+
+    def test_rejects_invalid_expected_bounds_and_build_volume(self):
+        with self.assertRaisesRegex(ValueError, "build_volume_mm"):
+            ExternalSlicerConfig(command=("slicer",), build_volume_mm=(1.0, 0.0, 2.0))
+        with self.assertRaisesRegex(ValueError, "expected_bounds_mm"):
+            ExternalSlicerConfig(command=("slicer",), expected_bounds_mm=((0, 0, 0), (1, 2)))
+
     def test_rejects_non_empty_but_motionless_gcode(self):
         script = self.root / "motionless.py"
         script.write_text(
