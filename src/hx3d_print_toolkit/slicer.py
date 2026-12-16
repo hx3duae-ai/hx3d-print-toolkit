@@ -225,7 +225,7 @@ def inspect_sliced_gcode(path: str | Path) -> GCodeArtifactReport:
                 if math.isfinite(value) and value >= 0:
                     filament_used = value * (1000.0 if match.group(2).lower() == "m" else 1.0)
             code = line.split(";", 1)[0].split("*", 1)[0].strip()
-            code = re.sub(r"^N[0-9]+\\s+", "", code, flags=re.I)
+            code = re.sub(r"^N[0-9]+\s+", "", code, flags=re.I)
             if not code:
                 continue
             tokens = token_pattern.findall(code)
