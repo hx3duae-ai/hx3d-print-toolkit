@@ -22,6 +22,7 @@
     "estimated_time_seconds": {"type": ["number", "null"], "minimum": 0},
     "filament_used_mm": {"type": ["number", "null"], "minimum": 0},
     "warnings": {"type": "array", "items": {"type": "string"}},
+    "failure_code": {"type": ["string", "null"]},
     "artifact": {
       "type": ["object", "null"],
       "additionalProperties": false,
@@ -50,7 +51,14 @@
         "command_counts": {"type": "array", "items": {"type": "array", "minItems": 2, "maxItems": 2}},
         "start_marker_present": {"type": "boolean"},
         "end_marker_present": {"type": "boolean"},
-        "warnings": {"type": "array", "items": {"type": "string"}}
+        "warnings": {"type": "array", "items": {"type": "string"}},
+        "retraction_mm_by_tool": {"type": "array", "items": {"type": "array", "minItems": 2, "maxItems": 2}},
+        "material_volume_mm3_by_tool": {"type": "array", "items": {"type": "array", "minItems": 2, "maxItems": 2}},
+        "gcode_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+        "out_of_bounds_move_count": {"type": "integer", "minimum": 0},
+        "bounds_within_build_volume": {"type": ["boolean", "null"]},
+        "tool_count_matches_expected": {"type": ["boolean", "null"]},
+        "bounds_match_expected": {"type": ["boolean", "null"]}
       }
     }
   },
