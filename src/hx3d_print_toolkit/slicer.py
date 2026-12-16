@@ -13,7 +13,7 @@ from typing import Callable, Sequence
 
 
 @dataclass(frozen=True)
-class SlicerConfig:
+class ExternalSlicerConfig:
     command: tuple[str, ...]
     version_args: tuple[str, ...] = ("--version",)
     export_args: tuple[str, ...] = ("--export-gcode",)
@@ -148,10 +148,10 @@ def _run(
     )
 
 
-def detect_slicer(config: SlicerConfig) -> SlicerVersion:
+def detect_slicer(config: ExternalSlicerConfig) -> SlicerVersion:
     """Run the configured version command and return its reported identity."""
-    if not isinstance(config, SlicerConfig):
-        raise ValueError("config must be a SlicerConfig instance.")
+    if not isinstance(config, ExternalSlicerConfig):
+        raise ValueError("config must be a ExternalSlicerConfig instance.")
     result = _run((*config.command, *config.version_args), min(config.timeout_seconds, 30.0), config.maximum_log_characters)
     version_text = (result.stdout or result.stderr).strip()
     if result.returncode != 0 or not version_text:
@@ -212,7 +212,7 @@ def inspect_sliced_gcode(path: str | Path) -> GCodeArtifactReport:
 
 def slice_model(
     input_path: str | Path,
-    config: SlicerConfig,
+    config: ExternalSlicerConfig,
     *,
     output_path: str | Path | None = None,
     profile_path: str | Path | None = None,
@@ -225,8 +225,8 @@ def slice_model(
     source model is never overwritten. Without output_path, the returned G-code
     remains in a uniquely named system temporary file.
     """
-    if not isinstance(config, SlicerConfig):
-        raise ValueError("config must be a SlicerConfig instance.")
+    if not isinstance(config, ExternalSlicerConfig):
+        raise ValueError("config must be a ExternalSlicerConfig instance.")
     source = Path(input_path)
     if not source.is_file():
         raise ValueError("Input model does not exist or is not a regular file.")
