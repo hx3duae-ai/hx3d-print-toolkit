@@ -88,7 +88,8 @@ class TestSlicerAdapter(unittest.TestCase):
         self.assertEqual(artifact.motion_command_count, 2)
         self.assertEqual(artifact.extrusion_move_count, 2)
         self.assertEqual(artifact.layer_count, 2)
-        self.assertEqual(artifact.bounds_min_xyz, (1.0, 1.0, None)) if False else None
+        self.assertEqual(artifact.bounds_min_xyz, (1.0, 1.0, 0.2))
+        self.assertEqual(artifact.bounds_max_xyz, (2.0, 2.0, 0.2))
         self.assertEqual(artifact.estimated_time_seconds, 123.5)
         Path(result.output_path).unlink()
 
