@@ -39,6 +39,7 @@ also include a wrapper executable and fixed arguments, for example
   interpolation is performed.
 - Version detection runs before slicing.
 - The configured timeout bounds both version detection and slicing.
+- G-code output size is configurable, and stdout/stderr are drained concurrently while only a bounded prefix is retained in memory.
 - Only explicitly supported model extensions are accepted.
 - The input model and profile are never used as output destinations.
 - G-code is first written to a temporary file. A requested destination is
