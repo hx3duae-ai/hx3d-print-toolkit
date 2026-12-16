@@ -52,6 +52,16 @@ also include a wrapper executable and fixed arguments, for example
   The adapter does not simulate thermal behavior, adhesion, material quality,
   calibration, or mechanical printer condition.
 
+Optional ExternalSlicerConfig fields let callers provide build_volume_mm,
+expected_tool_count, filament_diameter_mm, and expected_bounds_mm. The
+inspector then reports out-of-bounds toolpath moves, unexpected tool usage,
+deposited material volume estimates, retraction debt, and whether sliced bounds
+match the caller's pre-slice geometry bounds.
+
+Use SlicerResult.to_json() for machine-readable output. Use
+build_slicer_qa_bundle(model_path, result, bundle_path) to create an atomic
+ZIP containing the original model, G-code, JSON result, and SHA-256 checksums.
+
 The default argument flags target PrusaSlicer/OrcaSlicer-style CLIs. Other
 slicers can be supported by explicitly configuring their version, export,
 output, and profile argument tuples.
