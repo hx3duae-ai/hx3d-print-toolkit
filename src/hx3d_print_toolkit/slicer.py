@@ -1,7 +1,10 @@
 """Safe adapter for optional external PrusaSlicer/OrcaSlicer-style CLI checks."""
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
+from hashlib import sha256
+from io import BytesIO
+import json
 import math
 import os
 from pathlib import Path
@@ -9,6 +12,7 @@ import re
 import subprocess
 import tempfile
 import time
+import zipfile
 from typing import Callable, Sequence
 
 
@@ -23,6 +27,9 @@ class ExternalSlicerConfig:
     maximum_output_bytes: int = 536870912
     maximum_log_characters: int = 200000
     supported_extensions: tuple[str, ...] = (".stl", ".3mf", ".obj", ".amf")
+    build_volume_mm: tuple[float, float, float] | None = None
+    expected_tool_count: int | None = None
+    filament_diameter_mm: float | None = None
 
     def __post_init__(self) -> None:
         if not isinstance(self.command, tuple) or not self.command or any(
@@ -44,6 +51,24 @@ class ExternalSlicerConfig:
             value = getattr(self, name)
             if not isinstance(value, tuple) or any(not isinstance(part, str) for part in value):
                 raise ValueError(f"{name} must be a tuple of strings.")
+        if self.build_volume_mm is not None and (
+            not isinstance(self.build_volume_mm, tuple) or len(self.build_volume_mm) != 3
+            or any(isinstance(v, bool) or not isinstance(v, (int, float))
+                   or not math.isfinite(float(v)) or float(v) <= 0 for v in self.build_volume_mm)
+        ):
+            raise ValueError("build_volume_mm must contain three finite positive dimensions.")
+        if self.expected_tool_count is not None and (
+            isinstance(self.expected_tool_count, bool) or not isinstance(self.expected_tool_count, int)
+            or self.expected_tool_count < 1
+        ):
+            raise ValueError("expected_tool_count must be a positive integer.")
+        if self.filament_diameter_mm is not None and (
+            isinstance(self.filament_diameter_mm, bool)
+            or not isinstance(self.filament_diameter_mm, (int, float))
+            or not math.isfinite(float(self.filament_diameter_mm))
+            or float(self.filament_diameter_mm) <= 0
+        ):
+            raise ValueError("filament_diameter_mm must be finite and positive.")
         if not isinstance(self.supported_extensions, tuple) or not self.supported_extensions or any(
             not isinstance(ext, str) or not ext.startswith(".") for ext in self.supported_extensions
         ):
@@ -78,6 +103,13 @@ class GCodeArtifactReport:
     start_marker_present: bool = False
     end_marker_present: bool = False
     warnings: tuple[str, ...] = ()
+    retraction_mm_by_tool: tuple[tuple[int, float], ...] = ()
+    material_volume_mm3_by_tool: tuple[tuple[int, float], ...] = ()
+    gcode_sha256: str = ""
+    out_of_bounds_move_count: int = 0
+    bounds_within_build_volume: bool | None = None
+    tool_count_matches_expected: bool | None = None
+    bounds_match_expected: bool | None = None
 
 
 @dataclass(frozen=True)
@@ -95,6 +127,9 @@ class SlicerResult:
     filament_used_mm: float | None
     warnings: tuple[str, ...]
     artifact: GCodeArtifactReport | None = None
+
+    def to_dict(self) -> dict:
+        return asdict(self)
 
 
 def _trim_log(value: str, maximum: int) -> str:
@@ -170,8 +205,34 @@ def detect_slicer(config: ExternalSlicerConfig) -> SlicerVersion:
     return SlicerVersion(version_text, config.command)
 
 
-def inspect_sliced_gcode(path: str | Path) -> GCodeArtifactReport:
+def inspect_sliced_gcode(
+    path: str | Path,
+    *,
+    build_volume_mm: tuple[float, float, float] | None = None,
+    expected_tool_count: int | None = None,
+    filament_diameter_mm: float | None = None,
+    expected_bounds_mm: tuple[tuple[float, float, float], tuple[float, float, float]] | None = None,
+    bounds_tolerance_mm: float = 0.05,
+) -> GCodeArtifactReport:
     """Inspect common modal G-code state and summarize the generated toolpath."""
+    source = Path(path)
+    if build_volume_mm is not None and (
+        not isinstance(build_volume_mm, tuple) or len(build_volume_mm) != 3
+        or any(not math.isfinite(float(v)) or float(v) <= 0 for v in build_volume_mm)
+    ):
+        raise ValueError("build_volume_mm must contain three finite positive dimensions.")
+    if expected_tool_count is not None and (
+        isinstance(expected_tool_count, bool) or not isinstance(expected_tool_count, int)
+        or expected_tool_count < 1
+    ):
+        raise ValueError("expected_tool_count must be a positive integer.")
+    if filament_diameter_mm is not None and (
+        isinstance(filament_diameter_mm, bool) or not isinstance(filament_diameter_mm, (int, float))
+        or not math.isfinite(float(filament_diameter_mm)) or filament_diameter_mm <= 0
+    ):
+        raise ValueError("filament_diameter_mm must be finite and positive.")
+    if isinstance(bounds_tolerance_mm, bool) or not isinstance(bounds_tolerance_mm, (int, float)) or not math.isfinite(float(bounds_tolerance_mm)) or bounds_tolerance_mm < 0:
+        raise ValueError("bounds_tolerance_mm must be finite and non-negative.")
     source = Path(path)
     if not source.is_file() or source.stat().st_size == 0:
         raise ValueError("G-code artifact is missing or empty.")
@@ -183,6 +244,9 @@ def inspect_sliced_gcode(path: str | Path) -> GCodeArtifactReport:
     position = {"X": None, "Y": None, "Z": None}
     extrusion_position: dict[int, float] = {}
     extrusion_by_tool: dict[int, float] = {}
+    retraction_by_tool: dict[int, float] = {}
+    retraction_debt_by_tool: dict[int, float] = {}
+    out_of_bounds_moves = 0
     current_tool = 0
     tool_changes = 0
     unit_scale = 1.0
@@ -279,6 +343,7 @@ def inspect_sliced_gcode(path: str | Path) -> GCodeArtifactReport:
             if command not in {"G0", "G00", "G1", "G01", "G2", "G02", "G3", "G03"}:
                 continue
             motion_count += 1
+            previous_z = position["Z"]
             for axis in ("X", "Y", "Z"):
                 if axis not in params:
                     continue
@@ -289,6 +354,10 @@ def inspect_sliced_gcode(path: str | Path) -> GCodeArtifactReport:
                 axis_index = "XYZ".index(axis)
                 minima[axis_index] = min(minima[axis_index], value)
                 maxima[axis_index] = max(maxima[axis_index], value)
+            if build_volume_mm is not None and all(position[axis] is not None for axis in ("X", "Y", "Z")):
+                if any(position[axis] < 0 or position[axis] > float(build_volume_mm["XYZ".index(axis)])
+                       for axis in ("X", "Y", "Z")):
+                    out_of_bounds_moves += 1
             extrusion_delta = 0.0
             if "E" in params:
                 e_value = params["E"] * unit_scale
@@ -302,6 +371,13 @@ def inspect_sliced_gcode(path: str | Path) -> GCodeArtifactReport:
                 if extrusion_delta > 0:
                     extrusion_count += 1
                     extrusion_by_tool[current_tool] = extrusion_by_tool.get(current_tool, 0.0) + extrusion_delta
+                    retraction_debt_by_tool[current_tool] = max(
+                        0.0, retraction_debt_by_tool.get(current_tool, 0.0) - extrusion_delta,
+                    )
+                elif extrusion_delta < 0:
+                    retraction_by_tool[current_tool] = retraction_by_tool.get(current_tool, 0.0) - extrusion_delta
+                    retraction_debt_by_tool[current_tool] = retraction_debt_by_tool.get(current_tool, 0.0) - extrusion_delta
+                    travel_count += 1
                 else:
                     travel_count += 1
             else:
@@ -317,6 +393,37 @@ def inspect_sliced_gcode(path: str | Path) -> GCodeArtifactReport:
         warnings.append("gcode_end_marker_not_detected")
     if invalid_values:
         warnings.append("gcode_contains_invalid_numeric_values")
+    if out_of_bounds_moves:
+        warnings.append("gcode_moves_outside_build_volume")
+    if expected_tool_count is not None and current_tool + 1 > expected_tool_count:
+        warnings.append("gcode_uses_more_tools_than_profile")
+    if any(value > 0.05 for value in retraction_debt_by_tool.values()):
+        warnings.append("gcode_has_unrecovered_retraction")
+    bounds_within = None if build_volume_mm is None or bounds_min is None else out_of_bounds_moves == 0
+    tool_match = None if expected_tool_count is None else current_tool + 1 <= expected_tool_count
+    bounds_match = None
+    if expected_bounds_mm is not None:
+        if (not isinstance(expected_bounds_mm, tuple) or len(expected_bounds_mm) != 2
+                or any(not isinstance(v, tuple) or len(v) != 3 for v in expected_bounds_mm)):
+            raise ValueError("expected_bounds_mm must contain minimum and maximum XYZ tuples.")
+        tolerance = float(bounds_tolerance_mm)
+        bounds_match = bounds_min is not None and bounds_max is not None and all(
+            abs(bounds_min[i] - expected_bounds_mm[0][i]) <= tolerance
+            and abs(bounds_max[i] - expected_bounds_mm[1][i]) <= tolerance
+            for i in range(3)
+        )
+        if not bounds_match:
+            warnings.append("gcode_bounds_differ_from_expected")
+    material_volume = ()
+    if filament_diameter_mm is not None:
+        cross_section = math.pi * (float(filament_diameter_mm) / 2.0) ** 2
+        material_volume = tuple(
+            (tool, length * cross_section) for tool, length in sorted(extrusion_by_tool.items())
+        )
+    digest = sha256()
+    with source.open("rb") as stream:
+        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+            digest.update(chunk)
     return GCodeArtifactReport(
         size, line_count, motion_count, extrusion_count, layer_count,
         bounds_min, bounds_max, estimated_time, filament_used,
@@ -324,6 +431,8 @@ def inspect_sliced_gcode(path: str | Path) -> GCodeArtifactReport:
         max(1, current_tool + 1, max(extrusion_position, default=0) + 1), units,
         coordinate_mode, extrusion_mode, tuple(sorted(command_counts.items())),
         start_marker, end_marker, tuple(warnings),
+        tuple(sorted(retraction_by_tool.items())), material_volume, digest.hexdigest(),
+        out_of_bounds_moves, bounds_within, tool_match, bounds_match,
     )
 
 
@@ -402,7 +511,12 @@ def slice_model(
                 _trim_log(completed.stderr, config.maximum_log_characters), 0,
                 None, None, ("gcode_output_exceeds_size_limit",),
             )
-        artifact = inspect_sliced_gcode(temporary_output)
+        artifact = inspect_sliced_gcode(
+            temporary_output,
+            build_volume_mm=config.build_volume_mm,
+            expected_tool_count=config.expected_tool_count,
+            filament_diameter_mm=config.filament_diameter_mm,
+        )
         if artifact.motion_command_count == 0:
             temporary_output.unlink(missing_ok=True)
             return SlicerResult(
