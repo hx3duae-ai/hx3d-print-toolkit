@@ -221,14 +221,16 @@ def slice_model(
             temporary_output.unlink(missing_ok=True)
             return SlicerResult(
                 False, str(source.resolve()), None, version.version_text, elapsed,
-                completed.returncode, _trim_log(completed.stdout, config.maximum_log_characters),\n                _trim_log(completed.stderr, config.maximum_log_characters), 0,
+                completed.returncode, _trim_log(completed.stdout, config.maximum_log_characters),
+                _trim_log(completed.stderr, config.maximum_log_characters), 0,
                 None, None, ("slicer_process_failed",),
             )
         if not temporary_output.is_file() or temporary_output.stat().st_size == 0:
             temporary_output.unlink(missing_ok=True)
             return SlicerResult(
                 False, str(source.resolve()), None, version.version_text, elapsed,
-                completed.returncode, completed.stdout, completed.stderr, 0,
+                completed.returncode, _trim_log(completed.stdout, config.maximum_log_characters),
+                _trim_log(completed.stderr, config.maximum_log_characters), 0,
                 None, None, ("slicer_output_missing_or_empty",),
             )
         if temporary_output.stat().st_size > config.maximum_output_bytes:
@@ -244,7 +246,8 @@ def slice_model(
             temporary_output.unlink(missing_ok=True)
             return SlicerResult(
                 False, str(source.resolve()), None, version.version_text, elapsed,
-                completed.returncode, _trim_log(completed.stdout, config.maximum_log_characters),\n                _trim_log(completed.stderr, config.maximum_log_characters), artifact.file_bytes,
+                completed.returncode, _trim_log(completed.stdout, config.maximum_log_characters),
+                _trim_log(completed.stderr, config.maximum_log_characters), artifact.file_bytes,
                 artifact.estimated_time_seconds, artifact.filament_used_mm,
                 ("gcode_contains_no_motion_commands",), artifact,
             )
