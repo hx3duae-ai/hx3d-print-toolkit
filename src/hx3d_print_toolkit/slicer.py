@@ -145,7 +145,7 @@ def slice_model(
     args.append(str(source.resolve()))
     try:
         completed = _run(args, config.timeout_seconds)
-        elapsed = __import__("time").monotonic() - started
+        elapsed = time.monotonic() - started
         if completed.returncode != 0:
             temporary_directory.cleanup()
             return SlicerResult(
