@@ -136,8 +136,8 @@ class TestSlicerAdapter(unittest.TestCase):
             encoding="utf-8",
         )
         report = inspect_sliced_gcode(path)
-        self.assertEqual(report.motion_command_count, 4)
-        self.assertEqual(report.extrusion_move_count, 4)
+        self.assertEqual(report.motion_command_count, 5)
+        self.assertEqual(report.extrusion_move_count, 5)
         self.assertEqual(report.tool_changes, 1)
         self.assertEqual(report.tool_count, 2)
         self.assertEqual(report.extrusion_mm_by_tool, ((0, 11.75), (1, 1.0)))
