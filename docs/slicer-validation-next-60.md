@@ -45,7 +45,7 @@ milestone.
 45. Count toolpath moves that leave the configured build volume.
 47. Detect tool usage exceeding the configured extruder count.
 48. Track retractions and report unrecovered retraction debt.
-50. Record a SHA-256 checksum for the sliced G-code artifact and QA bundle manifest.
+50. Record a SHA-256 checksum for the sliced G-code artifact and include checksums in the QA bundle manifest.
 61. Compare sliced G-code bounds against caller-supplied pre-slice model bounds.
 64. Serialize slicer validation results as JSON with machine-readable failure codes.
 70. Create an atomic QA bundle containing original model, sliced G-code, JSON report, and checksums.
