@@ -23,6 +23,10 @@ milestone.
 15. Count G0/G1/G2/G3 movement commands.
 16. Count positive extrusion moves, layer markers, and XYZ coordinate bounds; read time and filament metadata when present.
 
+55. Enforce a configurable maximum G-code output size.
+56. Drain slicer output pipes while retaining only a bounded amount of stdout/stderr in memory.
+62. Publish a JSON Schema for slicer result and G-code artifact reports.
+
 ## Remaining tasks
 
 17. Add support for CuraEngine's distinct CLI and machine-definition model.
@@ -63,14 +67,11 @@ milestone.
 52. Add redaction controls for machine paths and profile secrets in logs.
 53. Add cancellation support with process-group termination.
 54. Add progress events from slicer output where supported.
-55. Add a maximum G-code output size limit.
-56. Add a maximum slicer log size limit.
 57. Add optional isolated working directories for slicer invocations.
 58. Add Windows, Linux, and macOS fake-executable integration tests.
 59. Add opt-in integration tests against a real installed slicer binary.
 60. Add a curated set of tiny real-world STL/3MF slicing regression fixtures.
 61. Compare slicer output metadata against the pre-slice geometry report.
-62. Add a JSON Schema for slicer result and artifact reports.
 63. Add CLI commands for slicer detection and slicing.
 64. Add JSON output for slicer validation results.
 65. Add machine-readable failure codes for all adapter failure paths.
