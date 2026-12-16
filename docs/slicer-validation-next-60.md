@@ -27,6 +27,16 @@ milestone.
 56. Drain slicer output pipes while retaining only a bounded amount of stdout/stderr in memory.
 62. Publish a JSON Schema for slicer result and G-code artifact reports.
 
+17. Parse absolute and relative extrusion modes, including per-tool G92 E resets.
+18. Track G20/G21 unit changes and convert coordinates/extrusion to millimetres.
+19. Track G90/G91 coordinate modes and modal XYZ positions for bounds.
+20. Compute positive deposited filament length separately for each tool.
+21. Distinguish positive-extrusion moves from travel/retraction moves.
+22. Parse estimated print-time comments expressed in hours, minutes, and seconds.
+23. Detect start-of-print and end-of-print markers without treating their absence as proof of failure.
+24. Flag malformed and non-finite X/Y/Z/E values.
+25. Report G-code command counts by command family.
+
 ## Remaining tasks
 
 17. Add support for CuraEngine's distinct CLI and machine-definition model.
@@ -43,25 +53,13 @@ milestone.
 28. Validate support-generation mode and support interface settings.
 29. Validate layer-height bounds against nozzle diameter.
 30. Validate line width bounds against nozzle diameter.
-31. Parse both absolute and relative extrusion modes in G-code.
-32. Track G92 E resets and per-tool extrusion state.
-33. Track G20/G21 unit changes in sliced G-code.
-34. Track G90/G91 positioning modes.
-35. Compute deposited filament length per tool.
 36. Compute approximate deposited material volume from filament diameter.
-37. Distinguish travel moves from extrusion moves robustly.
-38. Parse slicer time estimates expressed as hours/minutes/seconds.
 39. Parse slicer material usage expressed in grams and cubic centimetres.
-40. Detect missing end-of-print markers.
-41. Detect missing start-of-print initialization markers.
-42. Detect malformed numeric coordinates and non-finite G-code values.
-43. Compute sliced G-code XYZ bounds with modal coordinate tracking.
 44. Compare sliced G-code bounds against the selected printer build volume.
 45. Detect extrusion moves outside the build volume.
 46. Detect suspicious Z jumps and non-monotonic layer progression.
 47. Detect unexpected tool changes for single-extruder profiles.
 48. Detect retraction imbalance and unrecovered extrusion.
-49. Add G-code command statistics by command family.
 50. Add G-code checksum and deterministic artifact manifest.
 51. Add structured slicer log severity parsing.
 52. Add redaction controls for machine paths and profile secrets in logs.
