@@ -40,6 +40,16 @@ milestone.
 43. Compute sliced G-code XYZ bounds with modal coordinate tracking.
 49. Report G-code command counts by command family.
 
+36. Estimate deposited material volume from filament diameter, excluding retraction recovery.
+44. Compare modal G-code bounds against the selected printer build volume.
+45. Count toolpath moves that leave the configured build volume.
+47. Detect tool usage exceeding the configured extruder count.
+48. Track retractions and report unrecovered retraction debt.
+50. Record a SHA-256 checksum for the sliced G-code artifact and QA bundle manifest.
+61. Compare sliced G-code bounds against caller-supplied pre-slice model bounds.
+64. Serialize slicer validation results as JSON with machine-readable failure codes.
+70. Create an atomic QA bundle containing original model, sliced G-code, JSON report, and checksums.
+
 ## Remaining tasks
 
 17. Add support for CuraEngine's distinct CLI and machine-definition model.
@@ -56,14 +66,8 @@ milestone.
 28. Validate support-generation mode and support interface settings.
 29. Validate layer-height bounds against nozzle diameter.
 30. Validate line width bounds against nozzle diameter.
-36. Compute approximate deposited material volume from filament diameter.
 39. Parse slicer material usage expressed in grams and cubic centimetres.
-44. Compare sliced G-code bounds against the selected printer build volume.
-45. Detect extrusion moves outside the build volume.
 46. Detect suspicious Z jumps and non-monotonic layer progression.
-47. Detect unexpected tool changes for single-extruder profiles.
-48. Detect retraction imbalance and unrecovered extrusion.
-50. Add G-code checksum and deterministic artifact manifest.
 51. Add structured slicer log severity parsing.
 52. Add redaction controls for machine paths and profile secrets in logs.
 53. Add cancellation support with process-group termination.
@@ -72,15 +76,12 @@ milestone.
 58. Add Windows, Linux, and macOS fake-executable integration tests.
 59. Add opt-in integration tests against a real installed slicer binary.
 60. Add a curated set of tiny real-world STL/3MF slicing regression fixtures.
-61. Compare slicer output metadata against the pre-slice geometry report.
 63. Add CLI commands for slicer detection and slicing.
-64. Add JSON output for slicer validation results.
 65. Add machine-readable failure codes for all adapter failure paths.
 66. Add per-slicer golden output tests pinned to known slicer versions.
 67. Add deterministic profile snapshots with checksums.
 68. Add profile migration diagnostics across slicer versions.
 69. Add benchmark fixtures for slicing latency and output size.
-70. Add end-to-end print QA bundles combining mesh, profile, slicer, and G-code reports.
 
 ## Acceptance gates
 
