@@ -30,6 +30,7 @@ class ExternalSlicerConfig:
     build_volume_mm: tuple[float, float, float] | None = None
     expected_tool_count: int | None = None
     filament_diameter_mm: float | None = None
+    expected_bounds_mm: tuple[tuple[float, float, float], tuple[float, float, float]] | None = None
 
     def __post_init__(self) -> None:
         if not isinstance(self.command, tuple) or not self.command or any(
@@ -62,6 +63,13 @@ class ExternalSlicerConfig:
             or self.expected_tool_count < 1
         ):
             raise ValueError("expected_tool_count must be a positive integer.")
+        if self.expected_bounds_mm is not None and (
+            not isinstance(self.expected_bounds_mm, tuple) or len(self.expected_bounds_mm) != 2
+            or any(not isinstance(bounds, tuple) or len(bounds) != 3 for bounds in self.expected_bounds_mm)
+            or any(isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(float(v))
+                   for bounds in self.expected_bounds_mm for v in bounds)
+        ):
+            raise ValueError("expected_bounds_mm must contain finite minimum and maximum XYZ tuples.")
         if self.filament_diameter_mm is not None and (
             isinstance(self.filament_diameter_mm, bool)
             or not isinstance(self.filament_diameter_mm, (int, float))
@@ -128,8 +136,17 @@ class SlicerResult:
     warnings: tuple[str, ...]
     artifact: GCodeArtifactReport | None = None
 
+    @property
+    def failure_code(self) -> str | None:
+        return self.warnings[0] if not self.success and self.warnings else None
+
     def to_dict(self) -> dict:
-        return asdict(self)
+        payload = asdict(self)
+        payload["failure_code"] = self.failure_code
+        return payload
+
+    def to_json(self) -> str:
+        return json.dumps(self.to_dict(), sort_keys=True)
 
 
 def _trim_log(value: str, maximum: int) -> str:
@@ -523,6 +540,7 @@ def slice_model(
             build_volume_mm=config.build_volume_mm,
             expected_tool_count=config.expected_tool_count,
             filament_diameter_mm=config.filament_diameter_mm,
+            expected_bounds_mm=config.expected_bounds_mm,
         )
         if artifact.motion_command_count == 0:
             temporary_output.unlink(missing_ok=True)
