@@ -159,6 +159,23 @@ class TestSlicerAdapter(unittest.TestCase):
         self.assertEqual(report.units, "inch")
         self.assertEqual(report.coordinate_mode, "relative")
 
+    def test_gcode_inspector_flags_malformed_and_non_finite_axis_values(self):
+        path = self.root / "invalid.gcode"
+        path.write_text("G1 Xnan Yinf Z1 E1\nG1 Xbad Y2 Z2 E2\n", encoding="utf-8")
+        report = inspect_sliced_gcode(path)
+        self.assertIn("gcode_contains_invalid_numeric_values", report.warnings)
+
+    def test_gcode_inspector_reports_command_statistics_and_travel_moves(self):
+        path = self.root / "stats.gcode"
+        path.write_text(
+            "G21\nG90\nG1 X0 Y0 Z0\nG1 X1 Y1 Z0 E1\nG0 X2 Y2 Z0\n",
+            encoding="utf-8",
+        )
+        report = inspect_sliced_gcode(path)
+        self.assertEqual(report.travel_move_count, 2)
+        self.assertEqual(dict(report.command_counts)["G1"], 2)
+        self.assertEqual(dict(report.command_counts)["G0"], 1)
+
     def test_gcode_inspector_reports_missing_start_and_end_markers(self):
         path = self.root / "incomplete.gcode"
         path.write_text("G1 X1 Y1 Z1 E1\n", encoding="utf-8")
