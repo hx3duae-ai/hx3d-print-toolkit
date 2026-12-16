@@ -564,6 +564,14 @@ class SlicerQABundleReport:
     file_count: int
 
 
+def _sha256_file(path: Path) -> str:
+    digest = sha256()
+    with path.open("rb") as stream:
+        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
 def build_slicer_qa_bundle(
     input_model_path: str | Path,
     result: SlicerResult,
@@ -582,8 +590,8 @@ def build_slicer_qa_bundle(
     if destination.resolve() in {source.resolve(), gcode.resolve()}:
         raise ValueError("QA bundle destination must differ from source and G-code files.")
     destination.parent.mkdir(parents=True, exist_ok=True)
-    source_hash = sha256(source.read_bytes()).hexdigest()
-    gcode_hash = sha256(gcode.read_bytes()).hexdigest()
+    source_hash = _sha256_file(source)
+    gcode_hash = _sha256_file(gcode)
     report_bytes = json.dumps(result.to_dict(), sort_keys=True, indent=2).encode("utf-8")
     checksum_text = (
         f"{source_hash}  original/{source.name}\n"
@@ -605,7 +613,7 @@ def build_slicer_qa_bundle(
     except Exception:
         temporary.unlink(missing_ok=True)
         raise
-    bundle_hash = sha256(destination.read_bytes()).hexdigest()
+    bundle_hash = _sha256_file(destination)
     return SlicerQABundleReport(
         str(destination.resolve()), source_hash, gcode_hash, bundle_hash, 4,
     )
