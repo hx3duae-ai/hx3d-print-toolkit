@@ -19,6 +19,11 @@ if "--fail" in sys.argv:
     raise SystemExit(7)
 if "--no-output" in sys.argv:
     raise SystemExit(0)
+if "--large" in sys.argv:
+    pathlib.Path(sys.argv[sys.argv.index("--output") + 1]).write_text("G1 X1 Y1 Z1 E1\\n" * 1000, encoding="utf-8")
+    raise SystemExit(0)
+if "--log" in sys.argv:
+    print("x" * 1000)
 output = pathlib.Path(sys.argv[sys.argv.index("--output") + 1])
 output.write_text(";TIME:123.5\n;Filament used: 2.75m\n;LAYER:0\nG1 X1 Y1 Z0.2 E0.4\n;LAYER:1\nG1 X2 Y2 Z0.2 E0.8\n", encoding="utf-8")
 """
@@ -69,6 +74,32 @@ class TestSlicerAdapter(unittest.TestCase):
         result = slice_model(self.model, config)
         self.assertFalse(result.success)
         self.assertIn("slicer_output_missing_or_empty", result.warnings)
+
+    def test_rejects_gcode_output_over_configured_size_limit(self):
+        config = SlicerConfig(
+            command=(sys.executable, str(self.script), "--large"),
+            maximum_output_bytes=100,
+        )
+        result = slice_model(self.model, config)
+        self.assertFalse(result.success)
+        self.assertIn("gcode_output_exceeds_size_limit", result.warnings)
+
+    def test_truncates_captured_slicer_logs(self):
+        config = SlicerConfig(
+            command=(sys.executable, str(self.script), "--log"),
+            maximum_log_characters=80,
+        )
+        result = slice_model(self.model, config)
+        self.assertTrue(result.success)
+        self.assertLessEqual(len(result.stdout), 120)
+        self.assertIn("truncated by HX", result.stdout)
+        Path(result.output_path).unlink()
+
+    def test_rejects_invalid_output_and_log_limits(self):
+        with self.assertRaisesRegex(ValueError, "maximum_output_bytes"):
+            SlicerConfig(command=("slicer",), maximum_output_bytes=0)
+        with self.assertRaisesRegex(ValueError, "maximum_log_characters"):
+            SlicerConfig(command=("slicer",), maximum_log_characters=-1)
 
     def test_timeout_is_enforced(self):
         config = SlicerConfig(
