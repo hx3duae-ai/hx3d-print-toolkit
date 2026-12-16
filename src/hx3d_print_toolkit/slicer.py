@@ -545,3 +545,60 @@ def slice_model(
     except Exception:
         temporary_output.unlink(missing_ok=True)
         raise
+
+
+
+@dataclass(frozen=True)
+class SlicerQABundleReport:
+    bundle_path: str
+    source_sha256: str
+    gcode_sha256: str
+    bundle_sha256: str
+    file_count: int
+
+
+def build_slicer_qa_bundle(
+    input_model_path: str | Path,
+    result: SlicerResult,
+    output_path: str | Path,
+) -> SlicerQABundleReport:
+    """Create an atomic ZIP bundle containing the source, G-code, report and hashes."""
+    source = Path(input_model_path)
+    destination = Path(output_path)
+    if not source.is_file():
+        raise ValueError("QA bundle source model does not exist.")
+    if not isinstance(result, SlicerResult) or not result.success or not result.output_path:
+        raise ValueError("QA bundle requires a successful SlicerResult with an output path.")
+    gcode = Path(result.output_path)
+    if not gcode.is_file() or gcode.stat().st_size == 0:
+        raise ValueError("QA bundle G-code output is missing or empty.")
+    if destination.resolve() in {source.resolve(), gcode.resolve()}:
+        raise ValueError("QA bundle destination must differ from source and G-code files.")
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    source_hash = sha256(source.read_bytes()).hexdigest()
+    gcode_hash = sha256(gcode.read_bytes()).hexdigest()
+    report_bytes = json.dumps(result.to_dict(), sort_keys=True, indent=2).encode("utf-8")
+    checksum_text = (
+        f"{source_hash}  original/{source.name}\n"
+        f"{gcode_hash}  sliced/{gcode.name}\n"
+        f"{sha256(report_bytes).hexdigest()}  slicer-result.json\n"
+    )
+    descriptor, temp_name = tempfile.mkstemp(
+        prefix=f".{destination.name}.", suffix=".zip", dir=destination.parent,
+    )
+    os.close(descriptor)
+    temporary = Path(temp_name)
+    try:
+        with zipfile.ZipFile(temporary, "w", compression=zipfile.ZIP_DEFLATED) as archive:
+            archive.write(source, f"original/{source.name}")
+            archive.write(gcode, f"sliced/{gcode.name}")
+            archive.writestr("slicer-result.json", report_bytes)
+            archive.writestr("checksums.sha256", checksum_text)
+        os.replace(temporary, destination)
+    except Exception:
+        temporary.unlink(missing_ok=True)
+        raise
+    bundle_hash = sha256(destination.read_bytes()).hexdigest()
+    return SlicerQABundleReport(
+        str(destination.resolve()), source_hash, gcode_hash, bundle_hash, 4,
+    )
