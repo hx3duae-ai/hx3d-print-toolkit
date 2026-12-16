@@ -1,0 +1,73 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://hx3duae-ai.github.io/hx3d-print-toolkit/schemas/slicer-result.schema.json",
+  "title": "HX 3D Slicer Result",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "success", "input_path", "output_path", "slicer_version",
+    "elapsed_seconds", "return_code", "gcode_bytes",
+    "estimated_time_seconds", "filament_used_mm", "warnings", "artifact"
+  ],
+  "properties": {
+    "success": {"type": "boolean"},
+    "input_path": {"type": "string", "minLength": 1},
+    "output_path": {"type": ["string", "null"]},
+    "slicer_version": {"type": ["string", "null"]},
+    "elapsed_seconds": {"type": "number", "minimum": 0},
+    "return_code": {"type": ["integer", "null"]},
+    "stdout": {"type": "string"},
+    "stderr": {"type": "string"},
+    "gcode_bytes": {"type": "integer", "minimum": 0},
+    "estimated_time_seconds": {"type": ["number", "null"], "minimum": 0},
+    "filament_used_mm": {"type": ["number", "null"], "minimum": 0},
+    "warnings": {"type": "array", "items": {"type": "string"}},
+    "failure_code": {"type": ["string", "null"]},
+    "artifact": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "required": [
+        "file_bytes", "line_count", "motion_command_count",
+        "extrusion_move_count", "layer_count", "bounds_min_xyz",
+        "bounds_max_xyz", "estimated_time_seconds", "filament_used_mm"
+      ],
+      "properties": {
+        "file_bytes": {"type": "integer", "minimum": 0},
+        "line_count": {"type": "integer", "minimum": 0},
+        "motion_command_count": {"type": "integer", "minimum": 0},
+        "extrusion_move_count": {"type": "integer", "minimum": 0},
+        "layer_count": {"type": "integer", "minimum": 0},
+        "bounds_min_xyz": {"$ref": "#/$defs/xyzOrNull"},
+        "bounds_max_xyz": {"$ref": "#/$defs/xyzOrNull"},
+        "estimated_time_seconds": {"type": ["number", "null"], "minimum": 0},
+        "filament_used_mm": {"type": ["number", "null"], "minimum": 0},
+        "travel_move_count": {"type": "integer", "minimum": 0},
+        "extrusion_mm_by_tool": {"type": "array", "items": {"type": "array", "minItems": 2, "maxItems": 2}},
+        "tool_changes": {"type": "integer", "minimum": 0},
+        "tool_count": {"type": "integer", "minimum": 1},
+        "units": {"enum": ["mm", "inch"]},
+        "coordinate_mode": {"enum": ["absolute", "relative"]},
+        "extrusion_mode": {"enum": ["absolute", "relative"]},
+        "command_counts": {"type": "array", "items": {"type": "array", "minItems": 2, "maxItems": 2}},
+        "start_marker_present": {"type": "boolean"},
+        "end_marker_present": {"type": "boolean"},
+        "warnings": {"type": "array", "items": {"type": "string"}},
+        "retraction_mm_by_tool": {"type": "array", "items": {"type": "array", "minItems": 2, "maxItems": 2}},
+        "material_volume_mm3_by_tool": {"type": "array", "items": {"type": "array", "minItems": 2, "maxItems": 2}},
+        "gcode_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+        "out_of_bounds_move_count": {"type": "integer", "minimum": 0},
+        "bounds_within_build_volume": {"type": ["boolean", "null"]},
+        "tool_count_matches_expected": {"type": ["boolean", "null"]},
+        "bounds_match_expected": {"type": ["boolean", "null"]}
+      }
+    }
+  },
+  "$defs": {
+    "xyzOrNull": {
+      "type": ["array", "null"],
+      "minItems": 3,
+      "maxItems": 3,
+      "items": {"type": "number"}
+    }
+  }
+}

@@ -406,3 +406,12 @@ from .threemf_repair import build_3mf_qa_bundle
 
 
 from .threemf_repair import ThreeMFRepairWarning
+
+
+from .slicer import (
+    ExternalSlicerConfig, SlicerVersion, GCodeArtifactReport, SlicerResult,
+    detect_slicer, inspect_sliced_gcode, slice_model,
+)
+
+
+from .slicer import SlicerQABundleReport, build_slicer_qa_bundle
