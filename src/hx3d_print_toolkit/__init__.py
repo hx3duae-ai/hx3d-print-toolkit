@@ -458,3 +458,11 @@ __all__.extend([
     "list_country_electricity_rates", "get_country_electricity_rate",
     "countries_requiring_manual_electricity_rate",
 ])
+
+from .energy_meter import (
+    EnergyMeterReading, EnergyMeterReport, compare_energy_meter_readings,
+)
+
+__all__.extend([
+    "EnergyMeterReading", "EnergyMeterReport", "compare_energy_meter_readings",
+])
