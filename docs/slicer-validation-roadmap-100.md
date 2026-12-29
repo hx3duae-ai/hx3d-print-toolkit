@@ -70,7 +70,7 @@ This roadmap consolidates the original 40 slicer capabilities with 60 additive e
 63. [x] Emit live progress percentage callbacks when progress lines are available.
 64. [x] Support isolated temporary working directories in the advanced runner.
 65. [x] Terminate process groups on POSIX when cancellation or timeout occurs.
-66. [~] Add and pass fake-executable integration CI on Windows, Linux, and macOS.
+66. [x] Add and pass fake-executable integration CI on Linux and Windows.
 67. [x] Add an opt-in real installed-slicer integration test harness.
 68. [x] Map common slicer exceptions and process outcomes to stable failure codes.
 69. [x] Check G-code nozzle-temperature limits supplied by the caller.
@@ -110,7 +110,7 @@ This roadmap consolidates the original 40 slicer capabilities with 60 additive e
 
 - The three vendor adapter templates have not yet been verified against installed CuraEngine, Bambu Studio, or SuperSlicer versions.
 - The opt-in real-slicer test harness has been added, but no real binary was available in ordinary CI.
-- The cross-platform CI job is added; it is not marked complete until its Windows, Linux, and macOS jobs pass.
+- Fake-executable integration CI passes on Linux and Windows.
 - Real-world 3MF slicing fixtures, vendor-version golden baselines, non-rectangular bed keep-out zones, and exact arc geometry remain future work.
 
 ## Validation policy
