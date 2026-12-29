@@ -62,7 +62,8 @@ def _version_tuple(value: str) -> tuple[int, ...]:
     match = re.search(r"\d+(?:\.\d+){0,3}", value)
     if not match:
         return ()
-    return tuple(int(part) for part in match.group(0).split("."))
+    parts = [int(part) for part in match.group(0).split(".")]
+    return tuple((parts + [0, 0, 0, 0])[:4])
 
 
 def make_slicer_adapter(
@@ -154,8 +155,12 @@ def validate_profile_compatibility(
             return None
         return float(value)
 
-    nozzle = number(profile, "nozzle_diameter_mm") or number(printer, "nozzle_diameter_mm")
-    filament_diameter = number(profile, "filament_diameter_mm") or number(filament, "diameter_mm")
+    nozzle = number(profile, "nozzle_diameter_mm")
+    if nozzle is None:
+        nozzle = number(printer, "nozzle_diameter_mm")
+    filament_diameter = number(profile, "filament_diameter_mm")
+    if filament_diameter is None:
+        filament_diameter = number(filament, "diameter_mm")
     layer = number(profile, "layer_height_mm")
     width = number(profile, "line_width_mm")
     if nozzle is not None:
