@@ -15,6 +15,7 @@ HX 3D Print Toolkit is a Python library designed to help makers, developers, and
 - **Spool Sufficiency Check:** Include job demand, purge mass, and an explicit reserve before a print starts.
 - **Material Substitution Economics:** Compare material price and process-cost differences without claiming materials are technically interchangeable.
 - **Material Carbon Footprint:** Estimate filament and electricity emissions using factors explicitly supplied by the caller.
+- **Measured Energy Meter Analysis:** Compare timezone-aware cumulative Wh readings, detect known counter rollover, calculate measured kWh and average watts, and report variance against an optional baseline. No device connection is performed by the core library. See [the energy meter guide](docs/energy-meter.md).
 - **Worldwide Electricity Tariff Catalogue:** Select any of 249 ISO country/territory entries, prefill one of 141 published 2026 household USD/kWh references, and leave missing rates blank for manual entry or override. See [the global electricity rates guide](docs/country-electricity-rates.md).
 - **Rectangular Plate Packing:** Try simple shelf-based XY placement and list unplaced rectangles; this is not a 3D mesh collision check.
 - **Plate Area Utilization:** Estimate occupied XY footprint area as a percentage of usable build-plate area.
@@ -582,6 +583,10 @@ analysis, and QA-bundle verification are documented in the
 [advanced adapter guide](docs/slicer-advanced.md), and
 [G-code safety guide](docs/slicer-quality.md). External slicer binaries are
 never downloaded automatically; real-binary tests are opt-in.
+
+## Costing and Production Intelligence Roadmap
+
+The [110-task costing and production intelligence roadmap](docs/costing-production-intelligence-110.md) tracks planned extensions and verification work. Checklist entries are not claims of implementation; each task requires code, tests, documentation, and relevant CI evidence.
 
 ## Project Roadmap
 
