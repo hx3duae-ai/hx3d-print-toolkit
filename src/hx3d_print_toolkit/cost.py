@@ -72,7 +72,7 @@ class CostBreakdown:
         if self.currency_code is not None:
             object.__setattr__(self, "currency_code", get_currency(self.currency_code).code)
         object.__setattr__(self, "language", normalize_language(self.language))
-        if self.energy_source not in {"estimated", "measured"}:
+        if not isinstance(self.energy_source, str) or self.energy_source not in {"estimated", "measured"}:
             raise ValueError("energy_source must be estimated or measured.")
         numeric_fields = (
             "material_cost",
