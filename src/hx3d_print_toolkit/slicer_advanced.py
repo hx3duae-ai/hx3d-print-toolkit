@@ -391,9 +391,9 @@ def run_slicer_process(
                     if len(chunk) > max(remaining, 0):
                         truncated[name] = True
                 pending += chunk
-                while b"\\n" in pending:
-                    line, pending = pending.split(b"\\n", 1)
-                    match = re.search(rb"(?i)(?:progress\\s*[:=]?\\s*|\\b)(100|[0-9]{1,2})\\s*%", line)
+                while b"\n" in pending:
+                    line, pending = pending.split(b"\n", 1)
+                    match = re.search(rb"(?i)(?:progress\s*[:=]?\s*|\b)(100|[0-9]{1,2})\\s*%", line)
                     if match:
                         value = int(match.group(1))
                         with lock:
@@ -447,9 +447,9 @@ def run_slicer_process(
         stdout = stdout_buffer.decode("utf-8", errors="replace")
         stderr = stderr_buffer.decode("utf-8", errors="replace")
         if truncated["stdout"]:
-            stdout = stdout[:maximum_log_characters] + "\\n...[truncated]"
+            stdout = stdout[:maximum_log_characters] + "\n...[truncated]"
         if truncated["stderr"]:
-            stderr = stderr[:maximum_log_characters] + "\\n...[truncated]"
+            stderr = stderr[:maximum_log_characters] + "\n...[truncated]"
         return SlicerProcessReport(
             process.returncode if process.returncode is not None else -1,
             stdout, stderr, time.monotonic() - started, cancelled,
