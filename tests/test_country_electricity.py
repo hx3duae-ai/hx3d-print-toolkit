@@ -81,6 +81,14 @@ class TestCountryElectricityCatalogue(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     get_country_electricity_rate("AE", override_price_per_kwh=value)
 
+    def test_rejects_huge_manual_price_without_overflowing(self):
+        with self.assertRaises(ValueError):
+            get_country_electricity_rate("AE", override_price_per_kwh=10 ** 10000)
+
+    def test_rejects_non_string_country_search(self):
+        with self.assertRaisesRegex(ValueError, "query must be a string"):
+            list_country_electricity_rates(query=None)
+
     def test_rejects_invalid_override_currency_code(self):
         with self.assertRaisesRegex(ValueError, "three-letter"):
             get_country_electricity_rate(
