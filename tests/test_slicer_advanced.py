@@ -49,6 +49,14 @@ class TestAdvancedSlicerQA(unittest.TestCase):
         self.assertIn("profile_line_width_out_of_range", codes)
         self.assertIn("profile_nozzle_temperature_above_range", codes)
 
+    def test_profile_validation_does_not_hide_zero_nozzle_diameter(self):
+        findings = validate_profile_compatibility({"nozzle_diameter_mm": 0})
+        self.assertIn("profile_nozzle_diameter_invalid", {finding.code for finding in findings})
+
+    def test_version_comparison_normalizes_trailing_zero_components(self):
+        adapter = make_slicer_adapter("cura", "cura", version_min="5.0.0")
+        self.assertEqual(check_adapter_version(adapter, "Cura 5.0"), ())
+
     def test_profile_validation_checks_tools_bed_and_support(self):
         findings = validate_profile_compatibility(
             {"extruder_count": 0, "bed_shape": [(0, 0)],
