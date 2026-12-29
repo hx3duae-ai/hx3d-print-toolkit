@@ -13,11 +13,11 @@ def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="hx3d-slicer")
     sub = parser.add_subparsers(dest="action", required=True)
     detect = sub.add_parser("detect", help="detect a configured slicer version")
-    detect.add_argument("--executable", required=True)
+    detect.add_argument("--executable", required=True)\n    detect.add_argument("--command-prefix", nargs="*", default=[])
     detect.add_argument("--timeout", type=float, default=30.0)
     slicing = sub.add_parser("slice", help="slice a model and emit a JSON QA report")
     slicing.add_argument("model")
-    slicing.add_argument("--executable", required=True)
+    slicing.add_argument("--executable", required=True)\n    slicing.add_argument("--command-prefix", nargs="*", default=[])
     slicing.add_argument("--output")
     slicing.add_argument("--profile")
     slicing.add_argument("--timeout", type=float, default=600.0)
@@ -32,7 +32,7 @@ def main(argv: list[str] | None = None) -> int:
     """Run the slicer CLI; return 0 on success and 2 on validation failure."""
     args = _parser().parse_args(argv)
     config = ExternalSlicerConfig(
-        command=(args.executable,),
+        command=tuple(args.command_prefix) + (args.executable,),
         timeout_seconds=args.timeout,
         maximum_output_bytes=getattr(args, "max_output_bytes", 536870912),
         build_volume_mm=tuple(args.build_volume) if getattr(args, "build_volume", None) else None,
