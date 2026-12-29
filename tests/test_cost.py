@@ -87,6 +87,22 @@ class TestPrintCost(unittest.TestCase):
         self.assertAlmostEqual(result.cost_per_item, 22.066)
         self.assertEqual(result.profit_margin_amount, 0.0)
 
+    def test_measured_energy_overrides_watts_estimate(self):
+        result = calculate_print_cost(**self.inputs, measured_energy_kwh=0.75)
+        self.assertEqual(result.energy_kwh, 0.75)
+        self.assertAlmostEqual(result.electricity_cost, 0.225)
+        self.assertEqual(result.energy_source, "measured")
+        self.assertEqual(result.to_dict()["energy_source"], "measured")
+
+    def test_estimated_energy_is_labelled(self):
+        result = calculate_print_cost(**self.inputs)
+        self.assertEqual(result.energy_source, "estimated")
+
+    def test_rejects_invalid_measured_energy(self):
+        for value in (-1, True, math.nan, math.inf, "0.2"):
+            with self.subTest(value=value), self.assertRaises(ValueError):
+                calculate_print_cost(**self.inputs, measured_energy_kwh=value)
+
     def test_zero_values(self):
         zero_inputs = {key: 0 for key in self.inputs}
         result = calculate_print_cost(**zero_inputs)
