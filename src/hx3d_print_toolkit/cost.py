@@ -26,6 +26,7 @@ class CostBreakdown:
     additional_material_cost: float = 0.0
     currency_code: str | None = None
     language: str = "en"
+    energy_source: str = "estimated"
 
     @property
     def total_material_cost(self) -> float:
@@ -47,6 +48,7 @@ class CostBreakdown:
             "total_material_cost": self.total_material_cost,
             "electricity_cost": self.electricity_cost,
             "energy_kwh": self.energy_kwh,
+            "energy_source": self.energy_source,
             "labor_cost": self.labor_cost,
             "machine_cost": self.machine_cost,
             "other_costs": self.other_costs,
@@ -70,6 +72,8 @@ class CostBreakdown:
         if self.currency_code is not None:
             object.__setattr__(self, "currency_code", get_currency(self.currency_code).code)
         object.__setattr__(self, "language", normalize_language(self.language))
+        if self.energy_source not in {"estimated", "measured"}:
+            raise ValueError("energy_source must be estimated or measured.")
         numeric_fields = (
             "material_cost",
             "electricity_cost",
@@ -198,6 +202,7 @@ def calculate_print_cost(
     additional_material_cost: float = 0,
     currency_code: str | None = None,
     language: str = "en",
+    measured_energy_kwh: float | None = None,
 ) -> CostBreakdown:
     """Calculate the cost and selling price of a 3D printing job.
 
@@ -217,7 +222,9 @@ def calculate_print_cost(
     not both. additional_material_cost accepts a pre-calculated material
     total from the multi-material helper. tax_percent is supplied by the
     caller and is applied after the pre-tax selling price is calculated.
-    Results are not rounded to currency minor units.
+    If measured_energy_kwh is supplied, it replaces the watts-times-hours energy
+    estimate for electricity costing. The print duration remains in use for
+    machine and labor costing. Results are not rounded to currency minor units.
     """
     values = {
         "filament_grams": filament_grams,
@@ -269,11 +276,16 @@ def calculate_print_cost(
         v["filament_price_per_kg"],
     )
 
-    energy_kwh = _safe_multiply(
-        "energy_kwh",
-        v["printer_power_watts"] / 1000,
-        v["print_hours"],
-    )
+    if measured_energy_kwh is None:
+        energy_kwh = _safe_multiply(
+            "energy_kwh",
+            v["printer_power_watts"] / 1000,
+            v["print_hours"],
+        )
+        energy_source = "estimated"
+    else:
+        energy_kwh = _validate_number("measured_energy_kwh", measured_energy_kwh)
+        energy_source = "measured"
     electricity = _safe_multiply(
         "electricity_cost",
         energy_kwh,
@@ -342,4 +354,5 @@ def calculate_print_cost(
         additional_material_cost=v["additional_material_cost"],
         currency_code=validated_currency,
         language=validated_language,
+        energy_source=energy_source,
     )
