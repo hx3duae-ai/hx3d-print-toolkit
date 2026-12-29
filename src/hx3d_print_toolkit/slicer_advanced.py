@@ -54,7 +54,7 @@ class ProfileSnapshot:
 
 
 def _version_tuple(value: str) -> tuple[int, ...]:
-    match = re.search(r"\\d+(?:\\.\\d+){0,3}", value)
+    match = re.search(r"\d+(?:\\.\\d+){0,3}", value)
     if not match:
         return ()
     return tuple(int(part) for part in match.group(0).split("."))
