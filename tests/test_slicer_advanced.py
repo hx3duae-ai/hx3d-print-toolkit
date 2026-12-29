@@ -77,6 +77,13 @@ class TestAdvancedSlicerQA(unittest.TestCase):
             report = analyze_z_progression(path)
         self.assertEqual(report.layer_z_values_mm, (1.2,))
 
+    def test_z_progression_handles_inches_and_numbered_commands(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "inch-z.gcode"
+            path.write_text("N1 G20\nN2 G90\nN3 G1 Z0.01\nN4 G1 Z0.02\n")
+            report = analyze_z_progression(path, maximum_layer_height_mm=1.0)
+        self.assertEqual(report.layer_z_values_mm, (0.508,))
+
     def test_log_severity_parsing(self):
         parsed = parse_slicer_log("INFO: ready\nWARNING: slow\nERROR: failed")
         self.assertEqual(parsed, (("INFO", "ready"), ("WARNING", "slow"), ("ERROR", "failed")))
