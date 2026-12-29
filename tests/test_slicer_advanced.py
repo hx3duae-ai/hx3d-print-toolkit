@@ -4,11 +4,12 @@ import unittest
 import contextlib
 import io
 import sys
+import os
 
 from hx3d_print_toolkit.slicer_cli import main as slicer_cli_main
 from hx3d_print_toolkit.slicer_advanced import (
     analyze_z_progression, check_adapter_version, compare_profile_snapshots,
-    make_slicer_adapter, parse_material_usage, parse_slicer_log,
+    make_slicer_adapter, parse_material_usage, parse_slicer_log, run_slicer_process,
     redact_slicer_log, snapshot_profile, validate_profile_compatibility,
 )
 
@@ -99,6 +100,36 @@ class TestAdvancedSlicerQA(unittest.TestCase):
     def test_rejects_non_finite_profile_snapshot(self):
         with self.assertRaises(ValueError):
             snapshot_profile({"bad": float("nan")})
+
+
+    def test_cancellable_runner_emits_live_progress_and_isolated_cwd(self):
+        events = []
+        code = "import os; print('Progress: 25%', flush=True); print('Progress: 80%', flush=True); print(os.getcwd())"
+        report = run_slicer_process(
+            [sys.executable, "-c", code],
+            progress_callback=events.append,
+            isolated_working_directory=True,
+        )
+        self.assertEqual(report.return_code, 0)
+        self.assertEqual(events, [25, 80])
+        self.assertTrue(report.isolated_working_directory)
+        self.assertTrue(report.stdout.strip().startswith("Progress: 25%"))
+
+    def test_cancellable_runner_terminates_requested_process(self):
+        calls = {"count": 0}
+        def cancel():
+            calls["count"] += 1
+            return calls["count"] > 5
+        report = run_slicer_process(
+            [sys.executable, "-c", "import time; print('running', flush=True); time.sleep(10)"],
+            cancellation_requested=cancel,
+        )
+        self.assertTrue(report.cancelled)
+        self.assertNotEqual(report.return_code, 0)
+
+    def test_cancellable_runner_rejects_invalid_command(self):
+        with self.assertRaises(ValueError):
+            run_slicer_process([])
 
     def test_cli_detect_emits_json(self):
         output = io.StringIO()
