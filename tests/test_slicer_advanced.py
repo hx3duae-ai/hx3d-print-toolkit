@@ -32,9 +32,8 @@ class TestAdvancedSlicerQA(unittest.TestCase):
 
     def test_version_range_diagnostics(self):
         adapter = make_slicer_adapter("cura", "cura", version_min="5.0", version_max="5.9")
-        self.assertEqual(check_adapter_version(adapter, "Cura 4.13"), (
-            check_adapter_version(adapter, "Cura 4.13")[0],
-        ))
+        self.assertEqual(check_adapter_version(adapter, "Cura 4.13")[0].code,
+                         "slicer_version_below_minimum")
         self.assertEqual(check_adapter_version(adapter, "Cura 5.4"), ())
         self.assertEqual(check_adapter_version(adapter, "Cura 6.0")[0].code,
                          "slicer_version_above_maximum")
