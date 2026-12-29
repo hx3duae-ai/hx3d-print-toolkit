@@ -336,6 +336,42 @@ class SlicerProcessReport:
     isolated_working_directory: bool
     progress_percentages: tuple[int, ...]
 
+    @property
+    def failure_code(self) -> str | None:
+        if self.cancelled:
+            return "slicer_cancelled"
+        if self.return_code != 0:
+            return "slicer_process_failed"
+        return None
+
+
+@dataclass(frozen=True)
+class ProfileMigrationDiagnostics:
+    old_version: str
+    new_version: str
+    profile_changes: tuple[str, ...]
+    warnings: tuple[str, ...]
+
+
+def diagnose_profile_migration(
+    old_version: str,
+    new_version: str,
+    old_profile: ProfileSnapshot,
+    new_profile: ProfileSnapshot,
+) -> ProfileMigrationDiagnostics:
+    """Summarize profile drift across slicer versions without rewriting values."""
+    changes = compare_profile_snapshots(old_profile, new_profile)
+    warnings = []
+    old_parts = _version_tuple(old_version)
+    new_parts = _version_tuple(new_version)
+    if not old_parts or not new_parts:
+        warnings.append("slicer_version_unparseable")
+    elif old_parts != new_parts:
+        warnings.append("slicer_version_changed_review_profile")
+    if changes:
+        warnings.append("profile_settings_changed_review_compatibility")
+    return ProfileMigrationDiagnostics(old_version, new_version, changes, tuple(warnings))
+
 
 def run_slicer_process(
     command: Sequence[str],
