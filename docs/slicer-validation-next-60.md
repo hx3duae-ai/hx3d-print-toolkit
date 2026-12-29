@@ -70,18 +70,18 @@ milestone.
 46. [x] Add modal absolute/relative Z progression checks for large jumps and backwards steps.
 51. [x] Normalize common INFO/WARNING/ERROR/FATAL/DEBUG log labels.
 52. [x] Add configurable local-path and common secret key/value redaction.
-53. Add cancellation support with process-group termination.
-54. Add progress events from slicer output where supported.
-57. Add optional isolated working directories for slicer invocations.
-58. Add Windows, Linux, and macOS fake-executable integration tests.
-59. Add opt-in integration tests against a real installed slicer binary.
+53. [x] Add cancellation polling and process-group termination on POSIX (process termination on Windows) in the advanced runner.
+54. [x] Parse common percentage progress lines and emit live callback events.
+57. [x] Add a temporary isolated working-directory option to the advanced process runner.
+58. [x] Add a dedicated fake-slicer test job across Ubuntu, Windows, and macOS.
+59. [x] Add an opt-in test enabled by HX3D_REAL_SLICER; no real binary is installed or claimed in CI.
 60. Add a curated set of tiny real-world STL/3MF slicing regression fixtures.
 63. [x] Add Python module CLI commands for detection and slicing.
-65. Add machine-readable failure codes for all adapter failure paths.
-66. Add per-slicer golden output tests pinned to known slicer versions.
+65. [x] Expose structured cancellation/process failure codes alongside the existing slice-result warning codes.
+66. Add a deterministic FakeSlicer 1.2.3 golden G-code regression; real vendor-version golden baselines remain open.
 67. [x] Add deterministic canonical JSON profile snapshots and SHA-256 fingerprints.
-68. Add profile migration diagnostics across slicer versions.
-69. Add benchmark fixtures for slicing latency and output size.
+68. [x] Compare deterministic profile snapshots and report slicer-version/profile drift without auto-migrating settings.
+69. [x] Add a repeatable standard-library G-code inspection benchmark with a committed fixture.
 
 ## Additional implementation notes\n\nAdvanced helpers live in `slicer_advanced.py`, with the command-line module in `slicer_cli.py` and details in `docs/slicer-advanced.md`. Vendor adapter templates are conservative and are not represented as verified against real vendor binaries. Profile checks return structured findings; callers retain control over blocking policy.\n\n## Acceptance gates
 
