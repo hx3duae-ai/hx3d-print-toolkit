@@ -31,7 +31,7 @@ class EnergyMeterReading:
             raise ValueError("recorded_at must be a datetime.")
         if self.recorded_at.tzinfo is None or self.recorded_at.utcoffset() is None:
             raise ValueError("recorded_at must include a timezone.")
-        if self.source not in {"metered", "device_reported"}:
+        if not isinstance(self.source, str) or self.source not in {"metered", "device_reported"}:
             raise ValueError("source must be 'metered' or 'device_reported'.")
         object.__setattr__(self, "value_wh", value)
 
