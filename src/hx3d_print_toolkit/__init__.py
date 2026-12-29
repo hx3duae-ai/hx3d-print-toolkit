@@ -444,3 +444,17 @@ __all__.extend([
     "parse_slicer_profile_file", "compare_slicer_estimates",
     "verify_slicer_qa_bundle", "analyze_layer_statistics",
 ])
+
+from .country_electricity import (
+    CountryElectricityRate, ELECTRICITY_DATA_YEAR, ELECTRICITY_DATA_KIND,
+    ELECTRICITY_DATA_SOURCE, ELECTRICITY_DATA_SOURCE_URL,
+    list_country_electricity_rates, get_country_electricity_rate,
+    countries_requiring_manual_electricity_rate,
+)
+
+__all__.extend([
+    "CountryElectricityRate", "ELECTRICITY_DATA_YEAR", "ELECTRICITY_DATA_KIND",
+    "ELECTRICITY_DATA_SOURCE", "ELECTRICITY_DATA_SOURCE_URL",
+    "list_country_electricity_rates", "get_country_electricity_rate",
+    "countries_requiring_manual_electricity_rate",
+])
