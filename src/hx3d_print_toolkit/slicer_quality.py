@@ -276,7 +276,7 @@ def analyze_layer_statistics(path: str | Path) -> tuple[LayerStatistics, ...]:
             current = {"z": None, "motion": 0, "extrusion": 0}
             records.append(current)
         code = line.split(";", 1)[0].strip()
-        match = re.match(r"^(?:N\d+\s+)?G0?1\b(.*)", code, re.I)
+        match = re.match(r"^(?:N\d+\s+)?G(?:0|1)\b(.*)", code, re.I)
         if match and current is not None:
             current["motion"] = int(current["motion"]) + 1
             params = dict((key.upper(), value) for key, value in re.findall(r"([A-Za-z])([-+]?[0-9]*\.?[0-9]+)", match.group(1)))
