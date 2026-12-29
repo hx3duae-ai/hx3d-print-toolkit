@@ -61,3 +61,23 @@ group cancellation, live progress parsing, isolated working directories,
 benchmark fixtures, and real STL/3MF slicing regression fixtures remain
 separate work. Do not interpret a successful G-code parse as proof of physical
 print success.
+
+## Process control and benchmarks
+
+`run_slicer_process` is a lower-level shell-free process runner for callers
+that need cancellation, live percentage events, or an isolated temporary working
+directory. It polls a cancellation callback, terminates the process group on
+POSIX (or the process on Windows), and bounds retained stdout/stderr. It is a
+building block and does not silently replace the existing `slice_model`
+execution path.
+
+An opt-in real-binary test is available in
+`tests/test_slicer_real_integration.py`. Set `HX3D_REAL_SLICER` to an
+installed executable path to run it locally. Ordinary CI does not download or
+install slicers. A tiny synthetic STL fixture is included for this smoke test.
+
+The deterministic fake-slicer G-code fixture is pinned by SHA-256 in the
+advanced tests. Run `python benchmarks/benchmark_slicer_inspection.py` to
+measure inspection latency on the included fixture; the benchmark reports
+median/minimum/maximum time and input size as JSON. Results are environment
+dependent and are not a performance guarantee.
