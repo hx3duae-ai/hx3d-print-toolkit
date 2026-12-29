@@ -30,7 +30,7 @@ This is a new 110-task programme built on the existing toolkit. It is intentiona
 - [ ] 11. Add an immutable energy-meter reading model with unit and timestamp.
 - [ ] 12. Calculate kWh from cumulative meter readings and detect counter resets.
 - [ ] 13. Calculate energy from start/end watt-hour readings with rollover safeguards.
-- [ ] 14. Support measured kWh as the preferred source over estimated watts × hours.
+- [x] 14. Support measured kWh as the preferred source over estimated watts × hours.
 - [ ] 15. Add a clear measurement-quality label (metered, device-reported, estimated).
 - [ ] 16. Model warm-up, active print, idle, and cooldown energy as separate phases.
 - [ ] 17. Calculate energy cost across multiple time-of-use tariff windows.
