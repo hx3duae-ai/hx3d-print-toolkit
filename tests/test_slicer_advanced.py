@@ -1,7 +1,11 @@
 from pathlib import Path
 import tempfile
 import unittest
+import contextlib
+import io
+import sys
 
+from hx3d_print_toolkit.slicer_cli import main as slicer_cli_main
 from hx3d_print_toolkit.slicer_advanced import (
     analyze_z_progression, check_adapter_version, compare_profile_snapshots,
     make_slicer_adapter, parse_material_usage, parse_slicer_log,
@@ -96,6 +100,13 @@ class TestAdvancedSlicerQA(unittest.TestCase):
     def test_rejects_non_finite_profile_snapshot(self):
         with self.assertRaises(ValueError):
             snapshot_profile({"bad": float("nan")})
+
+    def test_cli_detect_emits_json(self):
+        output = io.StringIO()
+        with contextlib.redirect_stdout(output):
+            code = slicer_cli_main(["detect", "--executable", sys.executable])
+        self.assertEqual(code, 0)
+        self.assertTrue(__import__("json").loads(output.getvalue())["success"])
 
 
 if __name__ == "__main__":
