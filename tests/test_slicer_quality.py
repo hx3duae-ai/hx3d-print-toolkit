@@ -30,6 +30,8 @@ class TestSlicerQuality(unittest.TestCase):
         self.assertIn("gcode_excessive_dwell_time", codes)
         self.assertIn("gcode_duplicate_consecutive_motion", codes)
         self.assertEqual(report.unknown_commands, (("M900", 1),))
+        self.assertEqual(report.min_feedrate_mm_min, 9000.0)
+        self.assertEqual(report.max_feedrate_mm_min, 9000.0)
 
     def test_profile_file_parses_json_and_ini(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -39,6 +41,24 @@ class TestSlicerQuality(unittest.TestCase):
             ini_path.write_text("[printer]\nnozzle_diameter_mm=0.6\n")
             self.assertEqual(parse_slicer_profile_file(json_path).values["nozzle_diameter_mm"], 0.4)
             self.assertEqual(parse_slicer_profile_file(ini_path).values["printer.nozzle_diameter_mm"], "0.6")
+
+    def test_profile_parser_rejects_non_object_json_and_oversize_files(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "invalid.json"
+            path.write_text("[1, 2, 3]")
+            with self.assertRaisesRegex(ValueError, "root must be an object"):
+                parse_slicer_profile_file(path)
+            path.write_text('{"nozzle": 0.4}')
+            with self.assertRaisesRegex(ValueError, "size limit"):
+                parse_slicer_profile_file(path, maximum_bytes=2)
+
+    def test_estimate_comparison_preserves_missing_values_as_unknown(self):
+        report = compare_slicer_estimates(
+            estimated_time_seconds=None, actual_time_seconds=50,
+            estimated_material_grams=5, actual_material_grams=None,
+        )
+        self.assertIsNone(report.time_within_tolerance)
+        self.assertIsNone(report.material_within_tolerance)
 
     def test_estimate_comparison_uses_explicit_tolerances(self):
         report = compare_slicer_estimates(
