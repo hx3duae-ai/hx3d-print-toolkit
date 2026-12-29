@@ -82,6 +82,24 @@ class TestSlicerQuality(unittest.TestCase):
         self.assertFalse(report.valid)
         self.assertIn("qa_bundle_unsafe_member_path", report.warnings)
 
+    def test_qa_bundle_verification_rejects_backslash_traversal(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "unsafe-win.zip"
+            with zipfile.ZipFile(path, "w") as archive:
+                archive.writestr(r"..\\escape.txt", b"x")
+                archive.writestr("checksums.sha256", "")
+            report = verify_slicer_qa_bundle(path)
+        self.assertFalse(report.valid)
+        self.assertIn("qa_bundle_unsafe_member_path", report.warnings)
+
+    def test_qa_bundle_verification_enforces_uncompressed_size_limit(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "large.zip"
+            with zipfile.ZipFile(path, "w") as archive:
+                archive.writestr("large.bin", b"x" * 100)
+            report = verify_slicer_qa_bundle(path, maximum_uncompressed_bytes=50)
+        self.assertIn("qa_bundle_uncompressed_size_limit", report.warnings)
+
     def test_layer_statistics_count_motion_and_extrusion(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "layers.gcode"
