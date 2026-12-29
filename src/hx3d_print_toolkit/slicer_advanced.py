@@ -82,7 +82,7 @@ def make_slicer_adapter(
     release supports every option. Version-specific variants can override them
     by constructing ExternalSlicerConfig directly.
     """
-    key = name.strip().lower().replace("-", "").replace("_", "")
+    key = name.strip().lower().replace("-", "").replace("_", "").replace(" ", "")
     command = tuple(str(part) for part in (*command_prefix, executable))
     if not executable or not executable.strip():
         raise ValueError("executable must be a non-empty path or command name.")
@@ -183,8 +183,8 @@ def validate_profile_compatibility(
         ("bed_temperature_c", "bed_min_c", "bed_max_c", "bed"),
     ):
         requested = number(profile, key)
-        low = number(filament if label == "nozzle" else printer, low_key)
-        high = number(filament if label == "nozzle" else printer, high_key)
+        low = number((filament if label == "nozzle" and (low_key in filament or high_key in filament) else printer), low_key)
+        high = number((filament if label == "nozzle" and (low_key in filament or high_key in filament) else printer), high_key)
         if requested is not None and low is not None and requested < low:
             findings.append(ProfileFinding(f"profile_{label}_temperature_below_range", "error",
                                            f"Requested {label} temperature is below the supplied minimum."))
@@ -441,7 +441,7 @@ def run_slicer_process(
                 pending += chunk
                 while b"\n" in pending:
                     line, pending = pending.split(b"\n", 1)
-                    match = re.search(rb"(?i)(?:progress\s*[:=]?\s*|\b)(100|[0-9]{1,2})\\s*%", line)
+                    match = re.search(rb"(?i)(?:progress\s*[:=]?\s*|\b)(100|[0-9]{1,2})\s*%", line)
                     if match:
                         value = int(match.group(1))
                         with lock:
