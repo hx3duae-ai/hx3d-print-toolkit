@@ -8,7 +8,7 @@ import sys
 from hx3d_print_toolkit.slicer_cli import main as slicer_cli_main
 from hx3d_print_toolkit.slicer_advanced import (
     analyze_z_progression, check_adapter_version, compare_profile_snapshots,
-    diagnose_profile_migration, make_slicer_adapter, parse_material_usage, parse_slicer_log, run_slicer_process,
+    classify_slicer_error, diagnose_profile_migration, make_slicer_adapter, parse_material_usage, parse_slicer_log, run_slicer_process,
     redact_slicer_log, snapshot_profile, validate_profile_compatibility,
 )
 
@@ -152,6 +152,21 @@ class TestAdvancedSlicerQA(unittest.TestCase):
                          "66ce71cdf779f8951770b7f44956f2beb89893811c5837f8c2b915387fa7e38a")
         self.assertEqual(report.layer_count, 2)
         self.assertEqual(report.estimated_time_seconds, 12.0)
+
+    def test_error_classifier_returns_stable_codes(self):
+        self.assertEqual(classify_slicer_error(TimeoutError()), "slicer_timeout")
+        self.assertEqual(classify_slicer_error(ValueError("Slicer profile does not exist")),
+                         "slicer_profile_invalid")
+        self.assertEqual(classify_slicer_error(ValueError("Unable to start executable")),
+                         "slicer_executable_unavailable")
+
+    def test_cli_error_contains_machine_readable_code(self):
+        output = io.StringIO()
+        with contextlib.redirect_stdout(output):
+            code = slicer_cli_main(["detect", "--executable", "hx3d-no-such-slicer"])
+        self.assertEqual(code, 2)
+        payload = __import__("json").loads(output.getvalue())
+        self.assertEqual(payload["failure_code"], "slicer_executable_unavailable")
 
     def test_cli_detect_emits_json(self):
         output = io.StringIO()
