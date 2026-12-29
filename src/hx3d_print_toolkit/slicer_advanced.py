@@ -240,6 +240,7 @@ def analyze_z_progression(
     if not source.is_file() or source.stat().st_size == 0:
         raise ValueError("G-code artifact is missing or empty.")
     absolute = True
+    unit_scale = 1.0
     current_z: float | None = None
     values: list[float] = []
     jumps: list[tuple[int, float, float]] = []
@@ -260,7 +261,7 @@ def analyze_z_progression(
             match = token.search(code)
             if not match:
                 continue
-            z = float(match.group(1))
+            z = float(match.group(1)) * unit_scale
             if not math.isfinite(z):
                 continue
             if not absolute and current_z is not None:
