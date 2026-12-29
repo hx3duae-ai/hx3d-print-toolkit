@@ -435,7 +435,10 @@ class CountryElectricityRate:
 def _validate_price(value: float) -> float:
     if isinstance(value, bool) or not isinstance(value, (int, float)):
         raise ValueError("electricity price must be a number.")
-    number = float(value)
+    try:
+        number = float(value)
+    except (OverflowError, ValueError):
+        raise ValueError("electricity price must be finite and non-negative.") from None
     if not math.isfinite(number) or number < 0:
         raise ValueError("electricity price must be finite and non-negative.")
     return number
@@ -459,6 +462,8 @@ def list_country_electricity_rates(*, query: str = "", limit: int | None = None)
     """List all 249 ISO entities; countries without a known tariff have None."""
     if limit is not None and (isinstance(limit, bool) or not isinstance(limit, int) or limit < 1):
         raise ValueError("limit must be a positive integer or None.")
+    if not isinstance(query, str):
+        raise ValueError("query must be a string.")
     needle = re.sub(r"\s+", " ", query).strip().casefold()
     rows = [
         CountryElectricityRate(code, name, _PRICES.get(code))
