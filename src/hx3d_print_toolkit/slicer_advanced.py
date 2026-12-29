@@ -249,14 +249,20 @@ def analyze_z_progression(
     with source.open("r", encoding="utf-8", errors="replace") as stream:
         for raw in stream:
             code = raw.split(";", 1)[0].strip()
-            upper = code.upper()
-            if upper.startswith("G90"):
+            upper = re.sub(r"^N\d+\s+", "", code.upper())
+            if re.match(r"^G20\b", upper):
+                unit_scale = 25.4
+                continue
+            if re.match(r"^G21\b", upper):
+                unit_scale = 1.0
+                continue
+            if re.match(r"^G90\b", upper):
                 absolute = True
                 continue
-            if upper.startswith("G91"):
+            if re.match(r"^G91\b", upper):
                 absolute = False
                 continue
-            if not re.match(r"^(?:N\d+\s+)?G0?1\b", upper):
+            if not re.match(r"^G0?1\b", upper):
                 continue
             match = token.search(code)
             if not match:
