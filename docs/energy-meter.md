@@ -37,5 +37,5 @@ The example reports 0.75 kWh measured over five hours (150 W average), with a 0.
 - `counter_rollover_wh` is only for a known meter counter boundary; do not use it to hide an unexplained reset.
 - `reading_quality` distinguishes meter readings, device-reported readings, and mixed sources.
 - The optional baseline is a comparison reference, not a replacement for actual energy.
-- Electricity price and cost are intentionally separate: apply the applicable tariff to measured kWh using the job's frozen tariff assumptions.
+- Electricity price and cost are intentionally separate: apply the applicable tariff to measured kWh using the job's frozen tariff assumptions. `calculate_print_cost` now accepts `measured_energy_kwh`; when present, it takes precedence over the watts × hours estimate and records `energy_source='measured'`. Without it, the existing estimate remains unchanged and is labelled `estimated`.
 - No automatic timezone conversion, device discovery, network access, or hardware writes occur.
