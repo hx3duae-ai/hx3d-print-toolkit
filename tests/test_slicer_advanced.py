@@ -1,0 +1,102 @@
+from pathlib import Path
+import tempfile
+import unittest
+
+from hx3d_print_toolkit.slicer_advanced import (
+    analyze_z_progression, check_adapter_version, compare_profile_snapshots,
+    make_slicer_adapter, parse_material_usage, parse_slicer_log,
+    redact_slicer_log, snapshot_profile, validate_profile_compatibility,
+)
+
+
+class TestAdvancedSlicerQA(unittest.TestCase):
+    def test_builds_cura_adapter_and_capability_list(self):
+        adapter = make_slicer_adapter("CuraEngine", "/opt/cura", command_prefix=("wine",))
+        self.assertEqual(adapter.name, "curaengine")
+        self.assertEqual(adapter.config.command, ("wine", "/opt/cura"))
+        self.assertIn("machine-definition-json", adapter.capabilities)
+
+    def test_builds_bambu_and_superslicer_adapters(self):
+        self.assertEqual(make_slicer_adapter("Bambu Studio", "bambu").name, "bambu-studio")
+        self.assertIn("prusaslicer-compatible", make_slicer_adapter("SuperSlicer", "super").capabilities)
+
+    def test_rejects_unknown_adapter_and_bad_version_range(self):
+        with self.assertRaises(ValueError):
+            make_slicer_adapter("unknown", "slicer")
+        with self.assertRaises(ValueError):
+            make_slicer_adapter("cura", "cura", version_min="2.0", version_max="1.0")
+
+    def test_version_range_diagnostics(self):
+        adapter = make_slicer_adapter("cura", "cura", version_min="5.0", version_max="5.9")
+        self.assertEqual(check_adapter_version(adapter, "Cura 4.13"), (
+            check_adapter_version(adapter, "Cura 4.13")[0],
+        ))
+        self.assertEqual(check_adapter_version(adapter, "Cura 5.4"), ())
+        self.assertEqual(check_adapter_version(adapter, "Cura 6.0")[0].code,
+                         "slicer_version_above_maximum")
+
+    def test_profile_validation_detects_nozzle_layer_and_temperature(self):
+        findings = validate_profile_compatibility(
+            {"nozzle_diameter_mm": 0.4, "layer_height_mm": 0.5,
+             "line_width_mm": 0.9, "nozzle_temperature_c": 260},
+            printer={"nozzle_min_c": 180, "nozzle_max_c": 240},
+        )
+        codes = {finding.code for finding in findings}
+        self.assertIn("profile_layer_height_out_of_range", codes)
+        self.assertIn("profile_line_width_out_of_range", codes)
+        self.assertIn("profile_nozzle_temperature_above_range", codes)
+
+    def test_profile_validation_checks_tools_bed_and_support(self):
+        findings = validate_profile_compatibility(
+            {"extruder_count": 0, "bed_shape": [(0, 0)],
+             "support_material": "sometimes", "support_interface_layers": -1}
+        )
+        self.assertEqual(len(findings), 4)
+
+    def test_material_usage_parses_grams_and_cm3(self):
+        usage = parse_material_usage("; filament used: 12.4 g\n; Material used = 3.2 cm3")
+        self.assertEqual(usage.grams, 12.4)
+        self.assertEqual(usage.volume_cm3, 3.2)
+
+    def test_z_progression_detects_large_and_backwards_steps(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "sample.gcode"
+            path.write_text("G90\nG1 Z0.2\nG1 Z0.4\nG1 Z3.0\nG1 Z2.8\n")
+            report = analyze_z_progression(path, maximum_layer_height_mm=0.8)
+        self.assertEqual(len(report.suspicious_jumps), 1)
+        self.assertEqual(len(report.non_monotonic_steps), 1)
+        self.assertIn("gcode_suspicious_z_jump", report.warnings)
+
+    def test_z_progression_tracks_relative_z(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "relative.gcode"
+            path.write_text("G90\nG1 Z1\nG91\nG1 Z0.2\n")
+            report = analyze_z_progression(path)
+        self.assertEqual(report.layer_z_values_mm, (1.2,))
+
+    def test_log_severity_parsing(self):
+        parsed = parse_slicer_log("INFO: ready\nWARNING: slow\nERROR: failed")
+        self.assertEqual(parsed, (("INFO", "ready"), ("WARNING", "slow"), ("ERROR", "failed")))
+
+    def test_log_redaction(self):
+        text = r"ERROR C:\Users\Alice\secret.ini api_key=abc123 password: hidden"
+        redacted = redact_slicer_log(text)
+        self.assertNotIn("abc123", redacted)
+        self.assertNotIn("hidden", redacted)
+        self.assertNotIn("C:\\Users", redacted)
+
+    def test_profile_snapshots_are_deterministic_and_diffable(self):
+        first = snapshot_profile({"layer_height": 0.2, "nozzle": 0.4})
+        same = snapshot_profile({"nozzle": 0.4, "layer_height": 0.2})
+        changed = snapshot_profile({"nozzle": 0.6, "new_key": True})
+        self.assertEqual(first.sha256, same.sha256)
+        self.assertEqual(compare_profile_snapshots(first, changed),
+                         ("added:new_key", "changed:nozzle", "removed:layer_height"))
+
+    def test_rejects_non_finite_profile_snapshot(self):
+        with self.assertRaises(ValueError):
+            snapshot_profile({"bad": float("nan")})
+
+
+if __name__ == "__main__":
+    unittest.main()
