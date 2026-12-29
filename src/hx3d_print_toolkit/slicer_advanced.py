@@ -496,3 +496,27 @@ def run_slicer_process(
     finally:
         if temp_context is not None:
             temp_context.cleanup()
+
+
+def classify_slicer_error(error: BaseException) -> str:
+    """Map common slicer exceptions to stable machine-readable failure codes."""
+    if isinstance(error, TimeoutError):
+        return "slicer_timeout"
+    if isinstance(error, FileNotFoundError):
+        return "slicer_input_or_profile_missing"
+    if isinstance(error, PermissionError):
+        return "slicer_permission_denied"
+    if isinstance(error, OSError):
+        return "slicer_io_or_process_start_failed"
+    if isinstance(error, ValueError):
+        message = str(error).lower()
+        if "executable" in message or "start" in message:
+            return "slicer_executable_unavailable"
+        if "profile" in message:
+            return "slicer_profile_invalid"
+        if "output" in message or "g-code" in message or "gcode" in message:
+            return "slicer_output_invalid"
+        if "extension" in message or "model" in message:
+            return "slicer_model_invalid"
+        return "slicer_validation_failed"
+    return "slicer_unexpected_error"
