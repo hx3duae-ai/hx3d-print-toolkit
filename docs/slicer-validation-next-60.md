@@ -1,8 +1,9 @@
-# Slicer validation and production QA: next 60 tasks
+# Legacy slicer validation ledger (superseded by the 100-task roadmap)
 
 A task is complete only when code, tests, documentation, and CI evidence exist.
-This list is intentionally separate from the earlier 70-task mesh-engine
-milestone.
+This ledger's original title/count was inconsistent: it contains 40 baseline
+items plus 30 additional numbered items. The consolidated 100-task target is
+tracked in [slicer-validation-roadmap-100.md](slicer-validation-roadmap-100.md).
 
 ## Implemented in this branch
 
@@ -50,7 +51,7 @@ milestone.
 64. Serialize slicer validation results as JSON with machine-readable failure codes.
 70. Create an atomic QA bundle containing original model, sliced G-code, JSON report, and checksums.
 
-## Remaining tasks
+## Remaining tasks (legacy ledger)
 
 17. [x] Add a configurable CuraEngine CLI adapter profile and machine-definition argument template. Vendor release differences still require caller verification.
 18. [x] Add a configurable Bambu Studio CLI adapter profile; release-specific flag compatibility remains caller-verified.
@@ -83,7 +84,11 @@ milestone.
 68. [x] Compare deterministic profile snapshots and report slicer-version/profile drift without auto-migrating settings.
 69. [x] Add a repeatable standard-library G-code inspection benchmark with a committed fixture.
 
-## Additional implementation notes\n\nAdvanced helpers live in `slicer_advanced.py`, with the command-line module in `slicer_cli.py` and details in `docs/slicer-advanced.md`. Vendor adapter templates are conservative and are not represented as verified against real vendor binaries. Profile checks return structured findings; callers retain control over blocking policy.\n\n## Acceptance gates
+## Additional implementation notes
+
+Advanced helpers live in `slicer_advanced.py`, with the command-line module in `slicer_cli.py` and details in `docs/slicer-advanced.md`. Vendor adapter templates are conservative and are not represented as verified against real vendor binaries. Profile checks return structured findings; callers retain control over blocking policy.
+
+## Acceptance gates
 
 - A non-zero slicer exit code is never presented as success.
 - Empty or motionless G-code is never presented as a valid slice.
