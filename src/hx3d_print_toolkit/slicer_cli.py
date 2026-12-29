@@ -5,6 +5,7 @@ import argparse
 import json
 
 from .slicer import ExternalSlicerConfig, detect_slicer, slice_model
+from .slicer_advanced import classify_slicer_error
 
 
 def _parser() -> argparse.ArgumentParser:
@@ -43,7 +44,7 @@ def main(argv: list[str] | None = None) -> int:
         try:
             version = detect_slicer(config)
         except (ValueError, TimeoutError) as error:
-            print(json.dumps({"success": False, "error": str(error)}))
+            print(json.dumps({"success": False, "failure_code": classify_slicer_error(error), "error": str(error)}))
             return 2
         print(json.dumps({"success": True, "version": version.version_text}))
         return 0
