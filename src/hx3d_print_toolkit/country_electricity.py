@@ -465,6 +465,11 @@ def list_country_electricity_rates(*, query: str = "", limit: int | None = None)
     if not isinstance(query, str):
         raise ValueError("query must be a string.")
     needle = re.sub(r"\s+", " ", query).strip().casefold()
+    if len(needle) == 2:
+        exact_code = needle.upper()
+        if exact_code in _COUNTRY_NAMES:
+            name = _COUNTRY_NAMES[exact_code]
+            return (CountryElectricityRate(exact_code, name, _PRICES.get(exact_code)),)
     rows = [
         CountryElectricityRate(code, name, _PRICES.get(code))
         for name, code in _COUNTRIES
