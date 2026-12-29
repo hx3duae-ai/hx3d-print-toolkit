@@ -4,12 +4,11 @@ import unittest
 import contextlib
 import io
 import sys
-import os
 
 from hx3d_print_toolkit.slicer_cli import main as slicer_cli_main
 from hx3d_print_toolkit.slicer_advanced import (
     analyze_z_progression, check_adapter_version, compare_profile_snapshots,
-    analyze_z_progression, make_slicer_adapter, parse_material_usage, parse_slicer_log, run_slicer_process,
+    diagnose_profile_migration, make_slicer_adapter, parse_material_usage, parse_slicer_log, run_slicer_process,
     redact_slicer_log, snapshot_profile, validate_profile_compatibility,
 )
 
@@ -130,6 +129,19 @@ class TestAdvancedSlicerQA(unittest.TestCase):
     def test_cancellable_runner_rejects_invalid_command(self):
         with self.assertRaises(ValueError):
             run_slicer_process([])
+
+    def test_cancellation_failure_code_and_profile_migration_diagnostics(self):
+        cancelled = run_slicer_process(
+            [sys.executable, "-c", "import time; time.sleep(10)"],
+            cancellation_requested=lambda: True,
+        )
+        self.assertEqual(cancelled.failure_code, "slicer_cancelled")
+        before = snapshot_profile({"nozzle": 0.4})
+        after = snapshot_profile({"nozzle": 0.6})
+        report = diagnose_profile_migration("2.7.0", "2.8.0", before, after)
+        self.assertIn("slicer_version_changed_review_profile", report.warnings)
+        self.assertIn("profile_settings_changed_review_compatibility", report.warnings)
+        self.assertEqual(report.profile_changes, ("changed:nozzle",))
 
 
     def test_pinned_fake_slicer_golden_fixture(self):
