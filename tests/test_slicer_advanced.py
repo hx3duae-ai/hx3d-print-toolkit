@@ -9,7 +9,7 @@ import os
 from hx3d_print_toolkit.slicer_cli import main as slicer_cli_main
 from hx3d_print_toolkit.slicer_advanced import (
     analyze_z_progression, check_adapter_version, compare_profile_snapshots,
-    make_slicer_adapter, parse_material_usage, parse_slicer_log, run_slicer_process,
+    analyze_z_progression, make_slicer_adapter, parse_material_usage, parse_slicer_log, run_slicer_process,
     redact_slicer_log, snapshot_profile, validate_profile_compatibility,
 )
 
@@ -130,6 +130,16 @@ class TestAdvancedSlicerQA(unittest.TestCase):
     def test_cancellable_runner_rejects_invalid_command(self):
         with self.assertRaises(ValueError):
             run_slicer_process([])
+
+
+    def test_pinned_fake_slicer_golden_fixture(self):
+        fixture = Path(__file__).parent / "fixtures" / "slicer" / "golden-fake-1.2.3.gcode"
+        from hx3d_print_toolkit.slicer import inspect_sliced_gcode
+        report = inspect_sliced_gcode(fixture)
+        self.assertEqual(report.gcode_sha256,
+                         "66ce71cdf779f8951770b7f44956f2beb89893811c5837f8c2b915387fa7e38a")
+        self.assertEqual(report.layer_count, 2)
+        self.assertEqual(report.estimated_time_seconds, 12.0)
 
     def test_cli_detect_emits_json(self):
         output = io.StringIO()
