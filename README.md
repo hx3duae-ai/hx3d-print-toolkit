@@ -573,6 +573,15 @@ See [the currency and localization guide](docs/currencies-and-localization.md) f
 
 See [the validation guide](docs/validation.md) for profile-based print-setting checks, cost double-counting diagnostics, report integrity validation, severity levels, and Python examples. Checks use supplied data only; missing specifications are never guessed.
 
+## External Slicer Validation and QA
+
+The optional slicer integration, profile compatibility checks, G-code safety
+analysis, and QA-bundle verification are documented in the
+[100-task slicer QA roadmap](docs/slicer-validation-roadmap-100.md),
+[advanced adapter guide](docs/slicer-advanced.md), and
+[G-code safety guide](docs/slicer-quality.md). External slicer binaries are
+never downloaded automatically; real-binary tests are opt-in.
+
 ## Project Roadmap
 
 Planned improvements include:
