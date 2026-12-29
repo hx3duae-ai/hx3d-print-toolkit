@@ -52,38 +52,38 @@ milestone.
 
 ## Remaining tasks
 
-17. Add support for CuraEngine's distinct CLI and machine-definition model.
-18. Add explicit adapters for Bambu Studio CLI variants.
-19. Add explicit adapters for SuperSlicer CLI variants.
-20. Add slicer capability discovery and feature flags.
-21. Add slicer version range constraints to profiles.
-22. Add machine/profile compatibility validation before invoking the slicer.
-23. Validate nozzle diameter and filament diameter in profile metadata.
-24. Validate bed shape and build-volume constraints from profile metadata.
-25. Validate extruder count and tool mapping.
-26. Validate material temperature ranges against caller-supplied filament profiles.
-27. Validate bed temperature ranges against caller-supplied printer profiles.
-28. Validate support-generation mode and support interface settings.
-29. Validate layer-height bounds against nozzle diameter.
-30. Validate line width bounds against nozzle diameter.
-39. Parse slicer material usage expressed in grams and cubic centimetres.
-46. Detect suspicious Z jumps and non-monotonic layer progression.
-51. Add structured slicer log severity parsing.
-52. Add redaction controls for machine paths and profile secrets in logs.
+17. [x] Add a configurable CuraEngine CLI adapter profile and machine-definition argument template. Vendor release differences still require caller verification.
+18. [x] Add a configurable Bambu Studio CLI adapter profile; release-specific flag compatibility remains caller-verified.
+19. [x] Add a configurable SuperSlicer CLI adapter profile.
+20. [x] Expose conservative adapter capability flags; dynamic binary capability probing remains open.
+21. [x] Add minimum/maximum version constraints and diagnostics.
+22. [x] Add preflight profile compatibility findings for caller-supplied machine and material metadata; caller must enforce blocking policy.
+23. [x] Validate nozzle and filament diameter values when supplied.
+24. [x] Validate bed-shape structure; geometric bed-shape/build-volume containment remains open.
+25. [x] Validate extruder-count metadata; detailed tool mapping remains open.
+26. [x] Validate nozzle temperature against caller-supplied filament ranges.
+27. [x] Validate bed temperature against caller-supplied printer ranges.
+28. [x] Validate common support-mode values and support-interface layer counts.
+29. [x] Add conservative layer-height/nozzle ratio validation.
+30. [x] Add conservative line-width/nozzle ratio diagnostics.
+39. [x] Parse common grams and cm³ material-usage comments.
+46. [x] Add modal absolute/relative Z progression checks for large jumps and backwards steps.
+51. [x] Normalize common INFO/WARNING/ERROR/FATAL/DEBUG log labels.
+52. [x] Add configurable local-path and common secret key/value redaction.
 53. Add cancellation support with process-group termination.
 54. Add progress events from slicer output where supported.
 57. Add optional isolated working directories for slicer invocations.
 58. Add Windows, Linux, and macOS fake-executable integration tests.
 59. Add opt-in integration tests against a real installed slicer binary.
 60. Add a curated set of tiny real-world STL/3MF slicing regression fixtures.
-63. Add CLI commands for slicer detection and slicing.
+63. [x] Add Python module CLI commands for detection and slicing.
 65. Add machine-readable failure codes for all adapter failure paths.
 66. Add per-slicer golden output tests pinned to known slicer versions.
-67. Add deterministic profile snapshots with checksums.
+67. [x] Add deterministic canonical JSON profile snapshots and SHA-256 fingerprints.
 68. Add profile migration diagnostics across slicer versions.
 69. Add benchmark fixtures for slicing latency and output size.
 
-## Acceptance gates
+## Additional implementation notes\n\nAdvanced helpers live in `slicer_advanced.py`, with the command-line module in `slicer_cli.py` and details in `docs/slicer-advanced.md`. Vendor adapter templates are conservative and are not represented as verified against real vendor binaries. Profile checks return structured findings; callers retain control over blocking policy.\n\n## Acceptance gates
 
 - A non-zero slicer exit code is never presented as success.
 - Empty or motionless G-code is never presented as a valid slice.
