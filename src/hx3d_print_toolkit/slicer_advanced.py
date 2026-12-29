@@ -88,7 +88,7 @@ def make_slicer_adapter(
     if key in {"cura", "curaengine"}:
         config = ExternalSlicerConfig(
             command=command, version_args=("--version",),
-            export_args=("-j",), output_args=("-o",), profile_args=("-j",),
+            export_args=("slice",), output_args=("-o",), profile_args=("-j",),
             timeout_seconds=timeout_seconds, maximum_output_bytes=maximum_output_bytes,
         )
         capabilities = ("version", "gcode-export", "machine-definition-json")
