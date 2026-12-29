@@ -10,9 +10,14 @@ from dataclasses import dataclass
 from hashlib import sha256
 import json
 import math
+import os
 from pathlib import Path
 import re
-from typing import Mapping, Sequence
+import subprocess
+import tempfile
+import threading
+import time
+from typing import Callable, Mapping, Sequence
 
 from .slicer import ExternalSlicerConfig
 
@@ -319,3 +324,139 @@ def compare_profile_snapshots(old: ProfileSnapshot, new: ProfileSnapshot) -> tup
         elif before[key] != after[key]:
             diagnostics.append(f"changed:{key}")
     return tuple(diagnostics)
+
+
+@dataclass(frozen=True)
+class SlicerProcessReport:
+    return_code: int
+    stdout: str
+    stderr: str
+    elapsed_seconds: float
+    cancelled: bool
+    isolated_working_directory: bool
+    progress_percentages: tuple[int, ...]
+
+
+def run_slicer_process(
+    command: Sequence[str],
+    *,
+    timeout_seconds: float = 600.0,
+    cancellation_requested: Callable[[], bool] | None = None,
+    progress_callback: Callable[[int], None] | None = None,
+    isolated_working_directory: bool = False,
+    maximum_log_characters: int = 200000,
+) -> SlicerProcessReport:
+    """Run an arbitrary slicer command with cancellation and bounded log capture.
+
+    Cancellation is polled while the child runs. On POSIX, the entire child
+    process group is terminated; on Windows, the process is terminated. The
+    temporary working directory, when requested, is removed on return.
+    """
+    if not isinstance(command, (tuple, list)) or not command or any(
+        not isinstance(part, str) or not part.strip() for part in command
+    ):
+        raise ValueError("command must be a non-empty sequence of strings.")
+    if isinstance(timeout_seconds, bool) or not isinstance(timeout_seconds, (int, float)) or not math.isfinite(float(timeout_seconds)) or timeout_seconds <= 0:
+        raise ValueError("timeout_seconds must be finite and positive.")
+    if isinstance(maximum_log_characters, bool) or not isinstance(maximum_log_characters, int) or maximum_log_characters <= 0:
+        raise ValueError("maximum_log_characters must be a positive integer.")
+
+    progress_values: list[int] = []
+    stdout_buffer = bytearray()
+    stderr_buffer = bytearray()
+    truncated = {"stdout": False, "stderr": False}
+    buffer_limit = maximum_log_characters * 4
+    temp_context = tempfile.TemporaryDirectory(prefix="hx3d-slicer-") if isolated_working_directory else None
+    cwd = temp_context.name if temp_context else None
+    started = time.monotonic()
+    creationflags = getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0) if os.name == "nt" else 0
+    try:
+        process = subprocess.Popen(
+            list(command), stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+            stdin=subprocess.DEVNULL, shell=False, cwd=cwd,
+            start_new_session=(os.name != "nt"), creationflags=creationflags,
+        )
+        lock = threading.Lock()
+
+        def drain(pipe, buffer: bytearray, name: str) -> None:
+            pending = b""
+            while True:
+                chunk = pipe.read(4096)
+                if not chunk:
+                    break
+                with lock:
+                    remaining = buffer_limit - len(buffer)
+                    if remaining > 0:
+                        buffer.extend(chunk[:remaining])
+                    if len(chunk) > max(remaining, 0):
+                        truncated[name] = True
+                pending += chunk
+                while b"\\n" in pending:
+                    line, pending = pending.split(b"\\n", 1)
+                    match = re.search(rb"(?i)(?:progress\\s*[:=]?\\s*|\\b)(100|[0-9]{1,2})\\s*%", line)
+                    if match:
+                        value = int(match.group(1))
+                        with lock:
+                            if not progress_values or progress_values[-1] != value:
+                                progress_values.append(value)
+                        if progress_callback:
+                            progress_callback(value)
+
+        readers = [
+            threading.Thread(target=drain, args=(process.stdout, stdout_buffer, "stdout"), daemon=True),
+            threading.Thread(target=drain, args=(process.stderr, stderr_buffer, "stderr"), daemon=True),
+        ]
+        for reader in readers:
+            reader.start()
+        cancelled = False
+        while process.poll() is None:
+            if cancellation_requested is not None and cancellation_requested():
+                cancelled = True
+                if os.name == "nt":
+                    process.terminate()
+                else:
+                    try:
+                        os.killpg(process.pid, 15)
+                    except ProcessLookupError:
+                        pass
+                try:
+                    process.wait(timeout=2.0)
+                except subprocess.TimeoutExpired:
+                    if os.name == "nt":
+                        process.kill()
+                    else:
+                        try:
+                            os.killpg(process.pid, 9)
+                        except ProcessLookupError:
+                            pass
+                    process.wait()
+                break
+            if time.monotonic() - started > timeout_seconds:
+                if os.name == "nt":
+                    process.kill()
+                else:
+                    try:
+                        os.killpg(process.pid, 9)
+                    except ProcessLookupError:
+                        pass
+                process.wait()
+                raise TimeoutError("Slicer process exceeded the configured timeout.")
+            time.sleep(0.02)
+        for reader in readers:
+            reader.join()
+        stdout = stdout_buffer.decode("utf-8", errors="replace")
+        stderr = stderr_buffer.decode("utf-8", errors="replace")
+        if truncated["stdout"]:
+            stdout = stdout[:maximum_log_characters] + "\\n...[truncated]"
+        if truncated["stderr"]:
+            stderr = stderr[:maximum_log_characters] + "\\n...[truncated]"
+        return SlicerProcessReport(
+            process.returncode if process.returncode is not None else -1,
+            stdout, stderr, time.monotonic() - started, cancelled,
+            isolated_working_directory, tuple(progress_values),
+        )
+    except OSError:
+        raise ValueError("Unable to start the configured slicer executable.") from None
+    finally:
+        if temp_context is not None:
+            temp_context.cleanup()
