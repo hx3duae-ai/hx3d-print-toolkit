@@ -14,6 +14,11 @@ from hx3d_print_toolkit.slicer_advanced import (
 
 
 class TestAdvancedSlicerQA(unittest.TestCase):
+    def test_advanced_helpers_are_exported_from_package_root(self):
+        import hx3d_print_toolkit as package
+        self.assertTrue(callable(package.make_slicer_adapter))
+        self.assertTrue(callable(package.verify_slicer_qa_bundle))
+
     def test_builds_cura_adapter_and_capability_list(self):
         adapter = make_slicer_adapter("CuraEngine", "/opt/cura", command_prefix=("wine",))
         self.assertEqual(adapter.name, "curaengine")
