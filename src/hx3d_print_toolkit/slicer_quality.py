@@ -235,7 +235,7 @@ def verify_slicer_qa_bundle(path: str | Path, *, maximum_uncompressed_bytes: int
                 return QABundleVerification(False, len(names), (), ("qa_bundle_uncompressed_size_limit",))
             for name in names:
                 normalized = Path(name)
-                if normalized.is_absolute() or ".." in normalized.parts or "\\\\" in name:
+                if normalized.is_absolute() or ".." in normalized.parts or "\\" in name:
                     warnings.append("qa_bundle_unsafe_member_path")
             if archive.testzip() is not None:
                 warnings.append("qa_bundle_crc_failure")
