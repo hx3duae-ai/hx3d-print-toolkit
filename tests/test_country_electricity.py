@@ -7,6 +7,7 @@ from hx3d_print_toolkit import (
     countries_requiring_manual_electricity_rate,
     get_country_electricity_rate,
     list_country_electricity_rates,
+    calculate_print_cost,
 )
 
 
@@ -44,6 +45,19 @@ class TestCountryElectricityCatalogue(unittest.TestCase):
         self.assertIsNone(row.price_per_kwh)
         self.assertTrue(row.requires_manual_rate)
         self.assertIn(row, countries_requiring_manual_electricity_rate())
+
+    def test_country_reference_can_prefill_print_cost_electricity_input(self):
+        rate = get_country_electricity_rate("AE")
+        result = calculate_print_cost(
+            filament_grams=100,
+            filament_price_per_kg=20,
+            print_hours=2,
+            printer_power_watts=100,
+            electricity_price_per_kwh=rate.price_per_kwh,
+            currency_code="USD",
+        )
+        self.assertAlmostEqual(result.energy_kwh, 0.2)
+        self.assertAlmostEqual(result.electricity_cost, 0.016)
 
     def test_manual_override_replaces_reference_and_marks_provenance(self):
         row = get_country_electricity_rate(
