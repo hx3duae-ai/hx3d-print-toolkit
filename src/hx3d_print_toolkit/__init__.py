@@ -406,3 +406,41 @@ from .threemf_repair import build_3mf_qa_bundle
 
 
 from .threemf_repair import ThreeMFRepairWarning
+
+
+from .slicer import (
+    ExternalSlicerConfig, SlicerVersion, GCodeArtifactReport, SlicerResult,
+    detect_slicer, inspect_sliced_gcode, slice_model,
+)
+
+
+from .slicer import SlicerQABundleReport, build_slicer_qa_bundle
+
+
+from .slicer_advanced import (
+    SlicerAdapter, ProfileFinding, ZProgressionReport, MaterialUsage,
+    ProfileSnapshot, SlicerProcessReport, ProfileMigrationDiagnostics,
+    make_slicer_adapter, check_adapter_version, validate_profile_compatibility,
+    parse_material_usage, analyze_z_progression, parse_slicer_log,
+    redact_slicer_log, snapshot_profile, compare_profile_snapshots,
+    run_slicer_process, diagnose_profile_migration, classify_slicer_error,
+)
+from .slicer_quality import (
+    GCodeSafetyReport, ProfileFileReport, EstimateComparison,
+    QABundleVerification, LayerStatistics, analyze_gcode_safety,
+    parse_slicer_profile_file, compare_slicer_estimates,
+    verify_slicer_qa_bundle, analyze_layer_statistics,
+)
+
+__all__.extend([
+    "SlicerAdapter", "ProfileFinding", "ZProgressionReport", "MaterialUsage",
+    "ProfileSnapshot", "SlicerProcessReport", "ProfileMigrationDiagnostics",
+    "make_slicer_adapter", "check_adapter_version", "validate_profile_compatibility",
+    "parse_material_usage", "analyze_z_progression", "parse_slicer_log",
+    "redact_slicer_log", "snapshot_profile", "compare_profile_snapshots",
+    "run_slicer_process", "diagnose_profile_migration", "classify_slicer_error",
+    "GCodeSafetyReport", "ProfileFileReport", "EstimateComparison",
+    "QABundleVerification", "LayerStatistics", "analyze_gcode_safety",
+    "parse_slicer_profile_file", "compare_slicer_estimates",
+    "verify_slicer_qa_bundle", "analyze_layer_statistics",
+])
