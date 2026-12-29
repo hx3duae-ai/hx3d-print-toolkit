@@ -109,7 +109,7 @@ class TestAdvancedSlicerQA(unittest.TestCase):
         changed = snapshot_profile({"nozzle": 0.6, "new_key": True})
         self.assertEqual(first.sha256, same.sha256)
         self.assertEqual(compare_profile_snapshots(first, changed),
-                         ("added:new_key", "changed:nozzle", "removed:layer_height"))
+                         ("removed:layer_height", "added:new_key", "changed:nozzle"))
 
     def test_rejects_non_finite_profile_snapshot(self):
         with self.assertRaises(ValueError):
